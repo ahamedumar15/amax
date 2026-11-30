@@ -26,4 +26,23 @@ describe.skipIf(!hasDb)("156 what chat suggests on the Releases pages (Postgres)
     expect(await offered(kasun, "p/:key/releases", { key: "FLT" })).toEqual(["Which releases are off track? · Which releases are off track?"]);
     expect(await offered(kasun, "releases")).toEqual(["Which releases are off track? · Which releases are off track?"]);
   });
+
+  // Review round 1: Create a release follows the pins' rule, so a closed project offers it nowhere.
+  it.each([
+    ["FLT's tab, FLT closed", "p/:key/releases", { key: "FLT" }, ["FLT"]],
+    ["CON's tab, FLT closed", "p/:key/releases", { key: "CON" }, ["FLT"]],
+    ["all releases, every project closed", "releases", {}, null],
+  ])("AC2 AC3 Create a release only where an active project takes a release: %s", async (_name, route, params: Record<string, string>, close: string[] | null) => {
+    const maya = await db.as("maya");
+    const create = async () => (await offered(maya, route, params)).some((x) => x.startsWith("Create a release"));
+    expect(await create()).toBe(true);
+    const before = await db.t.owner`select id, status from delivery.project`;
+    if (close) await db.t.owner`update delivery.project set status = 'closed' where key = any(${close})`;
+    else await db.t.owner`update delivery.project set status = 'closed'`;
+    try {
+      expect(await create()).toBe(route === "p/:key/releases" && params.key !== "FLT");
+    } finally {
+      for (const r of before) await db.t.owner`update delivery.project set status = ${r.status as string} where id = ${r.id as string}`;
+    }
+  });
 });

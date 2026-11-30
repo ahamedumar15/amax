@@ -51,6 +51,8 @@ export const listProjects = (v: Viewer, status: "active" | "closed" = "active") 
 
 /** 093 AC-2: the active projects the viewer may add proposals to by hand (not agent-first). */
 export const manualProjects = async (v: Viewer) => (await listProjects(v, "active")).filter((x) => !x.agentFirst && can(v, "delivery:proposal:create", { projectId: x.id }));
+/** 156: the active projects the viewer may create a release in, as the pins' New release offer decides (pin-offers.ts). */
+export const releaseProjects = async (v: Viewer) => (await listProjects(v, "active")).filter((x) => can(v, "delivery:release:create", { projectId: x.id }));
 
 export type ProposalRow = {
   id: string; key: string; title: string; phase: Phase; tasksDone: number; tasksTotal: number; hours: number; estimateHours: number | null;
