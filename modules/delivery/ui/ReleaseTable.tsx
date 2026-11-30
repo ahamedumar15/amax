@@ -65,7 +65,7 @@ export function ReleaseTable({ viewer, releases, root, query, filter, projectKey
     );
   return (
     <div className="card flush pinnable">
-      <div className="card-head"><h2>All releases</h2><PinButton inline pin={{ label: "All releases", tool: "list_releases", args: projectKey ? { projectKey } : {} }} /><IntentButton intent="delivery.new-release" label="New release" /></div>
+      <div className="card-head"><h2>All releases</h2><PinButton inline pin={{ label: "All releases", tool: "list_releases", args: projectKey ? { projectKey } : {} }} /><IntentButton intent="delivery.new-release" label="New release" quiet /></div>
       {releases.length > 0 && <ReleaseFilters root={root} query={query} />}
       {body}
     </div>

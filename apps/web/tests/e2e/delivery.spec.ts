@@ -485,3 +485,13 @@ test("081 amendment 9 an engineer finds what they own: Mine on the list, Your pr
   await expect(page.locator(".tcard .chip.yours").first()).toHaveText("Yours");
   expect(await axe(page)).toEqual([]);
 });
+
+// 156 AC-5: New release opens chat quiet; the page's Create a release chip fills the message (the card is 124's).
+test("156 AC-5 New release opens chat with the page's suggestions, and the Create a release chip fills the message", async ({ page }) => {
+  await signIn(page, "maya@lumenlabs.test", "/delivery/p/FLT/releases");
+  await page.locator(".card", { has: page.getByRole("heading", { name: "All releases" }) }).getByRole("button", { name: "New release" }).click();
+  const offers = page.getByRole("list", { name: "Suggestions for this page" });
+  await offers.getByRole("button", { name: "Create a release", exact: true }).click();
+  await expect(page.getByText("tell me the details and I'll fill it in")).toHaveCount(0);
+  await expect(page.getByLabel("Message amax")).toHaveValue("Create a release for this project");
+});
