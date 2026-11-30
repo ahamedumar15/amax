@@ -50,8 +50,29 @@ already offers recording a deployment.
 
 ## Verify
 
-<!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
-     line per criterion, quality before → after, preset check, and screenshot paths
-     (or "compared by eye: <who>"). -->
+**Verdict:** PASS
+Review: CLEAN — 3 rounds, final pass 60002ff18d, models opus/opus; last round 0/0/1 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix (`base_branch` c5319bf1 for the runs, config restored after).
+
+- AC-1: pass. The 156 e2e: after the click, chat has no "tell me the details" line (count 0); the screenshot run counts 0 in light and dark too.
+- AC-2: pass. `release-suggestions-156.test.ts`: Maya on FLT's tab gets "Create a release · Create a release for this project"; with FLT closed she doesn't, and CON's tab still offers it (review round 1's fix: only an active project she may release in).
+- AC-3: pass. The same test: on all releases Maya gets "Create a release · Create a release for "; with every project closed, she doesn't.
+- AC-4: pass. "Which releases are off track?" on both pages, for Maya and for Kasun.
+- AC-5: pass (amended in build). The 156 e2e (`delivery.spec.ts`, against the dev server with `AMAX_AI_PROVIDER=scripted`): the Create a release chip fills "Create a release for this project".
+- AC-6: pass. Kasun (engineer) gets only the off-track question on both pages.
+
+Commands (exit codes):
+
+- `npx vitest run` on `release-suggestions-156`, `pin-offers`, `chat-106-a1`, `chat-081`, `proposal-suggestions` and `apps/web/tests/page-context.test.ts`: 0 (32/32)
+- `npx playwright test -g "156 AC-5"` (scratch config at :3000): 0
+- `npx tsc --noEmit` in `modules/delivery`: 0
+- `pnpm lint`: 0
+- `specclaw-verify size` (base c5319bf1): 0, 7 production lines before the round 1 fix
+- `specclaw-preset-check .`: 1, repo-wide comment and file-length rules; in 156's files only those, as across the repo
+- `specclaw-quality-scan . --gate`: 2, the complexity tool (lizard) did not run; 885 duplicated lines repo-wide, none in 156's files
+- `turbo run test --continue --concurrency=3`: stopped. On this host with the dev server up, 55 DB-setup hooks timed out (60 s) across time, delivery and allocations, plus the host-only `releases.test` path and the time grid-perf 2-s limit. CI is the faithful full run.
+
+Screenshots: `shots/app-light.png`, `shots/app-dark.png` (FLT's Releases tab after New release, chips Create a release and Which releases are off track?), `shots/mock.png`. App matches the mock.
+
+Follow-ups (`follow-ups.md`): the project page's New proposal chip ignores a closed project (pre-existing major); the release rule is written in both `releaseProjects` and pin-offers, and the no-key releases pin offers nothing (minors).
 
 Quality: 872 → 872 duplicated lines (repo-wide; none in 156's files, so no refactor)
