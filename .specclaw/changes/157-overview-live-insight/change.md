@@ -27,7 +27,9 @@ What changes on screen, and where to see it: [`157-overview-live-insight`](../..
 ## Acceptance Criteria
 
 1. **AC-1** (SCRUM-7, FR-1.5) The Overview page refreshes its data, without a full reload, when the window regains
-   focus and every 60 seconds while it is visible. It doesn't refresh while the tab is hidden.
+   focus and every 60 seconds while it is visible. It doesn't refresh while the tab is hidden, or while a filter change or
+   an earlier refresh is still loading. (Amended in verify: a refresh started mid-load aborted the filter's navigation,
+   so on a slow server the filter never landed.)
 2. **AC-2** (SCRUM-7) While the Overview loads, the page shows its heading and a loading skeleton shaped like the
    tickets and panels. (Amended in build: a Suspense fallback in the page, not `loading.tsx`. A `loading.tsx` in
    `app/(app)/` would also show this skeleton on every module page.)
@@ -46,12 +48,15 @@ What changes on screen, and where to see it: [`157-overview-live-insight`](../..
    the week and its total hours, and screen readers read the same text.
 8. **AC-8** (SCRUM-9, FR-3.2) Changing the weeks or project filter still updates the chart without a full reload.
 9. **AC-9** (SCRUM-17, FR-7.1, 7.2) The activity block is headed "Agent activity". It lists only items an agent did
-   (`agent: true`), newest first, at most 10. Each item keeps its pin to its record.
+   (`agent: true`), newest first, at most 10. Each item keeps its pin to its record. Each module leaves out people's
+   lines in its own read (`activity(..., { agentOnly: true })`), so a busy module's people lines can't push its agent
+   lines off the card. The card's pin opens the same list (`list_activity` with `agentOnly`). (Review round 1.)
 10. **AC-10** (SCRUM-17, FR-7.3) The block's header shows an "N running" badge, where N is the number of agent jobs
     that are switched on (`list_agent_jobs`, `enabled: true`). The badge is hidden when N is 0, or when the viewer
-    can't read agent jobs.
-11. **AC-11** (SCRUM-17, FR-7.4) With no agent activity, the block says "No agent activity yet". The page still
-    renders if the agent-jobs read fails.
+    can't read agent jobs. If the jobs can't be read, it says "Running count unavailable" instead of hiding.
+11. **AC-11** (SCRUM-17, FR-7.4) With no agent activity, the block says "No agent activity yet". A feed that fails
+    is named ("Couldn't load agent activity from Delivery."), never shown as no activity. A viewer who can read no
+    activity feed doesn't get the block. The page still renders if any of these reads fail. (Review round 1.)
 12. **AC-12** End to end (`overview.spec.ts`). (Amended in build: no clock pin. The server reads the real date and none
     of these checks depend on which week is current; the existing tests already handle "this week" with patterns.)
     - the tickets are exactly Hours this week and Proposals in flight;
@@ -71,11 +76,11 @@ progress, so it can't count only the jobs running at this moment.
 - [x] `T1` — Hide Ready to invoice: unregister finance's overview hook, keep its code and test with a comment, two-card tickets row (AC-4)
   Files: modules/finance/module.ts, modules/finance/server/overview.ts, apps/web/components/overview/StatTickets.tsx, apps/web/app/(app)/overview.css
 - [x] `T2` — Agent activity: agent items only, newest 10, ask each module for enough items to fill 10 after filtering; "N running" badge from enabled agent jobs (hidden at 0, when unreadable, or when the read fails); "No agent activity yet" empty state; the card always renders for a signed-in viewer (AC-9, AC-10, AC-11)
-  Files: apps/web/lib/agent-activity.ts, apps/web/app/(app)/page.tsx, apps/web/components/overview/ActivityFeed.tsx, apps/web/tests/overview-agent-activity-157.test.ts
+  Files: apps/web/lib/agent-activity.ts, apps/web/app/(app)/page.tsx, apps/web/components/overview/ActivityFeed.tsx, packages/core/src/module.ts, modules/delivery/server/activity.ts, modules/delivery/mcp.ts, apps/web/tests/overview-agent-activity-157.test.ts, modules/delivery/tests/activity-agent-only-157.test.ts
 - [x] `T3` — Hours logged tooltip: a focusable point per week (tabIndex, aria-label "Week N: X h (agents A, people P)"), shown on hover and focus, respecting reduced motion and both themes (AC-7, AC-8)
   Files: apps/web/components/overview/ChartPoints.tsx, apps/web/components/overview/SeriesChart.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-chart-points-157.test.ts
-- [x] `T4` — Live refresh and loading: a client OverviewRefresh that calls router.refresh() on window focus and every 60 s while the page is visible, paused when it's hidden; a Suspense fallback skeleton shaped like the tickets and panels (AC-1, AC-2, AC-3)
-  Files: apps/web/components/overview/OverviewRefresh.tsx, apps/web/components/overview/OverviewSkeleton.tsx, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-refresh-157.test.ts
+- [~] `T4` — Live refresh and loading: a client OverviewRefresh that calls router.refresh() on window focus and every 60 s while the page is visible, paused when it's hidden; a Suspense fallback skeleton shaped like the tickets and panels (AC-1, AC-2, AC-3)
+  Files: apps/web/components/overview/OverviewRefresh.tsx, apps/web/components/overview/PanelFilters.tsx, apps/web/components/overview/OverviewSkeleton.tsx, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-refresh-157.test.ts
 - [x] `T5` — Submitted hours only: weeklyHours takes a `submitted` option that keeps weeks with status submitted or approved; the Overview trend and get_hours_trend (the chart's pin) pass it, so the pin matches the chart; the agent series stays (AC-5, AC-6)
   Files: modules/time/contracts.ts, modules/time/server/overview.ts, modules/time/tests/overview.test.ts
 - [x] `T6` — End to end and mock: overview.spec.ts expects two tickets, agent-only activity and a keyboard-focus tooltip (no clock pin, see AC-12); confirm the mock and its deployed copy match (AC-12, AC-13)
