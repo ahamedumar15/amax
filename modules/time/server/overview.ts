@@ -12,7 +12,7 @@ const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100)
 
 /** 068 AC-2: the hours trend, also the get_hours_trend tool behind the chart's pin. */
 export const hoursTrend = (v: Viewer, a: { weeks?: number; projectId?: string }) =>
-  read(v, async (tx) => weeklyHours(tx, v, { last: await currentWeek(tx, v.userId), weeks: a.weeks ?? 12, projectId: a.projectId, submitted: true }));
+  read(v, async (tx) => weeklyHours(tx, v, { last: await currentWeek(tx, v.userId), weeks: a.weeks ?? 12, projectId: a.projectId }));
 
 // 104 AC-15: submitted weeks wait whatever week they're from, so the Overview lists the newest WAITING_WEEKS weeks that
 // hold a timesheet this viewer can approve. Review round 1: the limit applies after the approver check, so weeks waiting
@@ -48,7 +48,7 @@ export const timeOverview = async (v: Viewer, q: OverviewQuery): Promise<Overvie
     const agents = round1(people.reduce((t, p) => t + p.agentHours, 0));
     const weeks = PERIODS.some((p) => p.value === q.hw) ? Number(q.hw) : 12;
     const projectId = q.hp && names.has(q.hp) ? q.hp : undefined;
-    const trend = await weeklyHours(tx, v, { last: w, weeks, projectId, submitted: true });
+    const trend = await weeklyHours(tx, v, { last: w, weeks, projectId });
     const days = workDays(w);
     const split = await projectHours(tx, v, { from: days[0], to: days[4] });
     const teamPin = { label: `Team time ${key}`, tool: "get_team_week", args: { week: key } };

@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "@amax/db/testdb";
 import { getProjectRef } from "@amax/delivery/contracts";
 import { withTenant } from "@amax/db";
-import { timeOverview } from "../server/overview";
+import { weeklyHours } from "../contracts";
+import { hoursTrend, timeOverview } from "../server/overview";
 import { T, timeDb } from "./db";
 
 describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
@@ -37,5 +38,17 @@ describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
 
     const nimal = await timeOverview(await db.as("nimal"), {});
     expect(Number(nimal.tickets![0].value)).toBeLessThan(141.5);
+  });
+
+  it.each([
+    ["the contract called with no options", async (v: never) => (await withTenant(db.app, T, (tx) => weeklyHours(tx, v, { last: { year: 2026, week: 42 }, weeks: 4 }))).at(-1)!],
+    ["the get_hours_trend read behind the chart's pin", async (v: never) => (await hoursTrend(v, { weeks: 4 })).at(-1)!],
+    ["the contract filtered to one project", async (v: never) => {
+      const con = (await withTenant(db.app, T, (tx) => getProjectRef(tx, "CON")))!;
+      return (await withTenant(db.app, T, (tx) => weeklyHours(tx, v, { last: { year: 2026, week: 42 }, weeks: 4, projectId: con.id }))).at(-1)!;
+    }],
+  ])("157 AC-5 drafts never count, whoever reads the trend: %s", async (name, read) => {
+    const w42 = await read((await db.as("maya")) as never);
+    expect(w42.agentHours + w42.personHours).toBeCloseTo(name.includes("one project") ? 47.5 : 87.5, 1);
   });
 });

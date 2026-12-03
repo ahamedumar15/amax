@@ -40,7 +40,7 @@ async function OverviewBody({ searchParams }: Params) {
     : [NO_ACTIVITY, EMPTY, 0];
   const side = data.panels.filter((p) => p.slot === "aside");
   const main = data.panels.filter((p) => p.slot === "main");
-  const blank = !activity.items.length && !activity.failed.length && !data.tickets.length && !data.panels.length && !data.waiting.length;
+  const blank = !activity.readable && !data.tickets.length && !data.panels.length && !data.waiting.length;
   return (
     <>
       <p className="lede">{data.ledes.length ? data.ledes.join(" ") : "Agents keep the records here: hours, proposals, releases and the decisions waiting on you."}</p>
