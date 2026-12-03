@@ -16,7 +16,7 @@ export function ActivityFeed({ activity, running }: { activity: AgentActivity; r
   const { items, failed } = activity;
   return (
     <div className="card pinnable">
-      <div className="card-head"><h2>Agent activity</h2>{running === null ? <span className="chip">Running count unavailable</span> : running > 0 && <span className="chip agent pinnable">{running} running<PinButton inline pin={{ label: "Agent jobs", tool: "list_agent_jobs", args: {} }} /></span>}<PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: { agentOnly: true, limit: 10 } }} /></div>
+      <div className="card-head"><h2>Agent activity</h2><div className="actions">{running === null ? <span className="chip">Running count unavailable</span> : running > 0 && <span className="chip agent pinnable">{running} running<PinButton inline pin={{ label: "Agent jobs", tool: "list_agent_jobs", args: {} }} /></span>}<PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: { agentOnly: true, limit: 10 } }} /></div></div>
       {failed.length > 0 && <p className="muted empty-line" role="status">Couldn&apos;t load agent activity from {failed.join(", ")}.</p>}
       {items.length === 0 && failed.length === 0 && <p className="muted empty-line">No agent activity yet</p>}
       {items.length > 0 && <ul className="feed">
