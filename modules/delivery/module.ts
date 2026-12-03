@@ -18,6 +18,7 @@ import { ReleasePage } from "./ui/ReleasePage";
 import { ProjectProposals, ProjectReleases } from "./ui/ProjectLists";
 import { ContractSection, RisksSection, TeamSection } from "./ui/ProjectSections";
 import { deliveryOverview } from "./server/overview";
+import { releaseNoteFile } from "./server/release-note-file";
 import { projectHeaderSlot } from "./ui/ProjectHeaderSlot";
 import { releaseCheck, releaseCheckSchedule } from "./server/release-check";
 
@@ -60,6 +61,7 @@ export default defineModule({
   search: search as never,
   activity: listActivity as never,
   overview: deliveryOverview as never,
+  files: { releaseNote: releaseNoteFile as never },
   // 008 AC-2: verified pushes close the tasks their commits name.
   inbound: { providers: ["github", "azure-devops"], handle: ingestPush },
   suggestions: [linkIdentity, ...proposalKinds],
