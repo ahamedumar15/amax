@@ -36,12 +36,14 @@ export const noteFilename = (projectName: string, version: string, env: NoteEnv)
 /** Delivery's day rule for the note: the tenant's clock and the project's entity zone, or the zone stored at completion (128). */
 const noteDays = (v: Viewer, r: Release) =>
   read(v, async (tx) => {
-    const [project] = await tx.execute(sql`select * from delivery.project where key = ${r.projectKey}`);
+    // By the release's id, not its project key: a key changed since getRelease read it can't lose the row (review round 3).
+    const [project] = await tx.execute(sql`select p.* from delivery.project p join delivery.release r on r.project_id = p.id where r.id = ${r.id}`);
+    if (!project) return null;
     const [zone, now] = [await zoneOf(tx, project), await clockOf(tx)];
     const releaseZone = r.completedZone ?? zone;
     return { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) };
   });
-type Days = Awaited<ReturnType<typeof noteDays>>;
+type Days = NonNullable<Awaited<ReturnType<typeof noteDays>>>;
 
 /** The template's fields (AC-3). What amax doesn't hold (URLs, issue types, known issues) has no field: it stays blank (B2). */
 export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days) {
@@ -61,6 +63,7 @@ export async function releaseNoteOf(viewer: Viewer, ref: ReleaseRef, env: NoteEn
   const r = await getRelease(viewer, ref.projectKey, ref.version, ref.releaseId);
   if (!r) return null;
   const [envs, days] = await Promise.all([listEnvironments(viewer, r.projectKey), noteDays(viewer, r)]);
+  if (!days) return null;
   const reason = noteRefusal(r, envs, env);
   const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version };
   return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days) : null,

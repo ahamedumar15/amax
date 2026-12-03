@@ -32,7 +32,7 @@ export function SeriesChart({ panel }: { panel: Series }) {
   const label = `${panel.title} per week: ${panel.series.map((s) => s.name).join(" and ")}, ${panel.labels[0]} to ${panel.labels[n - 1]}`;
   return (
     <div className="card pinnable">
-      <div className="card-head"><h2>{panel.title}</h2><div className="actions"><Suspense><PanelFilters filters={panel.filters} /></Suspense><PinButton inline pin={panel.pin} /></div></div>
+      <div className="card-head"><h2>{panel.title}</h2><PinButton inline pin={panel.pin} /><div className="actions"><Suspense><PanelFilters filters={panel.filters} /></Suspense></div></div>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
         {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="var(--line)" /><text x={L - 10} y={Y(v) + 4} textAnchor="end" className="ax">{v ? `${v} h` : "0"}</text></g>)}
         {panel.labels.map((l, i) => <text key={l} x={X(i)} y={H - 8} textAnchor="middle" className="ax">{l}</text>)}

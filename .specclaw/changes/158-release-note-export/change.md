@@ -114,6 +114,10 @@ Build notes:
   - On the Overview, Agent activity's running badge sits at the right of its head, like Hours logged's controls.
   - The Hours logged tooltip breaks before the series list, or fits its box, instead of spilling past it (157 follow-up).
   - The 157 mock's tooltip shows the words the code renders (157 follow-up).
+- Review round 3:
+  - Each Overview card's pin comes right after its h2 again, a direct child of `.card-head`, so hovering the card shows it. The running badge and the panel filters follow it at the right. `overview-card-pins-157.test.ts` covers this.
+  - `noteDays` finds the project by the release's id, and a missing row reads as no note, not a 500.
+  - The open minor about 157's mock and components changing in 158 commits stays in follow-ups: the user asked for this UI pass, and 158's final pass covers those commits.
 - Review config: `review.skip_paths` names the generated templates file. Its ~1.6 MB of base64 put round 2 over the model's prompt limit (not run).
 
 ## Verify
