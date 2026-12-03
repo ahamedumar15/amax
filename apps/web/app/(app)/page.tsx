@@ -1,11 +1,13 @@
-import type { ActivityItem } from "@amax/core";
-import { can, type Viewer } from "@amax/auth";
-import { logError } from "@amax/core/server";
+import { Suspense } from "react";
+import { agentJobs, READ as AGENT_JOBS_READ } from "@amax/agents/server";
 import { Card, EmptyState } from "@amax/ui";
 import { ActivityFeed } from "../../components/overview/ActivityFeed";
+import { OverviewRefresh } from "../../components/overview/OverviewRefresh";
+import { OverviewSkeleton } from "../../components/overview/OverviewSkeleton";
 import { Panel } from "../../components/overview/Panels";
 import { StatTickets } from "../../components/overview/StatTickets";
 import { WaitingTable } from "../../components/overview/WaitingTable";
+import { agentActivity, runningAgents } from "../../lib/agent-activity";
 import { gatherOverview, type OverviewData } from "../../lib/overview";
 import { installed } from "../../lib/registry";
 import { getViewer } from "../../lib/viewer";
@@ -13,27 +15,33 @@ import "./overview.css";
 
 export const metadata = { title: "Overview" };
 
-// 008 AC-4: every installed module's newest activity the viewer may read, merged newest first. A
-// module whose feed fails is left out and logged, never shown as "nothing happened".
-async function activity(viewer: Viewer): Promise<ActivityItem[]> {
-  const feeds = installed.filter((m) => m.activity && can(viewer, `${m.id}:read`));
-  const lines = await Promise.all(feeds.map((m) => m.activity!(viewer as never, 8).catch((e: unknown) => (logError(`overview.activity ${m.id}`, e), []))));
-  return lines.flat().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
-}
-
 const EMPTY: OverviewData = { tickets: [], waiting: [], panels: [], ledes: [], failed: [] };
 
-export default async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+// 157 AC-1, AC-2: the heading shows at once, the blocks stream in behind a skeleton, and OverviewRefresh keeps them current.
+export default function OverviewPage({ searchParams }: Params) {
+  return (
+    <>
+      <h1>Delivery overview</h1>
+      <OverviewRefresh />
+      <Suspense fallback={<OverviewSkeleton />}><OverviewBody searchParams={searchParams} /></Suspense>
+    </>
+  );
+}
+
+async function OverviewBody({ searchParams }: Params) {
   const viewer = await getViewer();
   const raw = await searchParams;
   const query = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
-  const [items, data] = viewer ? await Promise.all([activity(viewer), gatherOverview(viewer, query)]) : [[], EMPTY];
+  const [items, data, running] = viewer
+    ? await Promise.all([agentActivity(viewer, installed), gatherOverview(viewer, query), runningAgents(viewer, AGENT_JOBS_READ, agentJobs)])
+    : [[], EMPTY, 0];
   const side = data.panels.filter((p) => p.slot === "aside");
   const main = data.panels.filter((p) => p.slot === "main");
   const blank = !items.length && !data.tickets.length && !data.panels.length && !data.waiting.length;
   return (
     <>
-      <h1>Delivery overview</h1>
       <p className="lede">{data.ledes.length ? data.ledes.join(" ") : "Agents keep the records here: hours, proposals, releases and the decisions waiting on you."}</p>
       {data.failed.length > 0 && <div className="card overview-failed" role="status">Couldn&apos;t load {data.failed.join(", ")}. Those blocks are left out rather than shown as zero.</div>}
       {blank ? (
@@ -46,7 +54,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             <StatTickets tickets={data.tickets} />
             {main.map((p) => <Panel key={p.key} panel={p} />)}
             {viewer && <WaitingTable items={data.waiting} now={Date.now()} viewerId={viewer.userId} />}
-            {items.length > 0 && <ActivityFeed items={items} />}
+            {viewer && <ActivityFeed items={items} running={running} />}
           </div>
           {side.length > 0 && <aside className="stack">{side.map((p) => <Panel key={p.key} panel={p} />)}</aside>}
         </div>
