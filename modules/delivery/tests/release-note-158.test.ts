@@ -47,7 +47,8 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
     expect(xml).toContain(ESCAPED);
     expect(words.replace(ESCAPED, "")).not.toMatch(/\{[#/]?\w+\}|V1\.0|&lt;(Date|Project Name)&gt;/);
     expect(words).toMatch(new RegExp(`Deployed to ${env === "prod" ? "Prod" : "UAT"} on \\d+ \\w+ \\d{4} by `));
-    expect(words).toContain("UAT URL: Feature Releases");
+    expect(words).toContain(env === "prod" ? "Production Release Note" : "UAT Release Note");
+    expect(words).toContain(`${env.toUpperCase()} URL: 3. Features`);
   });
 
   it.each([

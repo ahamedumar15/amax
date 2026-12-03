@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Viewer } from "@amax/auth";
 import { unsuccessfulDeployment } from "../contracts";
-import { clockOf, getRelease, listEnvironments, read, type ReleaseRef } from "./queries";
+import { clockOf, getRelease, read, type ReleaseRef } from "./queries";
 import { dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
 
@@ -13,6 +13,7 @@ export const NOTE_ENVS = ["prod", "uat"] as const;
 export const NoteEnv = z.enum(NOTE_ENVS);
 export type NoteEnv = z.infer<typeof NoteEnv>;
 export const NOTE_LABEL: Record<NoteEnv, string> = { prod: "PROD", uat: "UAT" };
+const NOTE_TITLE: Record<NoteEnv, string> = { prod: "Production Release Note", uat: "UAT Release Note" };
 
 type Release = NonNullable<Awaited<ReturnType<typeof getRelease>>>;
 type Deployment = Pick<Release["history"][number], "environment" | "status" | "at" | "voidedAt" | "recordedBy">;
@@ -33,24 +34,30 @@ export function noteRefusal(r: { status: string | null; history: Deployment[] },
 export const releaseNoteHref = (releaseId: string, env: NoteEnv) => `/api/delivery/releases/${releaseId}/note?env=${env}`;
 export const noteFilename = (projectName: string, version: string, env: NoteEnv) => `${projectName}_${NOTE_LABEL[env]} Release Note_${version}.docx`;
 
-/** Delivery's day rule for the note: the tenant's clock and the project's entity zone, or the zone stored at completion (128). */
-const noteDays = (v: Viewer, r: Release) =>
+/**
+ * What a note reads beyond the release, in one transaction through the release's id (review rounds 3 and 4): the
+ * project's environments, and Delivery's day rule (the tenant's clock and the project's entity zone, or the zone stored
+ * at completion, 128). Never by the project key getRelease read, so a key renamed in between can't lose the rows. Null
+ * when the release is gone.
+ */
+export const noteContext = (v: Viewer, r: Pick<Release, "id" | "completedZone">) =>
   read(v, async (tx) => {
-    // By the release's id, not its project key: a key changed since getRelease read it can't lose the row (review round 3).
     const [project] = await tx.execute(sql`select p.* from delivery.project p join delivery.release r on r.project_id = p.id where r.id = ${r.id}`);
     if (!project) return null;
+    const envs: Env[] = (await tx.execute(sql`select name, is_prod from delivery.environment where project_id = ${project.id} order by position`))
+      .map((e) => ({ name: e.name as string, isProd: Boolean(e.is_prod) }));
     const [zone, now] = [await zoneOf(tx, project), await clockOf(tx)];
     const releaseZone = r.completedZone ?? zone;
-    return { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) };
+    return { envs, days: { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) } };
   });
-type Days = NonNullable<Awaited<ReturnType<typeof noteDays>>>;
+type Days = NonNullable<Awaited<ReturnType<typeof noteContext>>>["days"];
 
 /** The template's fields (AC-3). What amax doesn't hold (URLs, issue types, known issues) has no field: it stays blank (B2). */
 export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days) {
   const deployments = noteDeployments(r.history, envs, env);
   const label = (day: string | null | undefined) => dayLabel(day) ?? "";
   return {
-    project: r.projectName, version: r.version, env: NOTE_LABEL[env], preparedBy: viewer.name, preparedOn: label(days.today),
+    noteTitle: NOTE_TITLE[env], project: r.projectName, version: r.version, env: NOTE_LABEL[env], preparedBy: viewer.name, preparedOn: label(days.today),
     date: label(env === "prod" ? r.completedDay : deployments[0] && days.day(deployments[0].at)),
     features: r.proposals.filter((p) => p.included).map((p, i) => ({ n: String(i + 1), key: p.key, title: p.title, phase: p.phase.replace(/^./, (c) => c.toUpperCase()) })),
     deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy })),
@@ -62,8 +69,9 @@ export type NoteFields = ReturnType<typeof noteFields>;
 export async function releaseNoteOf(viewer: Viewer, ref: ReleaseRef, env: NoteEnv) {
   const r = await getRelease(viewer, ref.projectKey, ref.version, ref.releaseId);
   if (!r) return null;
-  const [envs, days] = await Promise.all([listEnvironments(viewer, r.projectKey), noteDays(viewer, r)]);
-  if (!days) return null;
+  const ctx = await noteContext(viewer, r);
+  if (!ctx) return null;
+  const { envs, days } = ctx;
   const reason = noteRefusal(r, envs, env);
   const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version };
   return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days) : null,

@@ -3,18 +3,18 @@ import PizZip from "pizzip";
 import { z } from "zod";
 import type { Viewer } from "@amax/auth";
 import { defineService, ForbiddenError, type ReleaseNoteFile } from "@amax/core/server";
-import { RELEASE_NOTE_TEMPLATES } from "../templates/release-note-templates";
+import { RELEASE_NOTE_TEMPLATE } from "../templates/release-note-templates";
 import { ctxFor } from "./context";
 import { NoteEnv, releaseNoteOf, type NoteFields } from "./release-note";
 
-// 158 AC-1: the PROD and UAT templates as shared, with docxtemplater tags in place of the sample text. They come from the
-// bundle (templates/embed.mjs), not the file system, so the note renders on every host (module standard: no host APIs).
-const template = (env: NoteEnv) => Uint8Array.from(atob(RELEASE_NOTE_TEMPLATES[env]), (c) => c.charCodeAt(0));
+// 158 AC-1: one template for PROD and UAT, with no vendor branding, built by templates/build.mjs. It comes from the
+// bundle, not the file system, so the note renders on every host (module standard: no host APIs).
+const template = () => Uint8Array.from(atob(RELEASE_NOTE_TEMPLATE), (c) => c.charCodeAt(0));
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /** AC-3: the filled note. docxtemplater escapes every value as text, so a title can't break the XML or add tags. */
-export async function renderNote(env: NoteEnv, fields: NoteFields): Promise<Uint8Array> {
-  const doc = new Docxtemplater(new PizZip(template(env)), { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+export async function renderNote(fields: NoteFields): Promise<Uint8Array> {
+  const doc = new Docxtemplater(new PizZip(template()), { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
   doc.render(fields);
   return doc.getZip().generate({ type: "uint8array", compression: "DEFLATE" });
 }
@@ -44,7 +44,7 @@ export async function releaseNoteFile(viewer: Viewer, args: Record<string, strin
   });
   if (!note) return notFound;
   if (!note.fields) return { refused: "conflict", reason: note.reason ?? "This release note isn't offered." };
-  const body = await renderNote(env.data, note.fields);
+  const body = await renderNote(note.fields);
   await exportReleaseNote(ctxFor(viewer, "ui"), { releaseId: note.release.id, env: env.data });
   return { filename: note.filename, contentType: DOCX, body };
 }

@@ -2,23 +2,25 @@ import { readFileSync } from "node:fs";
 import PizZip from "pizzip";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "@amax/db/testdb";
-import { RELEASE_NOTE_TEMPLATES } from "../templates/release-note-templates";
+import { RELEASE_NOTE_TEMPLATE } from "../templates/release-note-templates";
 import { createRelease, recordDeployment } from "../server/services";
-import { noteDeployments, releaseNoteOf } from "../server/release-note";
+import { noteContext, noteDeployments, releaseNoteOf } from "../server/release-note";
+import { getRelease } from "../server/queries";
 import { categoriesOf } from "../server/release-tracking";
 import { dayLabel } from "../server/release-status";
 import { OPEN, releaseDb, T } from "./release-db";
 
 const dayIn = (zone: string, at: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
 
-// Review round 1: the templates ship in the bundle (no file reads at run time), so the bundled bytes must be the .docx.
-it.each(["prod", "uat"] as const)("158 AC-1 the bundled %s template is the .docx in templates/ (run templates/embed.mjs after editing it)", (env) => {
-  const docx = readFileSync(new URL(`../templates/release-note-${env}.docx`, import.meta.url));
-  expect(Buffer.from(RELEASE_NOTE_TEMPLATES[env], "base64").equals(docx)).toBe(true);
-  // Review round 1 (PRODUCT.md, Q6): every workspace gets these templates, so no vendor's name, contacts or addresses.
+// Review round 1: the template ships in the bundle (no file reads at run time), so the bundled bytes must be the .docx.
+it("158 AC-1 the bundled template is templates/release-note.docx (run templates/build.mjs after editing it)", () => {
+  const docx = readFileSync(new URL("../templates/release-note.docx", import.meta.url));
+  expect(Buffer.from(RELEASE_NOTE_TEMPLATE, "base64").equals(docx)).toBe(true);
+  // One plain template for every workspace (Q6): no vendor's name, contacts, addresses, logos or SharePoint parts.
   const zip = new PizZip(docx);
-  const parts = Object.keys(zip.files).filter((n) => /\.(xml|rels)$/.test(n)).map((n) => zip.file(n)!.asText()).join("\n");
-  expect(parts).not.toMatch(/bistec|Jayathilake|York St|681 014/i);
+  const parts = Object.keys(zip.files).filter((n) => /\.(xml|rels)$/.test(n)).map((n) => zip.file(n)!.asText()).join(" ");
+  expect(parts).not.toMatch(/bistec|Jayathilake|York St|681 014|https?:\/\/(?!schemas\.|purl\.org)/i);
+  expect(Object.keys(zip.files).filter((n) => /^(word\/media|customXml|word\/webextensions)\//.test(n))).toEqual([]);
 });
 
 // Review round 1: a note lists the deployments to the environments release tracking says complete its category.
@@ -52,5 +54,26 @@ describe.skipIf(!hasDb)("158 a release note's days follow Delivery's clock and t
     // The pinned "today" read in the project's zone, as release status reads it (statusAt: releaseDay(zone, clockOf)).
     const prepared = dayLabel(dayIn(zone, "2026-10-16T15:00:00Z"));
     expect(note.fields).toMatchObject({ preparedOn: prepared, date: day, deployments: [{ environment: "UAT", date: day }] });
+  });
+
+  // Review round 4 (B1): the note's environments and days come through the release's id, so a project key renamed after
+  // getRelease read it loses neither, and "no environments" never stands in for a missed lookup.
+  it.each([
+    ["the key unchanged", "RTK", true],
+    ["the key renamed after getRelease", "RTKRENAMED", true],
+    ["the release gone", "RTK", false],
+  ] as const)("R4 with %s, the note reads the project's environments and days or nothing", async (_n, key, exists) => {
+    const version = `ctx-${key}-${exists}`;
+    await createRelease(db.admin(), { ...OPEN, projectKey: "RTK", version });
+    const r = (await getRelease(db.maya, "RTK", version))!;
+    await db.t.owner`update delivery.project set key = ${key} where key = 'RTK'`;
+    try {
+      const ctx = await noteContext(db.maya, exists ? r : { ...r, id: crypto.randomUUID() });
+      if (!exists) return expect(ctx).toBeNull();
+      expect(ctx!.envs.map((e) => e.name)).toContain("UAT");
+      expect(ctx!.days.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    } finally {
+      await db.t.owner`update delivery.project set key = 'RTK' where key = ${key}`;
+    }
   });
 });
