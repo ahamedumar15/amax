@@ -7,14 +7,17 @@ const viewer = (role: string): Viewer => ({ tenantId: "t", userId: "u-maya", nam
 const admin = viewer("Admin");
 const line = (id: string, agent: boolean, day: number): ActivityItem =>
   ({ id, at: `2026-10-${String(day).padStart(2, "0")}T09:00:00Z`, by: agent ? "Claude for Nimal" : "Ayesha", agent, text: id, detail: null, pin: { label: id, tool: "t", args: {} } });
+const people = Array.from({ length: 40 }, (_, i) => line(`p${i}`, false, 28 - (i % 20)));
+const feed = (id: string, all: ActivityItem[]) => ({ id, title: id, activity: async (_v: never, limit: number, opts?: { agentOnly?: boolean }) => all.filter((i) => !opts?.agentOnly || i.agent).slice(0, limit) });
 
 describe("157 Agent activity on the Overview", () => {
-  it("AC-9 lists only agent items, newest first, at most 10, even when people's lines outnumber them", async () => {
-    const delivery = { id: "delivery", activity: async (_v: never, limit: number) => Array.from({ length: limit }, (_, i) => line(`p${i}`, false, 28 - (i % 20))).concat([line("a1", true, 2), line("a2", true, 3)]) };
-    const time = { id: "time", activity: async () => Array.from({ length: 12 }, (_, i) => line(`t${i}`, true, 10 + i)) };
-    const items = await agentActivity(admin, [delivery, time]);
-    expect(items.every((i) => i.agent)).toBe(true);
-    expect(items.map((i) => i.id)).toEqual(["t11", "t10", "t9", "t8", "t7", "t6", "t5", "t4", "t3", "t2"]);
+  it.each([
+    ["agent lines older than 40 people lines in one module", [feed("delivery", [...people, line("a1", true, 2), line("a2", true, 3)])], ["a2", "a1"]],
+    ["two modules, newest 10 agent lines across both", [feed("delivery", Array.from({ length: 8 }, (_, i) => line(`d${i}`, true, 1 + i))), feed("time", Array.from({ length: 8 }, (_, i) => line(`t${i}`, true, 11 + i)))], ["t7", "t6", "t5", "t4", "t3", "t2", "t1", "t0", "d7", "d6"]],
+    ["a module that ignores agentOnly still shows no people", [{ id: "x", activity: async () => [line("p", false, 20), line("a", true, 19)] }], ["a"]],
+  ])("AC-9 only agent items, newest first, at most 10: %s", async (_n, modules, ids) => {
+    const { items } = await agentActivity(admin, modules);
+    expect(items.map((i) => i.id)).toEqual(ids);
   });
 
   it("AC-10 the running badge counts enabled agent jobs, and is 0 for a viewer who can't read them", async () => {
@@ -23,8 +26,9 @@ describe("157 Agent activity on the Overview", () => {
     expect(await runningAgents(viewer("Nobody"), "suggestions:read", jobs)).toBe(0);
   });
 
-  it("AC-11 a failed agent-jobs read or a failed feed leaves an empty, working block", async () => {
-    expect(await runningAgents(admin, "suggestions:read", async () => { throw new Error("scheduler down"); })).toBe(0);
-    expect(await agentActivity(admin, [{ id: "time", activity: async () => { throw new Error("db down"); } }])).toEqual([]);
+  it("AC-11 a failed feed is named, not shown as no activity; a failed job count is unavailable, not zero; no readable feed hides the card", async () => {
+    expect(await agentActivity(admin, [{ id: "delivery", title: "Delivery", activity: async () => { throw new Error("db down"); } }])).toEqual({ items: [], failed: ["Delivery"], readable: true });
+    expect(await runningAgents(admin, "suggestions:read", async () => { throw new Error("scheduler down"); })).toBeNull();
+    expect(await agentActivity(viewer("Nobody"), [feed("delivery", people)])).toEqual({ items: [], failed: [], readable: false });
   });
 });

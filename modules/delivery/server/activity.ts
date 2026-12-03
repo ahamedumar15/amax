@@ -59,8 +59,9 @@ const read = <T>(viewer: Viewer, fn: (tx: Tx) => Promise<T>) => {
   return withTenant(getRuntime().db, viewer.tenantId, fn);
 };
 
-/** The newest feed lines (the Overview card). */
-export const listActivity = (viewer: Viewer, limit = 8) => read(viewer, async (tx) => (await tx.execute(select(sql`true`, Math.min(Math.max(limit, 1), 50)))).map(item));
+/** The newest feed lines; `agentOnly` keeps the lines agents, services and the system wrote (the Overview card, 157). */
+export const listActivity = (viewer: Viewer, limit = 8, opts: { agentOnly?: boolean } = {}) =>
+  read(viewer, async (tx) => (await tx.execute(select(opts.agentOnly ? sql`a.actor_kind <> 'user'` : sql`true`, Math.min(Math.max(limit, 1), 50)))).map(item));
 
 /** One feed line, for its pin. */
 export const getActivity = (viewer: Viewer, id: string) => read(viewer, async (tx) => (await tx.execute(select(sql`a.id = ${id}`, 1))).map(item)[0] ?? null);

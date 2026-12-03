@@ -1,4 +1,4 @@
-import type { ActivityItem } from "@amax/core";
+import type { AgentActivity } from "../../lib/agent-activity";
 import { PinButton } from "@amax/ui";
 
 // How long ago, as the 001 mock writes it: minutes, then hours, then the weekday, then the date.
@@ -14,11 +14,13 @@ export function ago(iso: string, now = Date.now()) {
 const initials = (by: string) => by.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 /** The Overview's Agent activity card (008 AC-4, 157 AC-9 to 11): what agents did, how many agent jobs are on. */
-export function ActivityFeed({ items, running = 0 }: { items: ActivityItem[]; running?: number }) {
+export function ActivityFeed({ activity, running }: { activity: AgentActivity; running: number | null }) {
+  const { items, failed } = activity;
   return (
     <div className="card pinnable">
-      <div className="card-head"><h2>Agent activity</h2>{running > 0 && <span className="chip agent">{running} running</span>}<PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: {} }} /></div>
-      {items.length === 0 && <p className="muted empty-line">No agent activity yet</p>}
+      <div className="card-head"><h2>Agent activity</h2>{running === null ? <span className="chip">Running count unavailable</span> : running > 0 && <span className="chip agent">{running} running</span>}<PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: { agentOnly: true, limit: 10 } }} /></div>
+      {failed.length > 0 && <p className="muted empty-line" role="status">Couldn&apos;t load agent activity from {failed.join(", ")}.</p>}
+      {items.length === 0 && failed.length === 0 && <p className="muted empty-line">No agent activity yet</p>}
       {items.length > 0 && <ul className="feed">
         {items.map((i) => (
           <li key={i.id} className="pinnable">

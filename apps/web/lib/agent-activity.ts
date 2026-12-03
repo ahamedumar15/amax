@@ -3,27 +3,33 @@ import { can, type Viewer } from "@amax/auth";
 import { logError } from "@amax/core/server";
 
 export const AGENT_ACTIVITY_LIMIT = 10;
-const PER_MODULE = 30;
 
-type Feed = { id: string; activity?: (viewer: never, limit: number) => Promise<ActivityItem[]> };
+type Feed = { id: string; title?: string; activity?: (viewer: never, limit: number, opts?: { agentOnly?: boolean }) => Promise<ActivityItem[]> };
 type Job = { enabled: boolean };
 
-// 157 AC-9 (SCRUM-17): only what agents did, newest first. Each module is asked for more than the limit, so people's
-// lines filtered out here can't leave the card short. A module whose feed fails is left out and logged (008 AC-4).
-export async function agentActivity(viewer: Viewer, modules: readonly Feed[], limit = AGENT_ACTIVITY_LIMIT): Promise<ActivityItem[]> {
+/** What the Agent activity card shows: the lines, the feeds that failed, and whether the viewer may read any feed. */
+export type AgentActivity = { items: ActivityItem[]; failed: string[]; readable: boolean };
+
+// 157 AC-9 (SCRUM-17): only what agents did, newest first. Each module filters in its own read (agentOnly), so a busy
+// module's people lines can't push its agent lines out. A feed that fails is named in `failed` and logged, never shown
+// as "nothing happened" (008 AC-4). The filter here only guards a module that ignores agentOnly.
+export async function agentActivity(viewer: Viewer, modules: readonly Feed[], limit = AGENT_ACTIVITY_LIMIT): Promise<AgentActivity> {
   const feeds = modules.filter((m) => m.activity && can(viewer, `${m.id}:read`));
-  const lines = await Promise.all(feeds.map((m) => m.activity!(viewer as never, PER_MODULE).catch((e: unknown) => (logError(`overview.activity ${m.id}`, e), []))));
-  return lines.flat().filter((i) => i.agent).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+  const failed: string[] = [];
+  const lines = await Promise.all(feeds.map((m) => m.activity!(viewer as never, limit, { agentOnly: true })
+    .catch((e: unknown) => { logError(`overview.activity ${m.id}`, e); failed.push(m.title ?? m.id); return []; })));
+  const items = lines.flat().filter((i) => i.agent).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+  return { items, failed, readable: feeds.length > 0 };
 }
 
-// 157 AC-10, AC-11: the "N running" badge counts the agent jobs switched on. A viewer who can't read them, or a failed
-// read, gets 0, which hides the badge rather than breaking the page.
-export async function runningAgents(viewer: Viewer, permission: string, jobs: (v: Viewer) => Promise<Job[]>): Promise<number> {
+// 157 AC-10, AC-11: the "N running" badge counts the agent jobs switched on. A viewer who can't read them gets no
+// badge (0); a failed read gives null, which the card shows as unavailable rather than as none running.
+export async function runningAgents(viewer: Viewer, permission: string, jobs: (v: Viewer) => Promise<Job[]>): Promise<number | null> {
   if (!can(viewer, permission)) return 0;
   try {
     return (await jobs(viewer)).filter((j) => j.enabled).length;
   } catch (e) {
     logError("overview.agent-jobs", e);
-    return 0;
+    return null;
   }
 }

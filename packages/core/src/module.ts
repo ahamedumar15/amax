@@ -283,8 +283,8 @@ export type ModuleManifest = {
   statutory?: StatutoryMinimum[];
   /** Ids this module knows a signed-in person by (an hr.person id, say), for access and erasure (032 AC-4). */
   subjectIds?: (tx: Tx, userId: string) => Promise<string[]>;
-  /** Contributes the newest lines to the Overview's Agent activity feed (008 AC-4). */
-  activity?: (viewer: never, limit: number) => Promise<ActivityItem[]>;
+  /** Contributes the newest lines to the Overview's Agent activity feed (008 AC-4); `agentOnly` leaves out people's own lines (157). */
+  activity?: (viewer: never, limit: number, opts?: { agentOnly?: boolean }) => Promise<ActivityItem[]>;
   /** Contributes tickets, waiting decisions and panels to the Overview (068). Return only what the viewer may read. */
   overview?: (viewer: never, query: OverviewQuery) => Promise<OverviewPart>;
   /** Verified inbound webhooks this module acts on (008: GitHub and Azure DevOps pushes). */

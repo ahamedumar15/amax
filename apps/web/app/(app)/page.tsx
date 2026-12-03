@@ -7,7 +7,7 @@ import { OverviewSkeleton } from "../../components/overview/OverviewSkeleton";
 import { Panel } from "../../components/overview/Panels";
 import { StatTickets } from "../../components/overview/StatTickets";
 import { WaitingTable } from "../../components/overview/WaitingTable";
-import { agentActivity, runningAgents } from "../../lib/agent-activity";
+import { agentActivity, runningAgents, type AgentActivity } from "../../lib/agent-activity";
 import { gatherOverview, type OverviewData } from "../../lib/overview";
 import { installed } from "../../lib/registry";
 import { getViewer } from "../../lib/viewer";
@@ -16,6 +16,7 @@ import "./overview.css";
 export const metadata = { title: "Overview" };
 
 const EMPTY: OverviewData = { tickets: [], waiting: [], panels: [], ledes: [], failed: [] };
+const NO_ACTIVITY: AgentActivity = { items: [], failed: [], readable: false };
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -34,12 +35,12 @@ async function OverviewBody({ searchParams }: Params) {
   const viewer = await getViewer();
   const raw = await searchParams;
   const query = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
-  const [items, data, running] = viewer
+  const [activity, data, running] = viewer
     ? await Promise.all([agentActivity(viewer, installed), gatherOverview(viewer, query), runningAgents(viewer, AGENT_JOBS_READ, agentJobs)])
-    : [[], EMPTY, 0];
+    : [NO_ACTIVITY, EMPTY, 0];
   const side = data.panels.filter((p) => p.slot === "aside");
   const main = data.panels.filter((p) => p.slot === "main");
-  const blank = !items.length && !data.tickets.length && !data.panels.length && !data.waiting.length;
+  const blank = !activity.items.length && !activity.failed.length && !data.tickets.length && !data.panels.length && !data.waiting.length;
   return (
     <>
       <p className="lede">{data.ledes.length ? data.ledes.join(" ") : "Agents keep the records here: hours, proposals, releases and the decisions waiting on you."}</p>
@@ -54,7 +55,7 @@ async function OverviewBody({ searchParams }: Params) {
             <StatTickets tickets={data.tickets} />
             {main.map((p) => <Panel key={p.key} panel={p} />)}
             {viewer && <WaitingTable items={data.waiting} now={Date.now()} viewerId={viewer.userId} />}
-            {viewer && <ActivityFeed items={items} running={running} />}
+            {activity.readable && <ActivityFeed activity={activity} running={running} />}
           </div>
           {side.length > 0 && <aside className="stack">{side.map((p) => <Panel key={p.key} panel={p} />)}</aside>}
         </div>

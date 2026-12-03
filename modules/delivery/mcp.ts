@@ -47,8 +47,8 @@ export const mcpTools: McpToolDef[] = [
     input: z.object({ mine: z.boolean().optional() }),
     run: async (v, a) => { const all = await listProjects(v); return a.mine ? all.filter((p) => v.managedProjects.includes(p.id) || v.assignedProjects.includes(p.id)) : all; } }),
   // 008 AC-4: the Overview's Agent activity feed, and one line of it for its pin.
-  tool({ ...read, pin: view, name: "list_activity", description: "What agents, pipelines and people did lately through ingestion, newest first, with who acted for whom.",
-    input: z.object({ limit: z.number().int().min(1).max(50).optional() }), run: (v, a) => listActivity(v, a.limit) }),
+  tool({ ...read, pin: view, name: "list_activity", description: "What agents, pipelines and people did lately through ingestion, newest first, with who acted for whom. agentOnly leaves out what people did themselves (the Overview's Agent activity card).",
+    input: z.object({ limit: z.number().int().min(1).max(50).optional(), agentOnly: z.boolean().optional() }), run: (v, a) => listActivity(v, a.limit, { agentOnly: a.agentOnly }) }),
   tool({ ...read, pin: { id: "id", of: (r: { id: string; pin: { label: string } } | null) => (r ? { id: r.id, label: r.pin.label } : null) }, name: "get_activity", description: "One line of the agent activity feed by id.",
     input: z.object({ id: z.string().uuid() }), run: (v, a) => getActivity(v, a.id) }),
   tool({ ...read, pin: { id: "projectId", of: pinOf.project }, name: "get_project", description: "One project and its proposals, by projectId or by project key such as CON or AMX.",
