@@ -18,6 +18,7 @@ import { ReleasePage } from "./ui/ReleasePage";
 import { ProjectProposals, ProjectReleases } from "./ui/ProjectLists";
 import { ContractSection, RisksSection, TeamSection } from "./ui/ProjectSections";
 import { deliveryOverview } from "./server/overview";
+import { RELEASE_NOTE_SLOT } from "@amax/core/server";
 import { releaseNoteFile } from "./server/release-note-file";
 import { projectHeaderSlot } from "./ui/ProjectHeaderSlot";
 import { releaseCheck, releaseCheckSchedule } from "./server/release-check";
@@ -34,7 +35,7 @@ export default defineModule({
   nav: [{ path: "proposals", title: "Proposals", icon: "doc" }, { path: "releases", title: "Releases", icon: "rocket" }],
   dependsOn: [],
   integratesWith: [],
-  provides: { [PROJECT_HEADER_SLOT]: projectHeaderSlot },
+  provides: { [PROJECT_HEADER_SLOT]: projectHeaderSlot, [RELEASE_NOTE_SLOT]: releaseNoteFile },
   permissions: ["delivery:read", "delivery:project:create", "delivery:proposal:create", "delivery:proposal:move", "delivery:release:create", "delivery:deployment:record", "delivery:proposal:sync", "delivery:task:done", "delivery:identity:link", "delivery:commit-time:manage", "delivery:project:link", "delivery:proposal:push", "delivery:proposal:hours", "delivery:commit-time:release", "delivery:project:manage"],
   grants: {
     Leadership: READ,
@@ -61,7 +62,6 @@ export default defineModule({
   search: search as never,
   activity: listActivity as never,
   overview: deliveryOverview as never,
-  files: { releaseNote: releaseNoteFile as never },
   // 008 AC-2: verified pushes close the tasks their commits name.
   inbound: { providers: ["github", "azure-devops"], handle: ingestPush },
   suggestions: [linkIdentity, ...proposalKinds],

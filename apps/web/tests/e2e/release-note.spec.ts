@@ -32,10 +32,10 @@ test("158 AC-9 a completed release's PROD note downloads as Word from its page",
   await completedRelease(version);
   await signIn(page, "maya@lumenlabs.test", `/delivery/releases/CON/${version}`);
   const exports = page.getByRole("group", { name: "Export release note" });
-  await expect(exports.getByRole("link", { name: "Download the UAT release note (.docx)" })).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent("download"), exports.getByRole("link", { name: "Download the PROD release note (.docx)" }).click()]);
+  await expect(exports.getByRole("link", { name: "UAT .docx release note download" })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), exports.getByRole("link", { name: "PROD .docx release note download" }).click()]);
   expect(download.suggestedFilename()).toBe(`Contoso Portal_PROD Release Note_${version}.docx`);
-  const res = await page.request.get((await exports.getByRole("link", { name: /PROD release note/ }).getAttribute("href"))!);
+  const res = await page.request.get((await exports.getByRole("link", { name: /^PROD \.docx/ }).getAttribute("href"))!);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   expect((await res.body()).subarray(0, 2).toString()).toBe("PK");

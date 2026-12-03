@@ -10,7 +10,8 @@ export function ReleaseNoteExport({ releaseId, refusals }: { releaseId: string; 
         const why = refusals[env];
         const label = `${NOTE_LABEL[env]} .docx`;
         if (why) return <button key={env} className="btn sm" type="button" disabled aria-describedby={`rel-note-why-${env}`}>{label}</button>;
-        return <a key={env} className="btn sm" href={releaseNoteHref(releaseId, env)} download aria-label={`Download the ${NOTE_LABEL[env]} release note (.docx)`}>{label}</a>;
+        // WCAG 2.5.3: the accessible name starts with the visible label; the rest is read out, not shown.
+        return <a key={env} className="btn sm" href={releaseNoteHref(releaseId, env)} download>{label}<span className="sr"> release note download</span></a>;
       })}
       {NOTE_ENVS.map((env) => refusals[env] && <span key={env} id={`rel-note-why-${env}`} className="muted rel-why">{refusals[env]}</span>)}
     </div>

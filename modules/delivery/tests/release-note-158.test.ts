@@ -98,6 +98,6 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
     expect(html).toContain('role="group" aria-label="Export release note"');
     expect(html).toMatch(/<button class="btn sm" type="button" disabled="" aria-describedby="rel-note-why-prod">PROD \.docx<\/button>/);
     expect(html).toContain('id="rel-note-why-prod" class="muted rel-why">A PROD release note is offered once the release is completed.');
-    expect(html).toContain(`href="/api/delivery/releases/${release!.id}/note?env=uat" download="" aria-label="Download the UAT release note (.docx)"`);
+    expect(html).toContain(`href="/api/delivery/releases/${release!.id}/note?env=uat" download="">UAT .docx<span class="sr"> release note download</span></a>`);
   });
 });

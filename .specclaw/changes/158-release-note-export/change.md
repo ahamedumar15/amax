@@ -84,7 +84,7 @@ Product owner to confirm before the PR:
 - [x] `T5` — Download route GET /api/delivery/releases/[id]/note?env=prod|uat: signed-in viewer, 404 for unreadable or missing, 400 for a bad env, 409 with the reason when not offered, attachment filename `<Project>_<PROD|UAT> Release Note_<version>.docx`, no-store (AC-2, AC-4)
   Files: apps/web/app/api/delivery/releases/[id]/note/route.ts
   Depends: T3
-- [x] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
+- [~] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
   Files: modules/delivery/tests/release-note-158.test.ts, apps/web/tests/e2e/release-note.spec.ts, apps/web/playwright.config.ts, apps/web/playwright.auth.config.ts
   Depends: T4, T5
 - [x] `T7` — Mock: confirm the 158 section and its deployed copy match (AC-10)

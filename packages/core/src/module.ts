@@ -252,9 +252,6 @@ export type NavEntry = {
   status?: (viewer: never) => Promise<string>;
 };
 
-/** A file for a download route (158), or why not: not_found also covers a record the viewer can't read. */
-export type ModuleFile = { filename: string; contentType: string; body: Uint8Array } | { refused: "not_found" | "invalid" | "conflict"; reason: string };
-
 export type ModuleManifest = {
   id: string;
   title: string;
@@ -290,8 +287,6 @@ export type ModuleManifest = {
   activity?: (viewer: never, limit: number, opts?: { agentOnly?: boolean }) => Promise<ActivityItem[]>;
   /** Contributes tickets, waiting decisions and panels to the Overview (068). Return only what the viewer may read. */
   overview?: (viewer: never, query: OverviewQuery) => Promise<OverviewPart>;
-  /** Files a module serves to a signed-in viewer, by name (158: Delivery's release note). The app's route maps a refusal to its status. */
-  files?: Record<string, (viewer: never, args: Record<string, string | undefined>) => Promise<ModuleFile>>;
   /** Verified inbound webhooks this module acts on (008: GitHub and Azure DevOps pushes). */
   inbound?: { providers: readonly string[]; handle: (e: InboundEvent) => Promise<void> };
   /** Contributes results to the built-in `search` tool. */

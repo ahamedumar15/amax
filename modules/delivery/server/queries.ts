@@ -345,6 +345,7 @@ export const getRelease = (v: Viewer, projectKey: string | undefined, version: s
     const day = (at: string) => releaseDay(r.completed_zone as string, at);
     return { id: r.id as string, version: r.version as string, projectKey: r.project_key as string, projectName: r.project_name as string, createdAt: iso(r.created_at), ...trackingOf(r),
       completingDeploymentId: (r.completing_deployment_id as string | null) ?? null,
+      completedZone: (r.completed_zone as string | null) ?? null,
       completingVoided: voidedOf(history.find((d) => d.id === r.completing_deployment_id), day),
       history: history.map((d) => ({ ...d, recordedBy: named(d.recordedBy) })), proposals,
       statusHistory: statusHistory.map((h) => ({ ...h, by: named(h.by) })) };
