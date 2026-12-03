@@ -4223,6 +4223,74 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 157 Overview live insight ================= -->
+<section data-change="157-overview-live-insight" id="157-overview-live-insight" data-roles="all" data-title="Overview: live, submitted hours, agent activity" data-nav="no" data-parent="001-amax-foundation">
+  <h1>Overview: live cards, submitted hours, agent activity</h1>
+  <p class="lede">157 (SCRUM-7, 8, 9, 17): the Overview refreshes itself, drops Ready to invoice, counts only submitted hours and shows only what agents did. Fictional data.</p>
+  <h2 style="margin-top:20px">1. Tickets: two cards, refreshed on focus and every minute</h2>
+  <div class="tickets" style="margin-bottom:0">
+    <div class="ticket t-violet"><div class="k">Hours this week</div><div class="v">141.5</div><div class="p">64% of 141.5 h logged by agents<div class="bar" aria-hidden="true"><i style="width:64%"></i></div></div></div>
+    <div class="ticket t-violet"><div class="k">Proposals in flight</div><div class="v">37</div><div class="p">18 building, 9 verified</div></div>
+  </div>
+  <p class="muted" style="font-size:12.5px">Ready to invoice is hidden (SCRUM-8): finance's overview hook isn't registered; switching it back is one line.</p>
+  <h2 style="margin-top:20px">2. Hours logged: submitted and approved weeks only, with a tooltip</h2>
+  <div class="card">
+    <div class="card-head"><h2>Hours logged</h2><span class="chip">Submitted and approved</span></div>
+    <svg viewBox="0 0 700 180" role="img" aria-label="Hours logged per week, weeks 39 to 42, submitted and approved only" style="width:100%;max-width:700px">
+      <polyline fill="none" stroke="var(--agent)" stroke-width="3" points="60,120 240,100 420,80 600,95"/>
+      <polyline fill="none" stroke="var(--person)" stroke-width="3" stroke-dasharray="6 4" points="60,140 240,135 420,130 600,138"/>
+      <circle cx="420" cy="80" r="7" fill="var(--agent)" stroke="currentColor" stroke-width="2"><title>Week 41: 96 h (agents 61 h, people 35 h)</title></circle>
+      <rect x="440" y="40" width="210" height="30" rx="6" fill="#1D1B2E"/><text x="452" y="60" fill="#fff" font-size="13">Week 41 · 96 h (agents 61, people 35)</text>
+    </svg>
+    <div class="legend"><span><i style="background:var(--agent)"></i>Logged by agents</span><span><i style="background:repeating-linear-gradient(90deg,var(--person) 0 5px,transparent 5px 9px)"></i>Logged by people</span></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12.5px">The focused point (Tab key) shows the same tooltip. Draft weeks don't count, so this week's point fills in as people submit.</p>
+  </div>
+  <h2 style="margin-top:20px">3. Agent activity: agents only, last 10</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+    <div class="card">
+      <div class="card-head"><h2>Agent activity</h2><span class="chip agent">3 running</span></div>
+      <ul class="feed">
+        <li><span class="av ai">AI</span><div><p><span class="by">Claude for Nimal</span> finished task 3 of CON-014 Invoice export</p><small>1.5 h logged from commit a91f3c2</small></div><time>4 min</time></li>
+        <li><span class="av ai">AI</span><div><p><span class="by">specclaw</span> verified CON-012 SSO token refresh</p><small>4 of 4 criteria pass, tagged v2.4.0</small></div><time>Tue</time></li>
+        <li><span class="av ai">AI</span><div><p><span class="by">Claude for Kasun</span> proposed FLT-015 Bulk upload</p><small>5 acceptance criteria, estimated 11 h</small></div><time>Mon</time></li>
+      </ul>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">"Ayesha promoted Contoso v2.4.0 to QA" no longer shows here: a person did it. "3 running" = agent jobs switched on.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Agent activity</h2></div>
+      <p class="muted" style="margin:0">No agent activity yet</p>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">Empty state; no badge when no agent job is on.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 158 Release note export ================= -->
+<section data-change="158-release-note-export" id="158-release-note-export" data-roles="admin leadership pm engineer" data-title="Export release note" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Export a release note (PROD and UAT)</h1>
+  <p class="lede">158 (SCRUM-13): a release's page downloads its release note as a Word file, filled from the company template. Fictional data (Orbit Notes).</p>
+  <h2 style="margin-top:20px">1. Release page · ORB v0.12.0 (Completed)</h2>
+  <div class="card">
+    <div class="card-head"><h2>Deployments</h2><div class="actions" style="margin-left:auto"><span class="muted" style="font-size:12.5px">Export release note</span> <button class="btn sm" type="button">PROD .docx</button> <button class="btn sm" type="button">UAT .docx</button></div></div>
+    <p class="muted" style="margin:0;font-size:13px">Prod · Nov 20 · deployed by Ravi Perera (fictional) · UAT · Nov 17 · deployed by Ayesha Rahman (fictional)</p>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>ORB v0.13.0 (In progress)</h2><div class="actions" style="margin-left:auto"><button class="btn sm" type="button" disabled aria-describedby="orb13why">PROD .docx</button> <button class="btn sm" type="button">UAT .docx</button></div></div>
+    <p class="muted" id="orb13why" style="margin:0;font-size:12.5px">PROD export is available once the release is completed.</p>
+  </div>
+  <h2 style="margin-top:20px">2. The downloaded file: Orbit Notes_PROD Release Note_v0.12.0.docx</h2>
+  <table class="tbl" style="max-width:720px"><thead><tr><th>Template part</th><th>Filled with</th></tr></thead><tbody>
+    <tr><td>Cover</td><td>Orbit Notes · v0.12.0 · Nov 20, 2026</td></tr>
+    <tr><td>Document control</td><td>Prepared by Maya Fernando (fictional) · Dec 3, 2026</td></tr>
+    <tr><td>Scope</td><td>ORB-048 Shared notebooks · ORB-051 Offline drafts · ORB-052 Tag search</td></tr>
+    <tr><td>Deployment</td><td>Prod · Nov 20, 2026 · Ravi Perera</td></tr>
+    <tr><td>Environment URL, issue type, priority, known issues</td><td class="muted">Left blank for the author</td></tr>
+  </tbody></table>
+  <h2 style="margin-top:20px">3. In chat</h2>
+  <div class="card"><div class="card-head"><h2>amax chat</h2><span class="chip">Orbit Notes · v0.12.0</span></div>
+    <p style="margin:0"><b>You:</b> Give me the PROD release note for ORB v0.12.0</p>
+    <p style="margin:6px 0 0"><b>amax:</b> Here it is: 3 proposals, deployed to Prod on Nov 20 by Ravi Perera. <a href="#158-release-note-export">Download .docx</a></p></div>
+</section>
+
 <!-- ================= 156 New release opens chat's suggestions ================= -->
 <section data-change="156-new-release-suggestions" id="156-new-release-suggestions" data-roles="admin pm" data-title="New release suggestions" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
   <h1>New release opens chat with suggestions</h1>
