@@ -121,6 +121,12 @@ Commands (exit codes):
 - `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run; 872 duplicated lines repo-wide, none in 157's files.
 - Not run: the full `turbo run test`. On this host it has known host-only failures, so CI is the faithful full run.
 
+Commits after this verify: 158-release-note-export's 74217b2a, 4b041515, 7adb5c95, 66ffca4a and 45a885a9 come after
+157's final pass on this stacked branch. 4b041515 and 7adb5c95 change 157's Overview cards and mock section: the
+Hours logged tooltip fits its box and matches the mock, the running badge sits at the head's right, and each card's
+pin follows its title again. 158's final pass (45a885a922, clean) reviewed all five, and the Overview tests pass on
+HEAD (21/21, with `overview-card-pins-157.test.ts`).
+
 Screenshots: `shots/app-light.png`, `shots/app-dark.png` (the Overview: two tickets, W42 tooltip focused, Agent activity with "4 running"), `shots/mock.png`. App matches the mock.
 
 Follow-ups (`follow-ups.md`):

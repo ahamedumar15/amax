@@ -46,7 +46,8 @@ the release. In chat, "Give me the release note for FLT v1.8.0" returns the same
    the page shows the control disabled with that reason.
 5. **AC-5** A new MCP read tool, `get_release_note` (releaseId or project key and version, plus env), returns the
    filled fields as structured data and the download path.
-   - It is pinnable to the release.
+   - A pin of a note keeps its release and env (amended at the final review: the tool has no pin spec, so a saved pin is
+     read again with every argument; the release itself pins through `get_release`).
    - It uses the same permission check as the route, so chat and the page give the same answer (AGENTS.md rule 3).
 6. **AC-6** Each export writes an audit line, `delivery.release.note.exported`, with the release, the env and the
    viewer (AGENTS.md rule 4).
@@ -86,7 +87,7 @@ Product owner to confirm before the PR:
 - [x] `T5` — Download route GET /api/delivery/releases/[id]/note?env=prod|uat: signed-in viewer, 404 for unreadable or missing, 400 for a bad env, 409 with the reason when not offered, attachment filename `<Project>_<PROD|UAT> Release Note_<version>.docx`, no-store (AC-2, AC-4)
   Files: apps/web/app/api/delivery/releases/[id]/note/route.ts
   Depends: T3
-- [~] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
+- [x] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
   Files: modules/delivery/tests/release-note-158.test.ts, apps/web/tests/e2e/release-note.spec.ts, apps/web/playwright.config.ts, apps/web/playwright.auth.config.ts
   Depends: T4, T5
 - [x] `T7` — Mock: confirm the 158 section and its deployed copy match (AC-10)
@@ -137,6 +138,34 @@ Build notes:
 
 ## Verify
 
-<!-- Filled by verify. -->
+**Verdict:** PASS
+Review: CLEAN — 6 rounds, final pass 45a885a922, models opus/opus; last round 0/0/1 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix (`base_branch` 46e358b0, 157's commit, for the runs; config restored after). Round 2 did not run: the ~1.6 MB generated templates file put the prompt over the model's limit, so `review.skip_paths` now names it. Passes that ran: 5 (1, 3, 4, 5 final, 6 final), the cap. The last pass's minor (157's mock tooltip and 158's reason line edited during the build, the mock matched to the code) is in follow-ups: the user asked for the UI pass that made it, and this final pass covers those commits.
+
+- AC-1: pass (amended at verify). `templates/release-note.docx` is built by `templates/build.mjs`: a cover, document control, a release table and the six sections, with docxtemplater tags. `release-note-days-158.test.ts` checks the bundled bytes equal the .docx, with no vendor text, no non-schema links, and no `word/media`, `customXml` or web-extension parts. A rendered sample (PDF via LibreOffice) shows the layout with no logos or vendor text.
+- AC-2: pass. `release-note-158.test.ts`: the filename `<Project>_<PROD|UAT> Release Note_<version>.docx` and the DOCX content type. A release the viewer can't read, a missing id and a malformed id are each `not_found` (404). A bad or missing env is `invalid` (400). The e2e downloads it through the route.
+- AC-3: pass. The fill test, for both envs: project, version, preparer and the note's title; the deployments rows ("Deployed to … on … by …"); the URL line left blank. `release-note-days-158.test.ts`: in Kiritimati and Pago Pago, "prepared on" and the deployment day follow Delivery's clock and the entity zone. A key renamed between reads still finds the environments and days. The environment rule is release tracking's `categoriesOf`.
+- AC-4: pass. The offer table runs the tool and the download for 10 cases: completed Prod release, no UAT deployment, UAT only, a voided UAT deployment, completed Dev and UAT releases (PROD refused with their category). Each agrees, with 409 and the reason when refused. The page shows the disabled control and its reason (shots).
+- AC-5: pass (amended at the final review). `get_release_note` returns the fields and the download path, through `checkReleaseRef` and the same read as the route. `packages/chat/tests/pin-args-158.test.ts`: a pin on a tool with no spec keeps all its arguments.
+- AC-6: pass. The audit test finds the `delivery.release.note.exported` row with the release, `after.env` and the viewer.
+- AC-7: pass. The page markup test: a labelled group, a disabled button with `aria-describedby` to its reason, and a download link whose name keeps its visible label. The e2e finds the links by role and name. Shots: `app-completed-light.png`, `app-completed-dark.png`, `app-in-progress.png`.
+- AC-8: pass. `docxtemplater` and `pizzip` are in `@amax/delivery` only. `pnpm lint` exits 0, graph check ok. The module standard is ok (23 modules).
+- AC-9: pass (one template now fills both envs). The fill test asserts tags replaced, no `{…}` left, blanks blank, and the title `Tags {x} {#a} <b> & "q"` kept as escaped text. The e2e downloads a completed release's PROD note: filename, content type and the `PK` signature.
+- AC-10: pass. The 158 section is in the mock (`shots/mock.png`), and `cmp` reports the two mock copies identical.
+
+Commands (exit codes):
+
+- Delivery `release-note-158` and `release-note-days-158` (Postgres): 0 (27/27).
+- Chat `pin-args-158`: 0 (3/3). Web `overview-*-157` tests: 0 (21/21).
+- `npx tsc --noEmit` in delivery, web and chat: 0. `pnpm lint`: 0.
+- `node scripts/check-module-standard.mjs --root .`: ok (23 modules).
+- `npx playwright test` on `release-note.spec.ts` against the dev server at :3000: 0 (1 passed).
+- `specclaw-verify size` (base 46e358b0): 0, 372 production lines (over half the cap).
+- `specclaw-preset-check .`: 1. Repo-wide comment and file-length rules (4687 and 144); in 158's files only those, as across the repo.
+- `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run; 872 duplicated lines repo-wide, none in 158's files.
+- Not run: the full `turbo run test`. On this host it has known host-only failures, so CI is the faithful full run.
+
+Screenshots: `shots/app-completed-light.png`, `shots/app-completed-dark.png`, `shots/app-in-progress.png`, `shots/mock.png`. The page matches the mock.
+
+Before the PR: the product owner confirms Q7 (UAT offered on any UAT deployment). Q6 was settled at verify by the user.
 
 Quality: 872 → 872 duplicated lines (no duplicate involves a 158 file, so there was nothing to refactor).
