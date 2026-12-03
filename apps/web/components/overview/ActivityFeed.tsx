@@ -13,12 +13,13 @@ export function ago(iso: string, now = Date.now()) {
 
 const initials = (by: string) => by.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-/** The Overview's Agent activity card (008 AC-4): who did what, an agent shown as acting for a person. */
-export function ActivityFeed({ items }: { items: ActivityItem[] }) {
+/** The Overview's Agent activity card (008 AC-4, 157 AC-9 to 11): what agents did, how many agent jobs are on. */
+export function ActivityFeed({ items, running = 0 }: { items: ActivityItem[]; running?: number }) {
   return (
     <div className="card pinnable">
-      <div className="card-head"><h2>Agent activity</h2><PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: {} }} /></div>
-      <ul className="feed">
+      <div className="card-head"><h2>Agent activity</h2>{running > 0 && <span className="chip agent">{running} running</span>}<PinButton inline pin={{ label: "Agent activity", tool: "list_activity", args: {} }} /></div>
+      {items.length === 0 && <p className="muted empty-line">No agent activity yet</p>}
+      {items.length > 0 && <ul className="feed">
         {items.map((i) => (
           <li key={i.id} className="pinnable">
             <span className={`av${i.agent ? " ai" : ""}`} aria-hidden="true">{i.agent ? "AI" : initials(i.by)}</span>
@@ -26,7 +27,7 @@ export function ActivityFeed({ items }: { items: ActivityItem[] }) {
             <span className="when"><time dateTime={i.at}>{ago(i.at)}</time><PinButton pin={i.pin} /></span>
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }
