@@ -1,14 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("008 AC-4 the Overview's Agent activity feed names the agent and the person it acted for", async ({ page }) => {
+test("008 AC-4, 157 AC-9 and AC-12 the Overview's Agent activity lists only what agents did, naming the person each acted for", async ({ page }) => {
   await page.goto("/signin");
   await page.getByLabel("Demo user (fixtures only)").fill("maya@lumenlabs.test");
   await page.getByRole("button", { name: "Sign in as demo user" }).click();
   const feed = page.locator(".card", { has: page.getByRole("heading", { name: "Agent activity" }) });
   await expect(feed.locator(".feed li").first()).toContainText("Claude for Nimal finished task 3 of CON-014 Invoice export");
   await expect(feed.locator(".feed li .by").first()).toHaveText("Claude for Nimal");
-  await expect(feed.locator(".feed li", { hasText: "promoted Contoso v2.4.0 to QA" }).locator("b")).toHaveText("Ayesha");
+  await expect(feed.locator(".feed li", { hasText: "promoted Contoso v2.4.0 to QA" })).toHaveCount(0);
+  await expect(feed.locator(".feed li b")).toHaveCount(0);
+  expect(await feed.locator(".feed li").count()).toBeLessThanOrEqual(10);
   await expect(feed.locator(".feed li", { hasText: "verified CON-012" }).locator(".by")).toHaveText("specclaw");
   for (const li of await feed.locator(".feed li").all()) await expect(li.getByRole("button", { name: /^Add .* to chat$/ })).toHaveCount(1);
   await page.mouse.move(900, 500);
@@ -21,14 +23,22 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
   await page.getByLabel("Demo user (fixtures only)").fill("maya@lumenlabs.test");
   await page.getByRole("button", { name: "Sign in as demo user" }).click();
   const tickets = page.locator(".overview-tickets .ticket");
-  await expect(tickets.locator(".k")).toHaveText(["Hours this week", "Proposals in flight", "Ready to invoice"]);
+  // 157 AC-4: Ready to invoice is hidden from the Overview (SCRUM-8).
+  await expect(tickets.locator(".k")).toHaveText(["Hours this week", "Proposals in flight"]);
+  await expect(page.getByText("Ready to invoice")).toHaveCount(0);
   // 104 AC-15: "this week" is the real current week (the fixtures' hours are in 2026-W42), so the figure isn't fixed.
-  await expect(tickets.locator(".v")).toHaveText([/^\d+(\.\d+)?$/, /^\d+$/, "$14,200"]);
+  await expect(tickets.locator(".v")).toHaveText([/^\d+(\.\d+)?$/, /^\d+$/]);
   for (const t of await tickets.all()) await expect(t.getByRole("button", { name: /^Add .* to chat$/ })).toHaveCount(1);
 
   const chart = page.locator(".card", { has: page.getByRole("heading", { name: "Hours logged" }) });
-  await expect(chart.getByRole("img", { name: /Hours logged per week/ })).toBeVisible();
+  await expect(chart.getByRole("group", { name: /Hours logged per week/ })).toBeVisible();
   await expect(chart.locator("table.sr tbody tr")).toHaveCount(12);
+  // 157 AC-7: each week is a keyboard stop whose tooltip shows the week and its total.
+  const point = chart.getByRole("img", { name: /^W\d+: [\d.]+ h \(/ }).last();
+  await point.focus();
+  await expect(point).toBeFocused();
+  await expect(point.locator(".tip")).toHaveCSS("opacity", "1");
+  await expect(point.locator(".tip text")).toHaveText(/^W\d+: [\d.]+ h \(Logged by agents [\d.]+ h, Logged by people [\d.]+ h\)$/);
   await chart.getByLabel("Project").selectOption({ label: "Contoso Portal" });
   await expect(page).toHaveURL(/[?&]hp=[0-9a-f-]{36}/);
   await expect(chart.getByLabel("Project")).toHaveValue(/[0-9a-f-]{36}/);
