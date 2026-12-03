@@ -34,6 +34,11 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
     await createRelease(db.admin(), { ...OPEN, category: "prod", projectKey: "RTK", version: "v1.3.0" });
     await recordDeployment(db.admin(), { projectKey: "RTK", version: "v1.3.0", environment: "UAT" });
     await voidDeployment(db.admin(), { projectKey: "RTK", version: "v1.3.0", environment: "UAT", reason: "wrong build" });
+    // Final review: a Dev or a UAT release is completed by reaching its own environment, never Prod.
+    await createRelease(db.admin(), { ...OPEN, category: "dev", projectKey: "RTK", version: "v1.4.0" });
+    await recordDeployment(db.admin(), { projectKey: "RTK", version: "v1.4.0", environment: "Dev" });
+    await createRelease(db.admin(), { ...OPEN, category: "uat", projectKey: "RTK", version: "v1.5.0" });
+    await recordDeployment(db.admin(), { projectKey: "RTK", version: "v1.5.0", environment: "UAT" });
   }, 120_000);
   afterAll(() => db?.t.drop());
 
@@ -59,6 +64,9 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
     ["deployed to UAT, not completed, PROD", "v1.2.0", "prod", "once the release is completed"],
     ["deployed to UAT, not completed, UAT", "v1.2.0", "uat", null],
     ["its UAT deployment voided, UAT", "v1.3.0", "uat", "once the release is deployed to UAT"],
+    ["a completed Dev release, PROD", "v1.4.0", "prod", "for a Prod release; this is a Dev release"],
+    ["a completed UAT release, PROD", "v1.5.0", "prod", "for a Prod release; this is a UAT release"],
+    ["a completed UAT release, UAT", "v1.5.0", "uat", null],
   ])("AC-4 AC-5 offered or not, the tool and the download agree: %s", async (_n, version, env, why) => {
     const tool = mcpTools.find((t) => t.name === "get_release_note")!;
     const note = (await tool.run(db.sahan as never, { projectKey: "RTK", version, env } as never, "mcp")) as { offered: boolean; reason: string | null; download: string | null; release: { id: string } };
@@ -71,8 +79,8 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
       expect(note.reason).toContain(why);
       expect(out).toEqual({ refused: "conflict", reason: note.reason });
     }
-    expect(tool.pin).toMatchObject({ id: "releaseId" });
-    expect((tool.pin as { of: (r: never) => { id: string } }).of(note as never)?.id).toBe(note.release.id);
+    // Final review: no pin spec, so a saved pin of a note keeps its env (packages/chat/tests/pin-args-158.test.ts).
+    expect(tool.pin).toBeUndefined();
   });
 
   it.each([

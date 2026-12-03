@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Viewer } from "@amax/auth";
 import { unsuccessfulDeployment } from "../contracts";
 import { clockOf, getRelease, read, type ReleaseRef } from "./queries";
-import { dayLabel, releaseDay } from "./release-status";
+import { categoryLabel, dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
 
 // 158: a release note for PROD or UAT, filled from the release. One reading for the page's control, the
@@ -25,9 +25,16 @@ export function noteDeployments<D extends Deployment>(history: D[], envs: Env[],
   return history.filter((d) => !d.voidedAt && !unsuccessfulDeployment(d.status) && serves.has(d.environment));
 }
 
-/** Why a note isn't offered (AC-4), or null when it is: PROD needs a completed release, UAT a UAT deployment (Q7). */
-export function noteRefusal(r: { status: string | null; history: Deployment[] }, envs: Env[], env: NoteEnv): string | null {
-  if (env === "prod") return r.status === "completed" ? null : "A PROD release note is offered once the release is completed.";
+/**
+ * Why a note isn't offered (AC-4), or null when it is: PROD needs a Prod release that is completed, UAT a UAT
+ * deployment (Q7). A Dev or UAT release is completed when it reaches its own environment (release tracking), not Prod,
+ * so its completion never offers a PROD note (final review).
+ */
+export function noteRefusal(r: { status: string | null; category: string | null; history: Deployment[] }, envs: Env[], env: NoteEnv): string | null {
+  if (env === "prod") {
+    if (r.category !== "prod") return `A PROD release note is offered for a Prod release; this is ${r.category ? `a ${categoryLabel(r.category)}` : "an untracked"} release.`;
+    return r.status === "completed" ? null : "A PROD release note is offered once the release is completed.";
+  }
   return noteDeployments(r.history, envs, "uat").length ? null : "A UAT release note is offered once the release is deployed to UAT.";
 }
 

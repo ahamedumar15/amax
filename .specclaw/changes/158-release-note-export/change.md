@@ -41,7 +41,7 @@ the release. In chat, "Give me the release note for FLT v1.8.0" returns the same
    - **Data amax doesn't hold** (environment URLs, issue type and priority, known issues): the field is left blank
      for the author to complete (B2).
    - Text is escaped, so a proposal title can't break the document or inject tags.
-4. **AC-4** PROD export is offered only for a release with `status = completed` (FR-5.2). UAT export is offered for a
+4. **AC-4** PROD export is offered only for a Prod release with `status = completed` (FR-5.2; "Prod" added at the final review: a Dev or UAT release completes in its own environment). UAT export is offered for a
    release that has at least one UAT deployment (Q7 default). Otherwise the route answers 409 with the reason, and
    the page shows the control disabled with that reason.
 5. **AC-5** A new MCP read tool, `get_release_note` (releaseId or project key and version, plus env), returns the
@@ -127,6 +127,12 @@ Build notes:
   custom XML or web extensions. It has a cover (`{noteTitle}`: "Production Release Note" or "UAT Release Note"), document
   control, a release table and the six sections. The footer names the note and counts pages. The table of contents is
   dropped: a TOC field makes Word ask to update fields on every open. The bundle shrank from ~1.6 MB to ~6 KB.
+- Final review (pass 5):
+  - `get_release_note` has no pin spec now. A note is the release plus env, and chat moves a spec'd pin onto the record's
+    id alone, which dropped env. A pin of a note is read again with every argument it was saved with
+    (`packages/chat/tests/pin-args-158.test.ts`).
+  - A PROD note needs a Prod release. A Dev or UAT release completes in its own environment, so it no longer gets a
+    PROD note. Its refusal names its category. The AC-4 table gains completed Dev and UAT rows.
 - Review config: `review.skip_paths` names the generated templates file. Its ~1.6 MB of base64 put round 2 over the model's prompt limit (not run).
 
 ## Verify
