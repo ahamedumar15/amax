@@ -28,8 +28,9 @@ What changes on screen, and where to see it: [`157-overview-live-insight`](../..
 
 1. **AC-1** (SCRUM-7, FR-1.5) The Overview page refreshes its data, without a full reload, when the window regains
    focus and every 60 seconds while it is visible. It doesn't refresh while the tab is hidden.
-2. **AC-2** (SCRUM-7) The Overview route shows a loading skeleton (`loading.tsx`) shaped like the tickets and
-   panels while it loads.
+2. **AC-2** (SCRUM-7) While the Overview loads, the page shows its heading and a loading skeleton shaped like the
+   tickets and panels. (Amended in build: a Suspense fallback in the page, not `loading.tsx`. A `loading.tsx` in
+   `app/(app)/` would also show this skeleton on every module page.)
 3. **AC-3** (SCRUM-7, FR-1.1 to 1.4) Hours this week still sums the viewer's entries for the current Monday-to-Sunday
    week, and Proposals in flight still shows the building and verified split. This is unchanged and covered by the
    existing tests.
@@ -51,7 +52,8 @@ What changes on screen, and where to see it: [`157-overview-live-insight`](../..
     can't read agent jobs.
 11. **AC-11** (SCRUM-17, FR-7.4) With no agent activity, the block says "No agent activity yet". The page still
     renders if the agent-jobs read fails.
-12. **AC-12** End to end (`overview.spec.ts`), with the test clock pinned to the fixture dates:
+12. **AC-12** End to end (`overview.spec.ts`). (Amended in build: no clock pin. The server reads the real date and none
+    of these checks depend on which week is current; the existing tests already handle "this week" with patterns.)
     - the tickets are exactly Hours this week and Proposals in flight;
     - Agent activity shows only agent items;
     - a Hours logged point shows its tooltip on keyboard focus.
@@ -66,8 +68,33 @@ progress, so it can't count only the jobs running at this moment.
 
 ## Tasks
 
-<!-- Added by plan. -->
+- [x] `T1` — Hide Ready to invoice: unregister finance's overview hook, keep its code and test with a comment, two-card tickets row (AC-4)
+  Files: modules/finance/module.ts, modules/finance/server/overview.ts, apps/web/components/overview/StatTickets.tsx, apps/web/app/(app)/overview.css
+- [x] `T2` — Agent activity: agent items only, newest 10, ask each module for enough items to fill 10 after filtering; "N running" badge from enabled agent jobs (hidden at 0, when unreadable, or when the read fails); "No agent activity yet" empty state; the card always renders for a signed-in viewer (AC-9, AC-10, AC-11)
+  Files: apps/web/lib/agent-activity.ts, apps/web/app/(app)/page.tsx, apps/web/components/overview/ActivityFeed.tsx, apps/web/tests/overview-agent-activity-157.test.ts
+- [x] `T3` — Hours logged tooltip: a focusable point per week (tabIndex, aria-label "Week N: X h (agents A, people P)"), shown on hover and focus, respecting reduced motion and both themes (AC-7, AC-8)
+  Files: apps/web/components/overview/ChartPoints.tsx, apps/web/components/overview/SeriesChart.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-chart-points-157.test.ts
+- [x] `T4` — Live refresh and loading: a client OverviewRefresh that calls router.refresh() on window focus and every 60 s while the page is visible, paused when it's hidden; a Suspense fallback skeleton shaped like the tickets and panels (AC-1, AC-2, AC-3)
+  Files: apps/web/components/overview/OverviewRefresh.tsx, apps/web/components/overview/OverviewSkeleton.tsx, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-refresh-157.test.ts
+- [x] `T5` — Submitted hours only: weeklyHours takes a `submitted` option that keeps weeks with status submitted or approved; the Overview trend and get_hours_trend (the chart's pin) pass it, so the pin matches the chart; the agent series stays (AC-5, AC-6)
+  Files: modules/time/contracts.ts, modules/time/server/overview.ts, modules/time/tests/overview.test.ts
+- [x] `T6` — End to end and mock: overview.spec.ts expects two tickets, agent-only activity and a keyboard-focus tooltip (no clock pin, see AC-12); confirm the mock and its deployed copy match (AC-12, AC-13)
+  Files: apps/web/tests/e2e/overview.spec.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
+  Depends: T1, T2, T3, T4, T5
+
+No new tables or personal-data columns, so no retention entries are needed. No cross-module writes.
 
 ## Verify
 
 <!-- Filled by verify. -->
+
+Quality: 872 → 872 duplicated lines (none in this change's files; the repo-wide duplicates were left alone).
+
+Build notes (2026-12-03, Windows host, dev Postgres):
+
+- Unit: the 157 web tests (5) pass; time 53 files, 257 tests, pass (run serially); finance overview test passes.
+- Typecheck: web and time are clean. Module standard: ok. The graph check flags only the deliberately broken
+  boundary fixture `packages/testing/boundaries/r7-provider-sdk`.
+- E2E against the dev server: the Agent activity test (008 AC-4, 157 AC-9) passes with axe clean. The 068 test
+  timed out waiting for the tickets: on this dev server `gatherOverview` takes 44 s or more (agent activity 1.6 s, job
+  count 2.7 s). 157 doesn't change gatherOverview. It needs a run in CI or the Linux replica.
