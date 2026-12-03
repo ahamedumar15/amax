@@ -19,7 +19,8 @@ describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
     expect(trend).toMatchObject({ labels: expect.arrayContaining(["W42"]), pin: { tool: "get_hours_trend", args: { weeks: 12 } } });
     if (trend?.kind !== "series") throw new Error("no trend");
     expect(trend.labels).toHaveLength(12);
-    expect([trend.series[0].data.at(-1), trend.series[1].data.at(-1)]).toEqual([90.2, 51.3]);
+    // 157 AC-5: only submitted and approved weeks count, so W42 is the 87.5 h submitted, not the 141.5 h logged.
+    expect([trend.series[0].data.at(-1), trend.series[1].data.at(-1)]).toEqual([58.1, 29.4]);
     const share = all.panels!.find((p) => p.kind === "share");
     if (share?.kind !== "share") throw new Error("no share");
     expect(share.parts.reduce((t, p) => t + p.value, 0)).toBeCloseTo(141.5, 1);
@@ -30,7 +31,7 @@ describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
     const conTrend = only.panels!.find((p) => p.kind === "series");
     if (conTrend?.kind !== "series") throw new Error("no trend");
     expect(conTrend.labels).toHaveLength(26);
-    expect(conTrend.series[0].data.at(-1)! + conTrend.series[1].data.at(-1)!).toBeCloseTo(68, 1);
+    expect(conTrend.series[0].data.at(-1)! + conTrend.series[1].data.at(-1)!).toBeCloseTo(47.5, 1);
     const ignored = await timeOverview(maya, { hp: "javascript:alert(1)", hw: "9999" });
     expect(ignored.panels!.find((p) => p.kind === "series")).toMatchObject({ pin: { args: { weeks: 12 } } });
 

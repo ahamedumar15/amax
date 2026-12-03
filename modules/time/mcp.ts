@@ -38,7 +38,7 @@ export const mcpTools: McpToolDef[] = [
       const p = t.projects.find((x) => (a.projectId ? x.id === a.projectId : x.name.toLowerCase() === a.project!.toLowerCase()));
       return p ? { week: t.key, project: p.name, hours: p.hours } : null;
     } }),
-  tool({ ...read, pin: "view", name: "get_hours_trend", description: "Hours logged per ISO week up to the latest, by agents and by people, optionally for one project (the Overview chart).",
+  tool({ ...read, pin: "view", name: "get_hours_trend", description: "Hours logged per ISO week up to the latest, by agents and by people, from submitted and approved weeks only (drafts don't count), optionally for one project (the Overview chart).",
     input: z.object({ weeks: z.number().int().min(1).max(52).optional(), projectId: z.string().uuid().optional() }), run: (v, a) => hoursTrend(v, a) }),
   tool({ ...read, pin: "view", name: "get_my_week", description: "Your own timesheet for a week, by project and day, with its status.", input: z.object({ week }),
     run: (v, a) => myWeek(v, wantedWeek(a.week)) }),
