@@ -71,7 +71,26 @@ Product owner to confirm before the PR:
 
 ## Tasks
 
-<!-- Added by plan. -->
+- [ ] `T1` — Export control on the release page: "Export release note" with PROD and UAT downloads in the Deployments card head, disabled with its reason (aria-describedby) when not offered, keyboard-operable (AC-7)
+  Files: modules/delivery/ui/ReleaseNoteExport.tsx, modules/delivery/ui/ReleasePage.tsx
+- [ ] `T2` — Tagged templates: copy the two shared templates into the module and replace sample text with docxtemplater tags (cover, document control, scope loop, deployment, blank fields left untagged); add docxtemplater and pizzip to @amax/delivery only (AC-1, AC-8)
+  Files: modules/delivery/templates/release-note-prod.docx, modules/delivery/templates/release-note-uat.docx, modules/delivery/package.json, pnpm-lock.yaml
+- [ ] `T3` — Release note data and file: releaseNote(v, {releaseId | projectKey+version, env}) reads through getRelease's permission check, enforces the offer rules (PROD needs completed, UAT needs a UAT deployment, otherwise a refusal with the reason), builds the fields, and renders the .docx with escaped text; exportedNote service via defineService writes the delivery.release.note.exported audit line (AC-3, AC-4, AC-6)
+  Files: modules/delivery/server/release-note.ts, modules/delivery/server/services.ts
+  Depends: T2
+- [ ] `T4` — get_release_note MCP read tool, pinned to the release, returning the fields and the download path (AC-5)
+  Files: modules/delivery/mcp.ts
+  Depends: T3
+- [ ] `T5` — Download route GET /api/delivery/releases/[id]/note?env=prod|uat: signed-in viewer, 404 for unreadable or missing, 400 for a bad env, 409 with the reason when not offered, attachment filename `<Project>_<PROD|UAT> Release Note_<version>.docx`, no-store (AC-2, AC-4)
+  Files: apps/web/app/api/delivery/releases/[id]/note/route.ts
+  Depends: T3
+- [ ] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
+  Files: modules/delivery/tests/release-note-158.test.ts, apps/web/tests/e2e/release-note.spec.ts
+  Depends: T4, T5
+- [ ] `T7` — Mock: confirm the 158 section and its deployed copy match (AC-10)
+  Files: .specclaw/mock/index.html, apps/mock/public/mock/index.html
+
+No new tables or personal-data columns. The audit line goes through defineService, so it isn't a direct write.
 
 ## Verify
 
