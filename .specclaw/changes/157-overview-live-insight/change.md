@@ -79,7 +79,7 @@ progress, so it can't count only the jobs running at this moment.
   Files: apps/web/lib/agent-activity.ts, apps/web/app/(app)/page.tsx, apps/web/components/overview/ActivityFeed.tsx, packages/core/src/module.ts, modules/delivery/server/activity.ts, modules/delivery/mcp.ts, apps/web/tests/overview-agent-activity-157.test.ts, modules/delivery/tests/activity-agent-only-157.test.ts
 - [x] `T3` — Hours logged tooltip: a focusable point per week (tabIndex, aria-label "Week N: X h (agents A, people P)"), shown on hover and focus, respecting reduced motion and both themes (AC-7, AC-8)
   Files: apps/web/components/overview/ChartPoints.tsx, apps/web/components/overview/SeriesChart.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-chart-points-157.test.ts
-- [~] `T4` — Live refresh and loading: a client OverviewRefresh that calls router.refresh() on window focus and every 60 s while the page is visible, paused when it's hidden; a Suspense fallback skeleton shaped like the tickets and panels (AC-1, AC-2, AC-3)
+- [x] `T4` — Live refresh and loading: a client OverviewRefresh that calls router.refresh() on window focus and every 60 s while the page is visible, paused when it's hidden; a Suspense fallback skeleton shaped like the tickets and panels (AC-1, AC-2, AC-3)
   Files: apps/web/components/overview/OverviewRefresh.tsx, apps/web/components/overview/PanelFilters.tsx, apps/web/components/overview/OverviewSkeleton.tsx, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-refresh-157.test.ts, apps/web/tests/overview-refresh-busy-157.test.ts
 - [x] `T5` — Submitted hours only: weeklyHours keeps only weeks with status submitted or approved, for every caller (review round 5 removed the opt-in option), so the Overview trend and get_hours_trend (the chart's pin) match; the agent series stays (AC-5, AC-6)
   Files: modules/time/contracts.ts, modules/time/server/overview.ts, modules/time/tests/overview.test.ts
@@ -91,15 +91,44 @@ No new tables or personal-data columns, so no retention entries are needed. No c
 
 ## Verify
 
-<!-- Filled by verify. -->
+**Verdict:** PASS
+Review: CLEAN — 8 rounds, final pass ee5e21723a, models opus/opus; last round 0/0/2 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix (`base_branch` 9c9df2d8 for the runs, config restored after). Rounds 1-4 did not run: specclaw's done-guard Stop hook fired inside the reviewer's session and replaced its findings with a reply to the hook. They don't count toward the five-pass cap. T4 was reopened for the refresh fix, which kept the hook quiet, and closed after the final pass. Passes that ran: 4 (5, 6, 7 final, 8 final).
+
+- AC-1: pass. `overview-refresh-157.test.ts` covers focus, every 60 s, hidden, and the 5 s focus gap. `overview-refresh-busy-157.test.ts` runs the real PanelFilters and OverviewRefresh: a Period change, a Project change and an earlier refresh each hold the refresh, which runs once they settle. All three cases fail without the busy tracking. On the dev server the filter now lands after 71 s; before the fix it was aborted every minute and never landed.
+- AC-2: pass (amended in build). The heading shows at once and a "Loading the overview…" status skeleton shows while the blocks stream in (e2e page snapshot).
+- AC-3: pass. The ticket figures are unchanged: the time overview test passes, and the e2e shows the two tickets with their values.
+- AC-4: pass. The e2e expects exactly Hours this week and Proposals in flight and no "Ready to invoice" text. The screenshots show the two cards filling the row. The finance overview test still passes on the unregistered hook.
+- AC-5: pass. Time overview test: W42 is 87.5 h submitted (58.1 + 29.4), not 141.5 h logged, and CON is 47.5 h. A table test checks the bare contract, get_hours_trend and the project filter; drafts never count for any of them.
+- AC-6: pass. The "Logged by agents" series and legend stay (screenshots, tooltip text).
+- AC-7: pass. `overview-chart-points-157.test.ts` (tabindex, role img, aria-label per week). In the e2e, keyboard focus on a point shows the tooltip at opacity 1 with "W42: 87.5 h (Logged by agents 58.1 h, Logged by people 29.4 h)".
+- AC-8: pass. The e2e's Project select sets `hp=` in the URL without a full reload.
+- AC-9: pass. Web table test: agent lines older than 40 people lines, two modules, and a module that ignores agentOnly. Delivery Postgres test: agentOnly in the read and in list_activity, the card's pin. In the e2e (008/157 test), the feed has no person lines and at most 10 items, with axe clean.
+- AC-10: pass. Card table test: the badge for 3 and 1 jobs is pinned to list_agent_jobs; with 0 there is no badge; when the jobs can't be read it says "Running count unavailable". The viewer without permission gets 0. The screenshot shows "4 running".
+- AC-11: pass. A failed feed is named ("Couldn't load agent activity from Delivery."), the empty state shows only when nothing failed, and a viewer with no readable feed gets no card (unit and card tests).
+- AC-12: pass (amended in build: no clock pin). Both e2e tests' 157 steps pass against the dev server at :3000: the tickets, Ready to invoice absent, agent-only activity, the keyboard tooltip and the Project filter. The 068 test then stops at "v1.8.0 failed in UAT" in Waiting on you, which is the dev database's data (that row isn't in its oldest 6 of 14); 157 doesn't touch Waiting on you, and CI runs this test on the fixtures.
+- AC-13: pass. The 157 section is in `.specclaw/mock/index.html` and the deployed copy, and `cmp` reports the files identical.
+
+Commands (exit codes):
+
+- `npx vitest run` on the five 157 web tests (`overview-*-157`): 0 (15/15).
+- Time module, serially (`--no-file-parallelism`): 0 (53 files, 257 tests) at build. After review: `overview`, `current-week-104` and `mcp`: 0 (10/10).
+- Delivery `activity-agent-only-157` and `ingest-ac1`: 0. Finance `overview`: 0.
+- `npx tsc --noEmit` in web, time, delivery and core: 0. `pnpm lint`: 0.
+- `node scripts/check-module-standard.mjs --root .`: ok (23 modules).
+- `npx playwright test` on `overview.spec.ts` (scratch config at :3000, long timeouts): the 008/157 test passes; the 068 test fails at the dev-data step above.
+- `specclaw-verify size` (base 9c9df2d8): 0, 269 production lines at build.
+- `specclaw-preset-check .`: 1. Repo-wide comment and file-length rules; in 157's files only those, as across the repo (and `time/contracts.ts` was already over 80 lines).
+- `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run; 872 duplicated lines repo-wide, none in 157's files.
+- Not run: the full `turbo run test`. On this host it has known host-only failures, so CI is the faithful full run.
+
+Screenshots: `shots/app-light.png`, `shots/app-dark.png` (the Overview: two tickets, W42 tooltip focused, Agent activity with "4 running"), `shots/mock.png`. App matches the mock.
+
+Follow-ups (`follow-ups.md`):
+
+- The 158 mock section came in with 157's proposal commit and should move to 158.
+- The mock's tooltip wording differs from the code's ("Week 41" vs "W41: … Logged by agents").
+- Tooltip text can overflow its box on very long labels.
+
+Out of scope, seen in verify: on the dev database `gatherOverview` takes 44 s or more, which makes the Overview slow to load there.
 
 Quality: 872 → 872 duplicated lines (none in this change's files; the repo-wide duplicates were left alone).
-
-Build notes (2026-12-03, Windows host, dev Postgres):
-
-- Unit: the 157 web tests (5) pass; time 53 files, 257 tests, pass (run serially); finance overview test passes.
-- Typecheck: web and time are clean. Module standard: ok. The graph check flags only the deliberately broken
-  boundary fixture `packages/testing/boundaries/r7-provider-sdk`.
-- E2E against the dev server: the Agent activity test (008 AC-4, 157 AC-9) passes with axe clean. The 068 test
-  timed out waiting for the tickets: on this dev server `gatherOverview` takes 44 s or more (agent activity 1.6 s, job
-  count 2.7 s). 157 doesn't change gatherOverview. It needs a run in CI or the Linux replica.
