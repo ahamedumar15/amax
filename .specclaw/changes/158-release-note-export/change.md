@@ -71,27 +71,41 @@ Product owner to confirm before the PR:
 
 ## Tasks
 
-- [ ] `T1` — Export control on the release page: "Export release note" with PROD and UAT downloads in the Deployments card head, disabled with its reason (aria-describedby) when not offered, keyboard-operable (AC-7)
-  Files: modules/delivery/ui/ReleaseNoteExport.tsx, modules/delivery/ui/ReleasePage.tsx
-- [ ] `T2` — Tagged templates: copy the two shared templates into the module and replace sample text with docxtemplater tags (cover, document control, scope loop, deployment, blank fields left untagged); add docxtemplater and pizzip to @amax/delivery only (AC-1, AC-8)
+- [x] `T1` — Export control on the release page: "Export release note" with PROD and UAT downloads in the Deployments card head, disabled with its reason (aria-describedby) when not offered, keyboard-operable (AC-7)
+  Files: modules/delivery/ui/ReleaseNoteExport.tsx, modules/delivery/ui/ReleasePage.tsx, modules/delivery/ui/delivery.css
+- [x] `T2` — Tagged templates: copy the two shared templates into the module and replace sample text with docxtemplater tags (cover, document control, scope loop, deployment, blank fields left untagged); add docxtemplater and pizzip to @amax/delivery only (AC-1, AC-8)
   Files: modules/delivery/templates/release-note-prod.docx, modules/delivery/templates/release-note-uat.docx, modules/delivery/package.json, pnpm-lock.yaml
-- [ ] `T3` — Release note data and file: releaseNote(v, {releaseId | projectKey+version, env}) reads through getRelease's permission check, enforces the offer rules (PROD needs completed, UAT needs a UAT deployment, otherwise a refusal with the reason), builds the fields, and renders the .docx with escaped text; exportedNote service via defineService writes the delivery.release.note.exported audit line (AC-3, AC-4, AC-6)
-  Files: modules/delivery/server/release-note.ts, modules/delivery/server/services.ts
+- [x] `T3` — Release note data and file: releaseNote(v, {releaseId | projectKey+version, env}) reads through getRelease's permission check, enforces the offer rules (PROD needs completed, UAT needs a UAT deployment, otherwise a refusal with the reason), builds the fields, and renders the .docx with escaped text; exportedNote service via defineService writes the delivery.release.note.exported audit line (AC-3, AC-4, AC-6)
+  Files: modules/delivery/server/release-note.ts, modules/delivery/server/release-note-file.ts, modules/delivery/module.ts, packages/core/src/module.ts, packages/core/src/index.ts
   Depends: T2
-- [ ] `T4` — get_release_note MCP read tool, pinned to the release, returning the fields and the download path (AC-5)
+- [x] `T4` — get_release_note MCP read tool, pinned to the release, returning the fields and the download path (AC-5)
   Files: modules/delivery/mcp.ts
   Depends: T3
-- [ ] `T5` — Download route GET /api/delivery/releases/[id]/note?env=prod|uat: signed-in viewer, 404 for unreadable or missing, 400 for a bad env, 409 with the reason when not offered, attachment filename `<Project>_<PROD|UAT> Release Note_<version>.docx`, no-store (AC-2, AC-4)
+- [x] `T5` — Download route GET /api/delivery/releases/[id]/note?env=prod|uat: signed-in viewer, 404 for unreadable or missing, 400 for a bad env, 409 with the reason when not offered, attachment filename `<Project>_<PROD|UAT> Release Note_<version>.docx`, no-store (AC-2, AC-4)
   Files: apps/web/app/api/delivery/releases/[id]/note/route.ts
   Depends: T3
-- [ ] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
-  Files: modules/delivery/tests/release-note-158.test.ts, apps/web/tests/e2e/release-note.spec.ts
+- [x] `T6` — Tests: unit tests fill both templates from a fixture release (tags replaced, no `{…}` left, blanks stay blank, `{ } < &` in a title stay literal, offer rules, audit line); e2e downloads the PROD note for a completed fixture release and checks filename and content type (AC-9)
+  Files: modules/delivery/tests/release-note-158.test.ts, apps/web/tests/e2e/release-note.spec.ts, apps/web/playwright.config.ts, apps/web/playwright.auth.config.ts
   Depends: T4, T5
-- [ ] `T7` — Mock: confirm the 158 section and its deployed copy match (AC-10)
+- [x] `T7` — Mock: confirm the 158 section and its deployed copy match (AC-10)
   Files: .specclaw/mock/index.html, apps/mock/public/mock/index.html
 
 No new tables or personal-data columns. The audit line goes through defineService, so it isn't a direct write.
 
+Build notes:
+
+- The web app reaches modules only through its generated registry, so the route needed a way in. The module contract gains `files` (packages/core/src/module.ts): a module names the files it serves, and each returns the file or a refusal (`not_found`, `invalid`, `conflict`). The route maps those to 404, 400 and 409. The export service sits in `release-note-file.ts`, not `services.ts`.
+- The PROD and UAT templates differ only in their title. The tags are the same in both:
+  - cover: `{date}`, `{project}`, `{version}`;
+  - document control: `{preparedBy}`, `{preparedOn}`;
+  - revision row: `{version}`, `{date}`;
+  - Version Nos: one row per deployment, from the `{#deployments}` loop;
+  - Feature Releases: one row per proposal, from the `{#features}` loop.
+- The author's name and the old title were cleared from the templates' document properties. The URLs, Resolved Issues and Known Issues tables, and Patch Notes are left blank (B2).
+- A deployment's date is its UTC day.
+
 ## Verify
 
 <!-- Filled by verify. -->
+
+Quality: 872 → 872 duplicated lines (no duplicate involves a 158 file, so there was nothing to refactor).
