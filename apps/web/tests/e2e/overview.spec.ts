@@ -85,6 +85,16 @@ test("159 AC-6, AC-7 and AC-11 'N running' lists the jobs that are on and leads 
   const tip = page.getByRole("tooltip");
   await expect(tip).toBeVisible();
   await expect(tip.locator("li")).toHaveCount(Math.min(n, 5));
+  // Review round 1 (WCAG 1.4.13): Escape hides the list and keeps focus; the pointer can move from the badge onto it.
+  await link.press("Escape");
+  await expect(tip).toBeHidden();
+  await expect(link).toBeFocused();
+  await link.blur();
+  await link.hover();
+  await expect(tip).toBeVisible();
+  await tip.hover();
+  await expect(tip).toBeVisible();
+  await link.focus();
   await link.press("Enter");
   await expect(page).toHaveURL(/\/suggestions#agent-jobs$/);
   await expect(page.locator("#agent-jobs").getByRole("heading", { name: "Agent jobs" })).toBeVisible();

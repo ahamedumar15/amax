@@ -64,7 +64,8 @@ What changes on screen, and where to see it: [`159-note-download-pins-running-ag
 12. **AC-12** The `159-note-download-pins-running-agents` mock section is added, and the deployed mock copy stays
     balanced.
 
-Out of scope: download buttons for other tools' files, pins in chat history reopened from an earlier session, and
+Out of scope: download buttons for other tools' files, download buttons and pin chips on a reply reopened from History
+(offers aren't saved with the turn; they last for the session, review round 1), and
 tracking runs in progress. amax keeps no record of a run while it runs, so "running" still means "switched on" (157's
 open question to the product owner).
 
@@ -79,7 +80,7 @@ open question to the product owner).
 - [x] `T4` — Chat engine: collect each successful read call's offers during the turn (a failed or refused read offers nothing), dedupe by pin key, drop ones already pinned, newest read first, cap pins at 3; return `downloads` and `pinOffers` on ChatTurn, through the chat action to the panel; the model's text never sets them (AC-1, AC-2, AC-4, AC-5)
   Files: packages/chat/src/engine.ts, packages/chat/src/offers.ts, packages/chat/src/index.ts, packages/chat/tests/turn-offers-159.test.ts
   Depends: T3
-- [x] `T5` — End to end and mock: scripted chat asks for a completed release's PROD note; the reply's download button answers 200 with the .docx content type, and a pin chip adds the release to chat's context; on the Overview, focusing "N running" shows N job titles and the link lands on the Agent jobs card; the deployed mock copy matches (AC-11, AC-12)
+- [~] `T5` — End to end and mock: scripted chat asks for a completed release's PROD note; the reply's download button answers 200 with the .docx content type, and a pin chip adds the release to chat's context; on the Overview, focusing "N running" shows N job titles and the link lands on the Agent jobs card; the deployed mock copy matches (AC-11, AC-12)
   Files: apps/web/tests/e2e/release-note.spec.ts, apps/web/tests/e2e/overview.spec.ts, packages/ai/src/scripted.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
   Depends: T1, T2, T4
 

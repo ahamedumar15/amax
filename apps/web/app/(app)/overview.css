@@ -83,7 +83,9 @@
 .run-badge{position:relative;display:inline-flex;align-items:center;gap:4px;margin-left:auto}
 .run-badge .chip{text-decoration:none}
 .run-badge a.chip:hover,.run-badge a.chip:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
-.run-badge .run-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:220px;max-width:320px;padding:10px 12px;border-radius:10px;background:var(--ink,#1D1B2E);color:var(--bg,#fff);font-size:12.5px;line-height:1.4;opacity:0;visibility:hidden;pointer-events:none}
+.run-badge .run-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:220px;max-width:320px;padding:10px 12px;border-radius:10px;background:var(--ink,#1D1B2E);color:var(--bg,#fff);font-size:12.5px;line-height:1.4;opacity:0;visibility:hidden}
+.run-badge .run-tip::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 .run-badge .run-tip ul{margin:6px 0 0;padding-left:16px}
 .run-badge:hover .run-tip,.run-badge:focus-within .run-tip{opacity:1;visibility:visible}
+.run-badge.dismissed .run-tip{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:no-preference){.run-badge .run-tip{transition:opacity .12s}}

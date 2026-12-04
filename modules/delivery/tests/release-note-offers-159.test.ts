@@ -18,7 +18,7 @@ describe("159 get_release_note offers", () => {
   });
 
   it("AC2 a refused note offers no download, a missing one nothing, and a record tool its own pin", () => {
-    expect(offersOf(tool("get_release_note"), note(false), { releaseId: release.id, env: "prod" }).files).toEqual([]);
+    expect(offersOf(tool("get_release_note"), note(false), { releaseId: release.id, env: "prod" })).toEqual({ files: [], pins: [{ label: "Orbit Notes v0.12.0", tool: "get_release", args: { releaseId: release.id } }] });
     expect(offersOf(tool("get_release_note"), null, { env: "prod" })).toEqual({ files: [], pins: [] });
     expect(offersOf({ ...tool("get_release_note"), offers: () => ({ files: [{ href: "https://evil.test/x", label: "x", name: "x" }, { href: "//evil.test", label: "y", name: "y" }] }) }, {}, {}).files).toEqual([]);
     expect(offersOf(tool("get_release"), { ...release, name: "Spring" }, { releaseId: release.id }).pins).toEqual([{ label: "Orbit Notes v0.12.0", tool: "get_release", args: { releaseId: release.id } }]);

@@ -21,15 +21,19 @@ export const metricsPin = (label: string, project?: { key: string; name: string 
 export const proposalPin = (p: Proposal): PinRef => ({ label: `${p.key} ${p.title}`, tool: "get_proposal", args: { proposalId: p.id } });
 export const releasePin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
 type Note = { release: Release; env: string; offered: boolean; download: string | null } | null;
-/** 159 AC-1, AC-4: a release note answer offers its download when the note is offered, and pins for the release and the note. */
+/**
+ * 159 AC-1, AC-4: a release note answer offers the release's pin, and when the note is offered, its download and the
+ * note's own pin (review round 1: a refused note offers only the release, as the mock shows).
+ */
 export function noteOffers(note: Note, input: { env: string }) {
   if (!note) return {};
   const { release, env } = note;
+  if (!note.offered || !note.download) return { files: [], pins: [releasePin(release)] };
   const pins = [releasePin(release), { label: `${env} release note · ${release.projectName} ${release.version}`, tool: "get_release_note", args: { releaseId: release.id, env: input.env } }];
-  const files = note.offered && note.download ? [{ href: note.download, label: `Download ${env} .docx`, name: `Download ${env} .docx release note for ${release.version}` }] : [];
+  const files = [{ href: note.download, label: `Download ${env} .docx`, name: `Download ${env} .docx release note for ${release.version}` }];
   return { files, pins };
 }
-export const historyPin =(r: Omit<Release, "projectName">): PinRef => ({ label: `${r.projectKey} ${r.version}`, tool: "get_release_history", args: { releaseId: r.id } });
+export const historyPin = (r: Omit<Release, "projectName">): PinRef => ({ label: `${r.projectKey} ${r.version}`, tool: "get_release_history", args: { releaseId: r.id } });
 export const environmentPin = (e: Environment): PinRef => ({ label: `${e.projectKey} ${e.name}`, tool: "get_environment", args: { environmentId: e.id } });
 export const deploymentPin = (d: Deployment): PinRef =>
   ({ label: `${d.projectKey} ${d.version} on ${d.environment}, ${day(d.at)}`, tool: "get_deployment", args: { deploymentId: d.id } });

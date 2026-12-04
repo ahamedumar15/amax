@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { ScheduleView } from "@amax/workflows/server";
 import { RunningBadge } from "../components/overview/RunningBadge";
 import { AgentJobsCard } from "../components/agents/AgentJobsCard";
+import type { RunningJob } from "../lib/agent-activity";
 
-const on = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Job ${i + 1}`, nextRunAt: "2026-12-04T10:00:00Z", timezone: "UTC" }));
-const badge = (running: ReturnType<typeof on> | null) => renderToStaticMarkup(createElement(RunningBadge, { running }));
+const on = (n: number): RunningJob[] => Array.from({ length: n }, (_, i) => ({ title: `Job ${i + 1}`, nextRunAt: "2026-12-04T10:00:00Z", timezone: "UTC" }));
+const badge = (running: RunningJob[] | null) => renderToStaticMarkup(createElement(RunningBadge, { running }));
 const job = (title: string, enabled: boolean, lastRunAt: string | null): ScheduleView =>
   ({ id: title, name: title, title, description: null, cron: "0 * * * *", timezone: "UTC", entity: null, enabled, lastError: null, nextRunAt: "2026-12-04T10:00:00Z", lastRunAt, lastStatus: null, lastSummary: null });
 
@@ -24,6 +25,7 @@ describe("159 which agents are running", () => {
     expect(out).toContain("<li>Job 1 · next ");
     expect(out).toContain("and 2 more");
     expect(badge(on(3))).not.toContain("more");
+    expect(badge([{ title: "Inbox scan", nextRunAt: null, timezone: null }])).toContain("<li>Inbox scan</li>");
   });
 
   it("AC8 the Agent jobs card is the link's target, lists the jobs that are on first, and says when each ran and runs next", () => {
