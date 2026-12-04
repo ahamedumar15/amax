@@ -80,7 +80,7 @@ open question to the product owner).
 - [x] `T4` — Chat engine: collect each successful read call's offers during the turn (a failed or refused read offers nothing), dedupe by pin key, drop ones already pinned, newest read first, cap pins at 3; return `downloads` and `pinOffers` on ChatTurn, through the chat action to the panel; the model's text never sets them (AC-1, AC-2, AC-4, AC-5)
   Files: packages/chat/src/engine.ts, packages/chat/src/offers.ts, packages/chat/src/index.ts, packages/chat/tests/turn-offers-159.test.ts
   Depends: T3
-- [~] `T5` — End to end and mock: scripted chat asks for a completed release's PROD note; the reply's download button answers 200 with the .docx content type, and a pin chip adds the release to chat's context; on the Overview, focusing "N running" shows N job titles and the link lands on the Agent jobs card; the deployed mock copy matches (AC-11, AC-12)
+- [x] `T5` — End to end and mock: scripted chat asks for a completed release's PROD note; the reply's download button answers 200 with the .docx content type, and a pin chip adds the release to chat's context; on the Overview, focusing "N running" shows N job titles and the link lands on the Agent jobs card; the deployed mock copy matches (AC-11, AC-12)
   Files: apps/web/tests/e2e/release-note.spec.ts, apps/web/tests/e2e/overview.spec.ts, packages/ai/src/scripted.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
   Depends: T1, T2, T4
 
@@ -111,5 +111,35 @@ Build notes:
   were skipped. The changes are left in the working tree.
 
 ## Verify
+
+**Verdict:** PASS
+Review: CLEAN — 4 rounds, final pass 0b6f8a28f8, models opus/opus; last round 0/0/2 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix (`base_branch` 9a7219cb, 158's head, for the runs; config restored after). Passes that ran: 4 (1, 2, 3, 4 final), under the five-pass cap. Round 2's major (two scratch e2e files committed by mistake) was fixed by deleting them in b58ba374, but the tool keeps a finding whose file is gone ("carried: file renamed or deleted") and carries it into a final pass after a not-proven round. With the product owner's approval, the final pass ran with `review.fix_proof: off` for that run only, so it reviewed the whole change fresh; the setting was removed after. The final pass's two minors are in follow-ups.
+
+- AC-1: pass. `release-note-offers-159.test.ts` (the offered note's download: href, label, name). `chat-reply-extras-159.test.ts`: a download link with `download` and its name; one off amax isn't shown. `turn-offers-159.test.ts` (Postgres, fake model): the turn's `downloads` come from the read's result, with no link in the model's text. E2E (159 release-note test): the scripted chat reply has "Download PROD .docx release note for <version>", and its href answers 200 with the .docx content type. Shots `app-chat-light.png`, `app-chat-dark.png`.
+- AC-2: pass. A refused note offers no download and only the release's pin; a missing note offers nothing (`release-note-offers-159.test.ts`). The reason is the tool's own `reason` field (158's AC-4 tests).
+- AC-3: pass. `chat-markdown.test.ts` (159 AC3): an in-app path is an `<a>`; `https:`, `javascript:`, `//host`, `/\host` and a relative path stay as text. One `inApp` rule in `@amax/core` (review round 1) serves Markdown, ReplyExtras, chat-move, chat-outcome and mcp's offers.
+- AC-4: pass. `turn-offers-159.test.ts`: up to 3 new pins, newest read first, none already pinned, the exact args. `pin-offers-all-159.test.ts`: over every pinnable read tool in the registry, an offered pin's args parse as its tool's input (`get_proposal_event` offers none). E2E: the chip "Pin Contoso Portal <version> to chat" adds that pin to chat's context.
+- AC-5: pass. A thrown read offers nothing (`get_broken` in `turn-offers-159.test.ts`); chips go once a later message is sent (`chat-reply-extras-159.test.ts`, `live: false`).
+- AC-6: pass (amended in build). `overview-running-jobs-159.test.ts`: the link to `/suggestions#agent-jobs` named "N running agent jobs: see which", its pin a separate button. E2E: Enter lands on `/suggestions#agent-jobs` with the Agent jobs card.
+- AC-7: pass. Unit: at most 5 jobs, "and N more", no "next" for a job with no next run (verify fix). E2E: focus shows N titles (N ≤ 5); Escape hides the list with focus on the link, with focus on the page, and with focus on another control (Ask amax); the pointer can move onto the list (review rounds 1–3, WCAG 1.4.13). Shots `app-running-light.png`, `app-running-dark.png`.
+- AC-8: pass. Unit: `id="agent-jobs"`, the jobs that are on first, "Last ran … · Next …" and "Not run yet · Next …". Shot `app-agent-jobs.png`.
+- AC-9: pass. Unit: no badge with none on, "Running count unavailable" when the read fails; the 157 tests (card, pins, agent activity) pass with the jobs list.
+- AC-10: pass (amended in build). Names start with the visible label (download, chips, badge). Keyboard: the e2e drives focus, Escape and Enter. Reduced motion: the tooltip's transition is only under `prefers-reduced-motion: no-preference`. Light and dark shots.
+- AC-11: pass. Both 159 e2e tests pass against the signed-in e2e server (scripted model, `amax_e2e`, :3502); the Overview one ran (4 agent jobs on), not skipped.
+- AC-12: pass. The 159 mock section is in both copies; `cmp` reports them identical; `mock-balanced-116` 4/4. Shot `mock.png`; the app matches it (the mock's tooltip and job rows were matched to the code in verify).
+
+Commands (exit codes):
+
+- Delivery `release-note-offers-159`, `release-note-158`, `mcp-registry`, `chat` (Postgres): 0 (56/56). After the review fixes, `release-note-offers-159`: 0 (2/2).
+- Chat `turn-offers-159`, `answers`, `pin-args-158`: 0 (7/7). The whole chat package serially: 65/66 at build; `trace-store-down` › `job_run` failed once and passes alone (11/11); 159 doesn't touch it.
+- Web: `chat-markdown`, `chat-reply-extras-159`, `overview-running-jobs-159`, `pin-offers-all-159` and the three 157 Overview tests: 0. The chat, Overview, agents and suggestions tests at build: 0 (13 files, 67/67).
+- `npx tsc --noEmit` in core, mcp, chat, ai, delivery and web: 0. `node scripts/check-graph.mjs`: ok. `node scripts/check-module-standard.mjs --root .`: ok (23 modules).
+- `npx playwright test` (scratch config at :3502 over a fresh `amax_e2e`): 159 ×2, 158 AC-9, 157/008: pass. Also chat (8), pins, suggestions (2): pass. 068's step "v1.8.0 failed in UAT" in Waiting on you fails, as in 157's verify; 159 doesn't touch Waiting on you.
+- `specclaw-verify size` (base 9a7219cb): 0, 272 production lines at build (over half the cap).
+- `specclaw-preset-check .`: 1. Repo-wide comment and file-length rules; in 159's files only the comment rule, as across the repo.
+- `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run; 872 duplicated lines, none in 159's files.
+- Not run: the full `turbo run test`. On this host it has known host-only failures, so CI is the faithful full run.
+
+Screenshots: `shots/app-chat-light.png`, `shots/app-chat-dark.png`, `shots/app-running-light.png`, `shots/app-running-dark.png`, `shots/app-agent-jobs.png`, `shots/mock.png`. The app matches the mock.
 
 Quality: 872 → 872 duplicated lines (none in 159's files).
