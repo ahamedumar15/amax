@@ -4341,6 +4341,37 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
+<section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
+  <style>#160-top-contributor-tabs .seg [aria-selected="true"]{background:var(--card);color:var(--violet);font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
+  <h1>Delivery performance: top contributor by Shipped and by Time</h1>
+  <p class="lede">160 (SCRUM-10, 11): the top contributor is ranked two ways, by proposals shipped to Prod and by hours logged, this month. Fictional data.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card">
+      <div class="card-head"><h2>Delivery performance</h2><button class="btn sm" type="button" aria-label="Add Delivery performance to chat">Pin</button></div>
+      <div class="seg" role="tablist" aria-label="Top contributor by" style="margin-top:14px"><button role="tab" aria-selected="true" tabindex="0">Shipped</button><button role="tab" aria-selected="false" tabindex="-1">Time</button></div>
+      <div role="tabpanel" class="person"><span class="av lg a3">NS</span><div><small>Top contributor this month</small><b>Nimal Silva</b><small>4 proposals shipped to Prod</small></div><button class="btn sm" type="button" aria-label="Add Shipped leaders to chat" style="margin-left:auto">Pin</button></div>
+      <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13.5px">Proposals shipped to Prod this month</span><span class="up">↑ 12.6%</span></div>
+      <div class="big" style="margin:4px 0 0">23</div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">Shipped (default): proposals the person owns that reached Prod this month, by the same In Prod rule as the 23.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Delivery performance</h2><button class="btn sm" type="button" aria-label="Add Delivery performance to chat">Pin</button></div>
+      <div class="seg" role="tablist" aria-label="Top contributor by" style="margin-top:14px"><button role="tab" aria-selected="false" tabindex="-1">Shipped</button><button role="tab" aria-selected="true" tabindex="0">Time</button></div>
+      <div role="tabpanel" class="person"><span class="av lg a4">AR</span><div><small>Top contributor this month</small><b>Ayesha Rahman</b><small>142.5 h logged this month, 61 h by agents for them</small></div><button class="btn sm" type="button" aria-label="Add Hours leaders to chat" style="margin-left:auto">Pin</button></div>
+      <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13.5px">Proposals shipped to Prod this month</span><span class="up">↑ 12.6%</span></div>
+      <div class="big" style="margin:4px 0 0">23</div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">Time: hours logged this month, agents' hours for the person included, among the people whose hours you can see.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Delivery performance</h2></div>
+      <div class="seg" role="tablist" aria-label="Top contributor by" style="margin-top:14px"><button role="tab" aria-selected="true" tabindex="0">Shipped</button><button role="tab" aria-selected="false" tabindex="-1">Time</button></div>
+      <div role="tabpanel" class="person"><div><small>Top contributor this month</small><b style="font-size:15px;font-weight:500" class="muted">No completed proposals this month</b></div></div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">Empty states: "No completed proposals this month" and "No hours logged this month". Without access to Time, only Shipped shows and there's no tab list. If Time fails to load, its tab says "Couldn't load".</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================= 156 New release opens chat's suggestions ================= -->
 <section data-change="156-new-release-suggestions" id="156-new-release-suggestions" data-roles="admin pm" data-title="New release suggestions" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
   <h1>New release opens chat with suggestions</h1>
