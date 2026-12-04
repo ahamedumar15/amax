@@ -39,11 +39,13 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
    - It counts every live time entry dated in the month, drafts included, deleted entries not.
    - Hours agents logged for the person count toward their total (Q4).
    - The note reads "X h logged this month, Y h by agents for them". The agents part is left out when Y is 0.
+   *Review round 1:* "the same calendar month" is Delivery's `currentMonth` contract, the UTC month of Delivery's
+   clock (its clock pin, else now). Both tabs read it, so they can't name different months.
    - Ties go by the latest entry, then by name.
 4. **AC-4** **Whose hours.** The Time ranking only covers hours the viewer may see under Time's own rule
    (`hoursVisibleTo`), so it never names, or counts, hours that Team time would hide from them.
-   *Amended in build:* the rule applied is Time's week-level contract scope (`seesWeek`, the one `weekTotals` and
-   Team time use). `hoursVisibleTo` is the same rule wrapped for Reports.
+   *Review round 1:* applied through `hoursVisibleTo` itself, as written. The build had used the same rule inside
+   Time's contracts.
 5. **AC-5** **Empty states.** A month with no shipped proposals says "No completed proposals this month". A month
    with no visible hours says "No hours logged this month". The tab list stays.
 6. **AC-6** **Module boundaries.** Delivery reads nothing from `time.*`. Time adds its leader through its own Overview
@@ -70,13 +72,15 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
   Depends: T1
 - [x] `T3` — Time leader: `monthLeaders` contract (live entries in the month, drafts and agent hours included, ties by latest entry then name, limited by `hoursVisibleTo`); the Time hook adds it as a panel in the shared group; `get_hours_leaders` read tool for the pin (AC-3, AC-4, AC-7 Time)
   Files: modules/time/contracts.ts, modules/time/server/leaders.ts, modules/time/server/overview.ts, modules/time/mcp.ts, modules/time/tests/hours-leaders-160.test.ts
-  Build: the month is the viewer's local month (Time's own clock), and `get_hours_leaders` takes an optional `month`.
+  Build: `get_hours_leaders` takes an optional `month`. Review round 1:
+  - the default month is Delivery's `currentMonth` (moved with `clockOf` into `delivery/server/clock.ts`, so the contract doesn't pull in `queries.ts` and import itself in a cycle);
+  - the ranking lives in `time/server/leaders.ts`, not `contracts.ts`, and filters with `hoursVisibleTo`.
   Depends: T1
 - [x] `T4` — Merge panels by group in `gatherOverview`: Time's leader joins Delivery performance as a tab; Shipped alone without Time; a failed Time hook shows "Couldn't load" in its tab; module graph stays clean (AC-6)
   Files: apps/web/lib/overview.ts, apps/web/tests/overview-panel-groups-160.test.ts
-  Build: `mergeGroups` appends each `leader` panel to the metric panel its `group` names, and drops one whose card isn't there. The graph check needs `--root` on Windows; with it, the only problem is in a test fixture under `packages/testing/boundaries`, and nothing from 160.
+  Build: `mergeGroups` appends each ranking to the metric panel its `group` names, and drops one whose card isn't there. Review round 1: a ranking is `OverviewPart.leaders` (`{group, leader}`), no longer a panel kind with unused panel fields. The graph check needs `--root` on Windows; with it, the only problem is in a test fixture under `packages/testing/boundaries`, and nothing from 160.
   Depends: T2, T3
-- [x] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
+- [~] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
   Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html, .specclaw/mock/index.html, apps/web/app/(app)/overview.css
   Build: axe flagged the selected tab's `--violet` text on white (about 4.4:1). It now uses `--chip-agent`, and the mock matches. The 160 e2e and 008 pass. 068 still fails at its earlier "v1.8.0 failed in UAT" step, as already recorded in 157 and 159.
   Depends: T4

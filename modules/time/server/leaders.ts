@@ -1,32 +1,56 @@
-import type { OverviewPanel } from "@amax/core";
+import { sql } from "drizzle-orm";
+import type { OverviewLeader } from "@amax/core";
+import type { Tx } from "@amax/db";
 import type { Viewer } from "@amax/auth";
 import { logError } from "@amax/core/server";
-import { monthLeaders } from "../contracts";
+import { currentMonth } from "@amax/delivery/contracts";
+import { hoursVisibleTo } from "../contracts";
 import { read } from "./read";
-import { localToday } from "./rules";
 
-/** 160 AC-3, AC-7: the hours leaders of a month (the viewer's current month by default), top 5; also get_hours_leaders. */
+export type MonthLeader = { userId: string; name: string; hours: number; agentHours: number };
+const tidy = (x: number) => Math.round(x * 100) / 100;
+const lastDay = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/**
+ * 160 AC-3, AC-4: who logged the most hours in a month (`YYYY-MM`): every live entry dated in it, drafts included, agents'
+ * hours for the person counted (Q4), only where hoursVisibleTo lets the viewer see them. Ties by the latest entry, then name.
+ */
+async function monthLeaders(tx: Tx, v: Viewer, month: string, limit: number): Promise<MonthLeader[]> {
+  const from = `${month}-01`;
+  const rows = await tx.execute(sql`select e.user_id, w.person_name, to_char(e.day, 'YYYY-MM-DD') as day, sum(e.hours) as hours,
+      coalesce(sum(e.hours) filter (where e.source = 'agent'), 0) as agent, max(e.created_at) as latest
+    from time.entry e join time.week w on w.id = e.week_id
+    where e.day >= ${from}::date and e.day < (${from}::date + interval '1 month') and e.deleted_at is null group by e.user_id, w.person_name, e.day`);
+  const sees = await hoursVisibleTo(tx, v, { userIds: rows.map((r) => r.user_id as string), from, to: lastDay(month) });
+  const by = new Map<string, MonthLeader & { latest: string }>();
+  for (const r of rows.filter((x) => sees(x.user_id as string, x.day as string))) {
+    const id = r.user_id as string, latest = new Date(r.latest as string).toISOString();
+    const p = by.get(id) ?? { userId: id, name: r.person_name as string, hours: 0, agentHours: 0, latest };
+    p.hours += Number(r.hours); p.agentHours += Number(r.agent); if (latest > p.latest) p.latest = latest;
+    by.set(id, p);
+  }
+  return [...by.values()].sort((a, b) => tidy(b.hours) - tidy(a.hours) || b.latest.localeCompare(a.latest) || a.name.localeCompare(b.name)).slice(0, limit)
+    .map(({ latest: _, ...p }) => ({ ...p, hours: tidy(p.hours), agentHours: tidy(p.agentHours) }));
+}
+
+/** 160 AC-3, AC-7: a month's hours leaders, top 5, by default the month Shipped counts (Delivery's clock); also get_hours_leaders. */
 export const hoursLeaders = (v: Viewer, a: { month?: string } = {}, limit = 5) =>
   read(v, async (tx) => {
-    const month = a.month ?? (await localToday(tx, v.userId)).slice(0, 7);
-    return { month, leaders: await monthLeaders(tx, v, { month, limit }) };
+    const month = a.month ?? (await currentMonth(tx));
+    return { month, leaders: await monthLeaders(tx, v, month, limit) };
   });
 
 const note = (hours: number, agents: number) => `${hours} h logged this month${agents ? `, ${agents} h by agents for them` : ""}`;
 
-/**
- * 160 AC-3, AC-5, AC-6: Time's tab on Delivery performance. It joins that card through `group` (Time never reads
- * Delivery's data, nor Delivery Time's); a failed read says so in the tab instead of failing the whole Time part.
- */
-export async function hoursLeaderPanel(v: Viewer): Promise<OverviewPanel> {
+/** 160 AC-3, AC-5, AC-6: Time's tab for Delivery performance, joined by `group`; a failed read says so in the tab. */
+export async function hoursLeader(v: Viewer): Promise<{ group: string; leader: OverviewLeader }> {
   const pin = { label: "Hours leaders this month", tool: "get_hours_leaders", args: {} };
-  const base = { kind: "leader" as const, key: "time.leader", group: "delivery.performance", title: "Top contributor", slot: "aside" as const, order: 99, pin };
   const leader = { tab: "Time", empty: "No hours logged this month", pin };
   try {
     const top = (await hoursLeaders(v, {}, 1)).leaders[0];
-    return { ...base, leader: { ...leader, person: top ? { name: top.name, note: note(top.hours, top.agentHours) } : null } };
+    return { group: "delivery.performance", leader: { ...leader, person: top ? { name: top.name, note: note(top.hours, top.agentHours) } : null } };
   } catch (e) {
     logError("overview time leader", e);
-    return { ...base, leader: { ...leader, person: null, failed: true } };
+    return { group: "delivery.performance", leader: { ...leader, person: null, failed: true } };
   }
 }

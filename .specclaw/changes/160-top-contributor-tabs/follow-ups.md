@@ -1,0 +1,7 @@
+# Follow-ups
+
+Deferred by the review loop: minors and pre-existing findings.
+
+- [x] [minor B11] `modules/time/contracts.ts:122` `monthLeaders` is exported from `contracts.ts`, the cross-module import surface, but only Time's own `server/leaders.ts` calls it, and AC-6 says no other module reads it. Publishing it adds a contract that the module standard says needs its own contract test and versioning, and it has neither. Move it into `server/leaders.ts`, or export only what other modules need. (round 1) <!-- fp:e6fd1b77b8d2 class:other -->
+- [x] [minor B1] `apps/mock/public/mock/index.html:4352` The mock's pin labels ('Add Shipped leaders to chat', 'Add Hours leaders to chat') don't match the built pins ('Shipped leaders this month', 'Hours leaders this month'), which the e2e asserts as 'Add Shipped leaders this month to chat'. Make the mock copy match the built labels. (round 1) <!-- fp:53f4482b0d73 class:other -->
+- [x] [minor B11] `packages/core/src/overview.ts:32` The new `kind: "leader"` panel has to carry `title`, `slot`, `order` and a panel-level `pin` from `PanelBase`. Nothing reads these: `mergeGroups` always removes leader panels, so Time fills them with placeholder values. `Panel`'s `case "leader": return null` in `apps/web/components/overview/Panels.tsx` can never be reached. Fix: give `OverviewPart` a separate `leaders: {group, leader}[]` field instead of making the ranking an `OverviewPanel` kind. Then drop the unreachable case. (round 1) <!-- fp:ce2874497f60 class:other -->

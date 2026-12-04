@@ -1,4 +1,4 @@
-import type { OverviewPanel, OverviewPart, OverviewQuery, OverviewTicket, OverviewWaiting } from "@amax/core";
+import type { OverviewLeader, OverviewPanel, OverviewPart, OverviewQuery, OverviewTicket, OverviewWaiting } from "@amax/core";
 import { can, type Viewer } from "@amax/auth";
 import { listSuggestions, type SuggestionView } from "@amax/agents/server";
 import { logError } from "@amax/core/server";
@@ -21,15 +21,13 @@ const suggestions = (viewer: Viewer) => listSuggestions(viewer, { bucket: "open"
 export const byAttention = (a: OverviewWaiting, b: OverviewWaiting) => Number(Boolean(b.snoozeDays)) - Number(Boolean(a.snoozeDays)) || a.since.localeCompare(b.since);
 
 /**
- * 160 AC-6: a module's ranking (`leader`) joins the metric panel its `group` names as one more tab, so Time adds its tab
- * to Delivery performance without either module reading the other's data. A ranking whose card isn't there is dropped.
+ * 160 AC-6: a module's ranking joins the metric panel its `group` names as one more tab, so Time adds its tab to
+ * Delivery performance without either module reading the other's data. A ranking whose card isn't there is dropped.
  */
-export function mergeGroups(panels: OverviewPanel[]): OverviewPanel[] {
-  const joining = panels.filter((p): p is Extract<OverviewPanel, { kind: "leader" }> => p.kind === "leader");
-  return panels.flatMap((p) => {
-    if (p.kind === "leader") return [];
-    const extra = joining.filter((j) => j.group === p.key).map((j) => j.leader);
-    return p.kind === "metric" && extra.length ? [{ ...p, leaders: [...p.leaders, ...extra] }] : [p];
+export function mergeGroups(panels: OverviewPanel[], leaders: { group: string; leader: OverviewLeader }[]): OverviewPanel[] {
+  return panels.map((p) => {
+    const extra = leaders.filter((l) => l.group === p.key).map((l) => l.leader);
+    return p.kind === "metric" && extra.length ? { ...p, leaders: [...p.leaders, ...extra] } : p;
   });
 }
 
@@ -40,7 +38,7 @@ export async function gatherOverview(viewer: Viewer, query: OverviewQuery): Prom
   return {
     tickets: ok.flatMap((p) => p.tickets ?? []).sort((a, b) => a.order - b.order),
     waiting: ok.flatMap((p) => p.waiting ?? []).sort(byAttention),
-    panels: mergeGroups(ok.flatMap((p) => p.panels ?? []).sort((a, b) => a.order - b.order)),
+    panels: mergeGroups(ok.flatMap((p) => p.panels ?? []).sort((a, b) => a.order - b.order), ok.flatMap((p) => p.leaders ?? [])),
     ledes: ok.flatMap((p) => (p.lede ? [p.lede] : [])),
     failed: parts.filter(({ p }) => !p).map(({ m }) => m.title),
   };

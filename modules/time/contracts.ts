@@ -113,31 +113,6 @@ export async function projectHours(tx: Tx, viewer: Viewer, range: { from: string
     .sort((a, b) => b.hours - a.hours);
 }
 
-export type MonthLeader = { userId: string; name: string; hours: number; agentHours: number };
-
-/**
- * 160 AC-3, AC-4: who logged the most hours in a calendar month (`YYYY-MM`): every live entry dated in it, drafts
- * included, agents' hours for the person counted (Q4), from the weeks the viewer may see. Ties by the latest entry, then name.
- */
-export async function monthLeaders(tx: Tx, viewer: Viewer, q: { month: string; limit: number }): Promise<MonthLeader[]> {
-  mustRead(viewer);
-  const from = `${q.month}-01`;
-  const rows = await tx.execute(sql`select w.user_id, w.person_name, ${weekProjects} as projects, ${ownerEntity} as owner_entity, sum(e.hours) as hours,
-      coalesce(sum(e.hours) filter (where e.source = 'agent'), 0) as agent, max(e.created_at) as latest
-    from time.entry e join time.week w on w.id = e.week_id
-    where e.day >= ${from}::date and e.day < (${from}::date + interval '1 month') and e.deleted_at is null group by w.id`);
-  const by = new Map<string, MonthLeader & { latest: string }>();
-  for (const r of rows.filter((x) => visible(viewer, x))) {
-    const id = r.user_id as string, latest = new Date(r.latest as string).toISOString();
-    const p = by.get(id) ?? { userId: id, name: r.person_name as string, hours: 0, agentHours: 0, latest };
-    p.hours += n(r.hours); p.agentHours += n(r.agent); if (latest > p.latest) p.latest = latest;
-    by.set(id, p);
-  }
-  const tidy = (x: number) => Math.round(x * 100) / 100;
-  return [...by.values()].sort((a, b) => tidy(b.hours) - tidy(a.hours) || b.latest.localeCompare(a.latest) || a.name.localeCompare(b.name)).slice(0, q.limit)
-    .map(({ latest: _, ...p }) => ({ ...p, hours: tidy(p.hours), agentHours: tidy(p.agentHours) }));
-}
-
 export type WeekHours = { week: string; agentHours: number; personHours: number };
 
 /** 068 AC-2: hours per ISO week, agents vs people, the `weeks` up to `last`, oldest first. Same week-level scope as projectHours. */

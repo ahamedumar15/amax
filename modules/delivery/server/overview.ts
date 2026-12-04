@@ -7,7 +7,8 @@ import { ACTIVE, clockOf, listReleases, phaseCounts, type ReleaseRow } from "./q
 import { isReadyToVerify, overEstimate, ownerShownIn } from "./readiness";
 import type { Phase } from "../contracts";
 import { StageWord, unsuccessful } from "./deployment-status";
-import { monthStart, shippedBetween, shippedLeaders, shippedNote } from "./leaders";
+import { shippedBetween, shippedLeaders, shippedNote } from "./leaders";
+import { monthStart } from "./clock";
 
 const read = <T>(v: Viewer, fn: (tx: Tx) => Promise<T>) => {
   if (!can(v, "delivery:read")) throw new ForbiddenError("delivery:read", "delivery");

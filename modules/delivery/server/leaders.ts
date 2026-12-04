@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { Viewer } from "@amax/auth";
-import { ACTIVE, clockOf, endOfDay, read } from "./queries";
+import { ACTIVE, endOfDay, read } from "./queries";
+import { clockOf, monthStart } from "./clock";
 import { proposalInProd } from "./in-prod";
-
-export const monthStart = (d: Date, by = 0) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1)).toISOString();
 
 /** 160 AC-2: proposals `p` (on project `pr`) shipped to Prod by the In Prod rule, on active projects, from `from` until the end of `now`'s day. */
 export const shippedBetween = (from: string, now: Date) =>

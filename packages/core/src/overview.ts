@@ -28,13 +28,12 @@ export type OverviewPanel = PanelBase & (
   | { kind: "series"; labels: string[]; series: { name: string; data: number[] }[]; filters: OverviewFilter[] }
   | { kind: "share"; total: string; caption: string; parts: { label: string; value: number; pin: OverviewPin }[] }
   | { kind: "metric"; label: string; value: string; change: number | null; leaders: OverviewLeader[] }
-  /** 160: another module's ranking for the metric panel keyed `group`; the Overview merges it in as a tab, never shows it alone. */
-  | { kind: "leader"; group: string; leader: OverviewLeader }
   | { kind: "progress"; items: { id: string; label: string; done: number; total: number; note: string; problem: boolean; pin: OverviewPin }[] }
   | { kind: "list"; items: { id: string; title: string; detail: string; tone: OverviewTone; pin: OverviewPin }[]; href: string; hrefLabel: string }
 );
 
-export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; panels?: OverviewPanel[]; lede?: string };
+/** 160: `leaders` are a module's rankings for another module's metric panel (keyed `group`), added to it as tabs. */
+export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; panels?: OverviewPanel[]; leaders?: { group: string; leader: OverviewLeader }[]; lede?: string };
 
 /** URL inputs a hook may read: the series panel's filters, already checked against their options. */
 export type OverviewQuery = Record<string, string | undefined>;

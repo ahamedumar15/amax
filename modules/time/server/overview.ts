@@ -5,7 +5,7 @@ import { projectHours, weekTotals, weeklyHours } from "../contracts";
 import { projectNames, read, round1 } from "./read";
 import { currentWeek } from "./rules";
 import { teamWeek } from "./team";
-import { hoursLeaderPanel } from "./leaders";
+import { hoursLeader } from "./leaders";
 import { weekKey, weekStart, workDays, type IsoWeek } from "../week";
 
 const PERIODS = [{ value: "12", label: "Last 12 weeks" }, { value: "26", label: "Last 26 weeks" }];
@@ -70,6 +70,6 @@ export const timeOverview = async (v: Viewer, q: OverviewQuery): Promise<Overvie
     };
   });
   const { week: _week, ...rest } = part;
-  const [wait, leader] = await Promise.all([waiting(v), hoursLeaderPanel(v)]);
-  return { ...rest, waiting: wait, panels: [...(rest.panels ?? []), leader] };
+  const [wait, leader] = await Promise.all([waiting(v), hoursLeader(v)]);
+  return { ...rest, waiting: wait, leaders: [leader] };
 };

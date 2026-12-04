@@ -53,6 +53,5 @@ export function Panel({ panel }: { panel: OverviewPanel }) {
     case "metric": return <MetricPanel panel={panel} />;
     case "progress": return <ProgressPanel panel={panel} />;
     case "list": return <ListPanel panel={panel} />;
-    case "leader": return null;
   }
 }
