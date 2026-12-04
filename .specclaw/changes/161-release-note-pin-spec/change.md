@@ -27,4 +27,7 @@ No screen changes. This change gets no mock section.
 
 ## Tasks
 
+- [ ] `T1` — `get_release_note` gets a record pin spec on `releaseId` (`pinOf.note`, labelled like the note's own pin); a saved note pin resolves again with `env` and is relabelled after a rename; a missing release reads as no longer available; `pin-refs` and the 158 and 159 note tests pass (AC-1, AC-2, AC-3)
+  Files: modules/delivery/mcp.ts, modules/delivery/pins.ts, modules/delivery/tests/release-note-pin-161.test.ts
+
 ## Verify
