@@ -94,6 +94,10 @@ test("159 AC-6, AC-7 and AC-11 'N running' lists the jobs that are on and leads 
   await expect(tip).toBeVisible();
   await tip.hover();
   await expect(tip).toBeVisible();
+  // Review round 2: a list opened by hovering closes on Escape with focus elsewhere on the page.
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await page.mouse.move(0, 0);
   await link.focus();
   await link.press("Enter");
   await expect(page).toHaveURL(/\/suggestions#agent-jobs$/);
