@@ -4405,6 +4405,97 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 163 Overall summary in three sections ================= -->
+<section data-change="163-overall-summary-sections" id="163-overall-summary-sections" data-roles="all" data-title="Overall summary, sectioned" data-nav="no" data-parent="001-amax-foundation">
+  <style>
+    [id="163-overall-summary-sections"] .os{padding:0}
+    [id="163-overall-summary-sections"] .os-head{display:flex;align-items:center;gap:8px;padding:20px 20px 8px}
+    [id="163-overall-summary-sections"] .os-head h2{margin:0;font-size:18px}
+    [id="163-overall-summary-sections"] .os-sec{border-top:1px solid var(--line);padding:14px 20px 16px}
+    [id="163-overall-summary-sections"] .os-sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    [id="163-overall-summary-sections"] .os-sec-head h3{margin:0;font-size:15px;font-weight:700}
+    [id="163-overall-summary-sections"] .os-count{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--sunken);border-radius:999px;padding:1px 8px}
+    [id="163-overall-summary-sections"] .os-sec-head .end{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    [id="163-overall-summary-sections"] .os-list{list-style:none;margin:0;padding:0}
+    [id="163-overall-summary-sections"] .os-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 8px;border-radius:12px}
+    [id="163-overall-summary-sections"] .os-row + .os-row{border-top:1px solid var(--line)}
+    [id="163-overall-summary-sections"] .os-row:hover{background:var(--sunken)}
+    [id="163-overall-summary-sections"] .os-title{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+    [id="163-overall-summary-sections"] .os-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--ink-2);margin-top:2px;align-items:center}
+    [id="163-overall-summary-sections"] .os-meta .who.agent{color:var(--violet);font-weight:600}
+    [id="163-overall-summary-sections"] .os-tag{font-size:11.5px;font-weight:600;border:1px solid var(--line-2);border-radius:6px;padding:0 6px;color:var(--ink-2)}
+    [id="163-overall-summary-sections"] .os-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+    [id="163-overall-summary-sections"] .pin{width:30px;height:30px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--ink-2);display:inline-grid;place-items:center;font-size:13px}
+    [id="163-overall-summary-sections"] .os-alert{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:#FFF1D6;border:1px solid #F2D9A6;color:#3B2A06}
+    [id="163-overall-summary-sections"] .os-alert + .os-alert{margin-top:8px}
+    [id="163-overall-summary-sections"] .os-alert .ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#F2A93B;color:#3B2A06;font-weight:800}
+    [id="163-overall-summary-sections"] .os-alert small{display:block;color:#6B4A08;font-size:12.5px}
+    [id="163-overall-summary-sections"] .os-rel{grid-template-columns:24px minmax(0,1fr) auto}
+    [id="163-overall-summary-sections"] .ok{width:20px;height:20px;border-radius:50%;background:var(--mint-soft);color:#0F6E4A;display:grid;place-items:center;font-size:12px;font-weight:800}
+    [id="163-overall-summary-sections"] .os-foot{font-size:12.5px;color:var(--ink-2);margin:6px 8px 0}
+    [id="163-overall-summary-sections"] .viewall{font-size:13px;font-weight:600;color:var(--ink)}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [id="163-overall-summary-sections"] .os-alert{background:#3A2E17;border-color:#5A4622;color:#F7E3BE}:root:not([data-theme="light"]) [id="163-overall-summary-sections"] .os-alert small{color:#F2C26B}:root:not([data-theme="light"]) [id="163-overall-summary-sections"] .ok{color:#5FE0A6}}
+    :root[data-theme="dark"] [id="163-overall-summary-sections"] .os-alert{background:#3A2E17;border-color:#5A4622;color:#F7E3BE}
+    :root[data-theme="dark"] [id="163-overall-summary-sections"] .os-alert small{color:#F2C26B}
+    :root[data-theme="dark"] [id="163-overall-summary-sections"] .ok{color:#5FE0A6}
+    @media (max-width:640px){
+      [id="163-overall-summary-sections"] .os-row{grid-template-columns:24px minmax(0,1fr)}
+      [id="163-overall-summary-sections"] .os-row > .badge-cell,[id="163-overall-summary-sections"] .os-row > .os-actions{grid-column:2;justify-content:flex-start}
+      [id="163-overall-summary-sections"] .os-alert{grid-template-columns:28px minmax(0,1fr)}
+      [id="163-overall-summary-sections"] .os-alert .os-actions{grid-column:2;justify-content:flex-start}
+    }
+  </style>
+  <h1>Overall summary in three sections</h1>
+  <p class="lede">163: the 162 table becomes three sections in one card: Pending decisions, Active alerts and Recently completed releases. No sideways scroll at any width. Fictional data. Narrow the window below 640 px to see rows stack.</p>
+  <div class="card os" style="max-width:820px">
+    <div class="os-head"><h2>Overall summary</h2></div>
+
+    <section class="os-sec" aria-labelledby="os163-dec">
+      <div class="os-sec-head"><h3 id="os163-dec">Pending decisions</h3><span class="os-count">3</span>
+        <div class="end"><label style="font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--ink-2)"><input type="checkbox"> Select all</label><button class="btn primary sm" type="button" disabled>Approve selected</button></div></div>
+      <ul class="os-list">
+        <li class="os-row"><input type="checkbox" aria-label="Select: v1.8.0 failed in UAT">
+          <div><div class="os-title">v1.8.0 failed in UAT</div><div class="os-meta"><span>Fleet Tracker</span><span>· Pipeline</span><span>· Smoke test "upload over 20 MB" failed, run 1190</span></div></div>
+          <span class="badge-cell"><span class="chip warn">Waiting 2 d</span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Retry UAT</button><button class="pin" type="button" aria-label="Add Fleet Tracker v1.8.0 to chat">&#128204;</button></span></li>
+        <li class="os-row"><input type="checkbox" aria-label="Select: Approve proposal FLT-015 Bulk upload for large driver rosters across depots">
+          <div><div class="os-title">Approve proposal FLT-015 Bulk upload for large driver rosters across depots</div><div class="os-meta"><span>Fleet Tracker</span><span class="who agent">· Claude for Kasun</span><span>· 5 tasks, estimated 11 h</span></div></div>
+          <span class="badge-cell"><span class="chip">Waiting 1 d</span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add FLT-015 Bulk upload to chat">&#128204;</button></span></li>
+        <li class="os-row"><input type="checkbox" aria-label="Select: W42 timesheets">
+          <div><div class="os-title">W42 timesheets <span class="os-tag">Approval</span></div><div class="os-meta"><span>3 people</span><span>· Time</span><span>· 87.5 h, 64% from agents</span></div></div>
+          <span class="badge-cell"><span class="chip bad">Waiting 8 d<span class="sr">, overdue</span></span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add W42 timesheets to chat">&#128204;</button></span></li>
+      </ul>
+      <p class="os-foot">Oldest 3 of 3 shown.</p>
+    </section>
+
+    <section class="os-sec" aria-labelledby="os163-al">
+      <div class="os-sec-head"><h3 id="os163-al">Active alerts</h3><span class="os-count">1</span></div>
+      <div class="os-alert"><span class="ico" aria-hidden="true">!</span>
+        <div><b>Connect GitHub</b><small>so your commits and proposals are credited to you</small></div>
+        <span class="os-actions"><button class="btn sm" type="button">Ask amax · Connect GitHub</button><button class="btn sm" type="button">Not now</button><button class="pin" type="button" aria-label="Add Your Git accounts to chat">&#128204;</button></span></div>
+    </section>
+
+    <section class="os-sec" aria-labelledby="os163-rel">
+      <div class="os-sec-head"><h3 id="os163-rel">Recently completed releases</h3><span class="os-count">3</span>
+        <div class="end"><a class="viewall" href="#163-overall-summary-sections">View all</a><button class="pin" type="button" aria-label="Add Recently completed releases to chat">&#128204;</button></div></div>
+      <ul class="os-list">
+        <li class="os-row os-rel"><span class="ok" aria-hidden="true">&#10003;</span>
+          <div><div class="os-title">Orbit Notes v0.12.0</div><div class="os-meta"><span>Completed Nov 20</span><span>· by Ravi Perera</span></div></div>
+          <span class="os-actions"><a class="btn sm" href="#163-overall-summary-sections" aria-label="Export PROD release note for Orbit Notes v0.12.0">Export</a><button class="pin" type="button" aria-label="Add Orbit Notes v0.12.0 to chat">&#128204;</button></span></li>
+        <li class="os-row os-rel"><span class="ok" aria-hidden="true">&#10003;</span>
+          <div><div class="os-title">Contoso Portal v2.4.0</div><div class="os-meta"><span>Completed Nov 14</span><span class="who agent">· by Claude for Ayesha</span></div></div>
+          <span class="os-actions"><a class="btn sm" href="#163-overall-summary-sections" aria-label="Export PROD release note for Contoso Portal v2.4.0">Export</a><button class="pin" type="button" aria-label="Add Contoso Portal v2.4.0 to chat">&#128204;</button></span></li>
+        <li class="os-row os-rel"><span class="ok" aria-hidden="true">&#10003;</span>
+          <div><div class="os-title">Fleet Tracker v1.7.2</div><div class="os-meta"><span>Completed Nov 3</span><span>· by Kasun Dias</span><span>· UAT release, no PROD note</span></div></div>
+          <span class="os-actions"><button class="pin" type="button" aria-label="Add Fleet Tracker v1.7.2 to chat">&#128204;</button></span></li>
+      </ul>
+    </section>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin-top:10px">Waiting badge: under 2 d neutral, 2–6 d amber, 7 d or more red (read out as "overdue"). A UAT or Dev release has no PROD note, so no Export. A section with nothing in it isn't shown. With nothing at all: "Nothing is waiting on you".</p>
+</section>
+
 <!-- ================= 156 New release opens chat's suggestions ================= -->
 <section data-change="156-new-release-suggestions" id="156-new-release-suggestions" data-roles="admin pm" data-title="New release suggestions" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
   <h1>New release opens chat with suggestions</h1>

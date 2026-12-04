@@ -1,0 +1,73 @@
+# Overall summary in three sections: decisions, alerts, recently completed releases
+
+**Change:** 163-overall-summary-sections · **Created:** 2026-12-04 · **Review:** change
+
+## Problem
+
+162 made the Overview's first card an "Overall summary", but it is still one wide six-column table. On a normal laptop
+it scrolls sideways, long titles squeeze into narrow cells, an alert row has an empty checkbox column, and a release
+row repeats its project and person. It reads as a crowded data table, not a summary to act on.
+
+Assumed, open with the product owner:
+- Approvals (timesheets waiting for you) sit in Pending decisions, marked "Approval", since both can be approved in
+  bulk.
+- The waiting badge: under 2 days neutral, 2 to 6 days amber, 7 days or more red.
+- The colours are the app's own tokens (light and dark), not new hex values.
+
+## Mock Delta
+
+What changes on screen, and where to see it: [`163-overall-summary-sections`](../../mock/index.html#163-overall-summary-sections)
+
+- One card, three sections, each with its own heading and count: Pending decisions, Active alerts, Recently completed
+  releases. There is no table and no sideways scroll.
+- Pending decisions: compact rows. Each has a checkbox, the title, then the project and who raised it as one
+  metadata line, a waiting badge, its action and its pin. "Select all" and "Approve selected" sit in the section's
+  header.
+- Active alerts: one amber card per alert, with a warning icon, its title and a short line, and its action (and Not
+  now).
+- Recently completed releases: an activity list with a green check, release and version, "Completed Nov 20 · by Ravi
+  Perera", Export and a pin, and "View all" to the completed releases.
+- Under 640 px, everything stacks: metadata under the title, actions under the text, and nothing overlaps.
+
+## Acceptance Criteria
+
+1. **AC-1** **Sections.** The Overall summary card holds up to three sections, in this order: Pending decisions,
+   Active alerts and Recently completed releases. Each is a `section` with a level-3 heading and the number of its
+   items. A section with nothing in it isn't shown. With nothing at all, the card says "Nothing is waiting on you".
+   The card keeps its heading and its place.
+2. **AC-2** **Pending decisions.** Decisions and approvals are a list, oldest first, at most 6, with "Oldest 6 of N"
+   below them as today. Each row has:
+   - a checkbox;
+   - the title (long titles wrap);
+   - one metadata line with the project and who raised it, agents marked as today;
+   - a waiting badge;
+   - its action (Ask amax with the record pinned) and its pin.
+   An approval also carries an "Approval" tag. The waiting badge is neutral under 2 days, amber from 2 days and red
+   from 7 days. It reads its tone out loud (for example "Waiting 8 d, overdue"), not by colour alone.
+3. **AC-3** **Selection.** "Select all" and "Approve selected" sit in the Pending decisions header and cover only its
+   rows. They work as today: chat opens with the chosen records pinned and "Approve these N items". Alerts and
+   releases have no checkbox.
+4. **AC-4** **Active alerts.** Each alert (a nudge such as "Connect GitHub") is its own amber card with a warning
+   icon, its title, its detail, its action, "Not now" and its pin. Alerts still lead over decisions in the six-row limit
+   (116), so a nudge is never cut off.
+5. **AC-5** **Recently completed releases.** At most 5, newest first, each with:
+   - a success mark;
+   - project and version;
+   - "Completed <day> · by <person or agent>";
+   - Export (158's PROD note, only when offered, with the same accessible name as in 162);
+   - its pin.
+   The section header keeps the group's pin (`list_recent_releases`) and adds "View all", a link to
+   `/delivery/releases?status=completed`.
+6. **AC-6** **No sideways scroll, any width.** At 1440, 1024, 768 and 375 px wide the card never scrolls sideways and
+   no text, badge or button overlaps another. Under 640 px a row stacks: its metadata under the title, its actions
+   under the text.
+7. **AC-7** **Look.** The card uses the app's tokens only, in light and dark:
+   - the card's radius and padding, subtle borders between rows and sections, and no new shadows;
+   - section headings at 15 px, with the same button height in every row;
+   - rows and buttons show a hover state, and motion respects reduced motion.
+8. **AC-8** **Accessibility.** axe finds no WCAG 2.2 AA violations on the Overview in light or dark. Every control
+   works from the keyboard, focus is visible, and each section is labelled by its heading.
+
+## Tasks
+
+## Verify
