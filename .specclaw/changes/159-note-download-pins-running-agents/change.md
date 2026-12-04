@@ -69,4 +69,17 @@ open question to the product owner).
 
 ## Tasks
 
+- [ ] `T1` — Chat panel: Markdown renders `[label](/path)` as a link for in-app paths only (no `//`, no scheme, no relative path); an amax reply shows its download buttons and up to 3 "Pin …" chips (a role=group "Suggested pins") that add the exact PinRef to chat's context, skip ones already pinned, and go once the next message is sent; keyboard, names, both themes (AC-1, AC-3, AC-4, AC-5, AC-10)
+  Files: apps/web/components/chat/Markdown.tsx, apps/web/components/chat/Chat.tsx, packages/ui/src/styles/chat.css, apps/web/tests/chat-markdown.test.ts, apps/web/tests/chat-reply-extras-159.test.ts
+- [ ] `T2` — Overview badge and Agent jobs card: "N running" becomes a link to `/suggestions#agent-jobs` ("N agent jobs running: see which"), its pin a separate control; a hover and focus list of the jobs that are on (title and next run, at most 5, then "and N more") from the same read as the count, also the link's description; the card gets `id="agent-jobs"`, lists the jobs that are on first, and each row says "Last ran … · Next …" or "Not run yet"; 157's unavailable and hidden states stay (AC-6, AC-7, AC-8, AC-9, AC-10)
+  Files: apps/web/components/overview/ActivityFeed.tsx, apps/web/lib/agent-activity.ts, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/components/agents/AgentJobsCard.tsx, apps/web/tests/overview-activity-card-157.test.ts, apps/web/tests/overview-running-jobs-159.test.ts
+- [ ] `T3` — Tool contract: a read tool may declare `offers(result, input)` returning the files it serves (`{ href, label, name }`, href an in-app path) and the pins its result offers (PinRef list); without `offers`, a tool with a record pin spec offers its record's pin from `pin.of`; `get_release_note` offers its download when the note is offered, and pins for the release (`get_release`) and the note (itself, with its env) (AC-1, AC-2, AC-4)
+  Files: packages/core/src/module.ts, packages/mcp/src/registry.ts, modules/delivery/mcp.ts, modules/delivery/tests/release-note-offers-159.test.ts
+- [ ] `T4` — Chat engine: collect each successful read call's offers during the turn (a failed or refused read offers nothing), dedupe by pin key, drop ones already pinned, newest read first, cap pins at 3; return `downloads` and `pinOffers` on ChatTurn, through the chat action to the panel; the model's text never sets them (AC-1, AC-2, AC-4, AC-5)
+  Files: packages/chat/src/engine.ts, packages/chat/src/index.ts, apps/web/app/actions/chat.ts, packages/chat/tests/turn-offers-159.test.ts
+  Depends: T3
+- [ ] `T5` — End to end and mock: scripted chat asks for a completed release's PROD note; the reply's download button answers 200 with the .docx content type, and a pin chip adds the release to chat's context; on the Overview, focusing "N running" shows N job titles and the link lands on the Agent jobs card; the deployed mock copy matches (AC-11, AC-12)
+  Files: apps/web/tests/e2e/release-note.spec.ts, apps/web/tests/e2e/overview.spec.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
+  Depends: T1, T2, T4
+
 ## Verify
