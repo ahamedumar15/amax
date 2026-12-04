@@ -58,4 +58,19 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
 
 ## Tasks
 
+- [ ] `T1` — Tabbed top contributor in the metric panel: Shipped and Time tabs (WAI-ARIA, keyboard), per-tab pin, empty and "Couldn't load" states, no motion when reduced (AC-1, AC-5, AC-8 UI)
+  Files: packages/core/src/overview.ts, apps/web/components/overview/Panels.tsx, apps/web/components/overview/LeaderTabs.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-leader-tabs-160.test.ts
+- [ ] `T2` — Shipped leader: rank owners by proposals shipped to Prod this month (In Prod rule, same filters as the count), ties by name; `get_shipped_leaders` read tool, top 5, which the Shipped pin resolves through (AC-2, AC-7 Shipped)
+  Files: modules/delivery/server/overview.ts, modules/delivery/mcp.ts, modules/delivery/tests/shipped-leaders-160.test.ts
+  Depends: T1
+- [ ] `T3` — Time leader: `monthLeaders` contract (live entries in the month, drafts and agent hours included, ties by latest entry then name, limited by `hoursVisibleTo`); the Time hook adds it as a panel in the shared group; `get_hours_leaders` read tool for the pin (AC-3, AC-4, AC-7 Time)
+  Files: modules/time/contracts.ts, modules/time/server/leaders.ts, modules/time/server/overview.ts, modules/time/mcp.ts, modules/time/tests/hours-leaders-160.test.ts
+  Depends: T1
+- [ ] `T4` — Merge panels by group in `gatherOverview`: Time's leader joins Delivery performance as a tab; Shipped alone without Time; a failed Time hook shows "Couldn't load" in its tab; module graph stays clean (AC-6)
+  Files: apps/web/lib/overview.ts, apps/web/tests/overview-panel-groups-160.test.ts
+  Depends: T2, T3
+- [ ] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
+  Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html, .specclaw/mock/index.html
+  Depends: T4
+
 ## Verify
