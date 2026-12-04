@@ -98,6 +98,15 @@ test("159 AC-6, AC-7 and AC-11 'N running' lists the jobs that are on and leads 
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
   await page.mouse.move(0, 0);
+  // Round 3: hovered while focus sits on another control (Ask amax in the top bar): Escape closes it, focus stays put.
+  const other = page.getByRole("button", { name: "Ask amax" });
+  await other.focus();
+  await link.hover();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await expect(other).toBeFocused();
+  await page.mouse.move(0, 0);
   await link.focus();
   await link.press("Enter");
   await expect(page).toHaveURL(/\/suggestions#agent-jobs$/);
