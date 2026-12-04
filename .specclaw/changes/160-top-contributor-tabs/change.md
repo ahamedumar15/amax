@@ -82,11 +82,36 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
   Files: apps/web/lib/overview.ts, apps/web/tests/overview-panel-groups-160.test.ts
   Build: `mergeGroups` appends each ranking to the metric panel its `group` names, and drops one whose card isn't there. Review round 1: a ranking is `OverviewPart.leaders` (`{group, leader}`), no longer a panel kind with unused panel fields. The graph check needs `--root` on Windows; with it, the only problem is in a test fixture under `packages/testing/boundaries`, and nothing from 160.
   Depends: T2, T3
-- [~] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
+- [x] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
   Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html, .specclaw/mock/index.html, apps/web/app/(app)/overview.css
   Build: axe flagged the selected tab's `--violet` text on white (about 4.4:1). It now uses `--chip-agent`, and the mock matches. The 160 e2e and 008 pass. 068 still fails at its earlier "v1.8.0 failed in UAT" step, as already recorded in 157 and 159.
   Depends: T4
 
 ## Verify
+
+**Verdict:** PASS
+
+- AC-1: pass — `overview-leader-tabs-160` (tab list, `aria-selected`, roving `tabindex`, panel labelled by its tab, per-tab pin). The 160 e2e checks Right and Left arrows (wrapping), Home and End move focus and selection.
+- AC-2: pass — `shipped-leaders-160` (ranking by count, then name; voiding a Prod deployment lowers the count and the leader's total by the same amount). The 068 test's leader is now Ayesha Rahman, "4 proposals shipped to Prod".
+- AC-3: pass — `hours-leaders-160`: each leader's hours equal their live entries (drafts and agents' hours included), and deleting an entry lowers them. With the clock pinned mid-month, entries after the clock's day don't count. With the clock in another month, Time follows it. `current-day-160` covers Delivery's `currentDay` contract.
+- AC-4: pass — `hours-leaders-160` AC4: Nimal's leaders are only the people whose weeks Nimal can see, and there are fewer of them than Maya's (`hoursVisibleTo`).
+- AC-5: pass — `overview-leader-tabs-160` AC5: the no-shipped, no-hours and couldn't-load states. Screenshot: the Time tab says "No hours logged this month", because the e2e database's hours are in October.
+- AC-6: pass — `overview-panel-groups-160`: Time joins as a tab; without Time, Shipped shows alone; a failed read shows "Couldn't load". The graph check (`--root`) finds nothing from 160.
+- AC-7: pass — `get_shipped_leaders` and `get_hours_leaders` are read tools (tests). The Shipped pin is checked in the e2e. `pin-offers-all-159` passes.
+- AC-8: pass — the 160 e2e: axe (WCAG 2.2 AA) finds nothing in light or dark, with the Time tab selected and reduced motion on. The selected tab uses `--chip-agent`, after build found 4.4:1 contrast with `--violet`.
+
+Review: CLEAN — 4 rounds, final pass 4025c56d4f, models opus/opus; last round 0/0/4 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix. The final pass's four minors are in `follow-ups.md`. `base_branch` was set to `d9c06996` (159's head) for the size check and the review rounds, and is restored.
+
+Commands:
+- `specclaw-verify size` (base d9c06996): 235 production lines against the 400 cap. Exit 0.
+- `specclaw-preset-check .`: exit 1, as on every change in this repo (comments and file length). 160 adds no new over-length file: `time/mcp.ts` was cut back to 80 lines, and `delivery/server/overview.ts` went from 113 to 107 lines.
+- `specclaw-quality-scan . --gate`: exit 2, gate `not_run` (lizard isn't installed); jscpd found no duplicated lines in 160's files.
+- vitest:
+  - Time: 263 of 264 pass. The 073 Team-grid timing test ran 2146 ms against a 2000 ms limit; 160 doesn't touch Team time.
+  - Delivery: 883 of 886. The `assignProposals` call-site test can't match Windows paths; the two git-history tests pass when run alone.
+  - Web: 478 of 479. `pin-refs` fails on 159's `get_release_note` pin, which has no pin spec; it fails at HEAD without 160 too.
+- Playwright `overview.spec.ts` against :3502: 160, 008 and 159 pass. 068 still fails at its earlier "v1.8.0 failed in UAT" step (recorded in 157 and 159).
+
+Shots: `shots/app-shipped-light.png`, `shots/app-shipped-dark.png`, `shots/app-time-light.png`, `shots/app-time-dark.png`, `shots/mock.png`. The app matches the mock.
 
 Quality: 872 → 872 duplicated lines repo-wide; none in 160's files, so the refactor step was skipped.
