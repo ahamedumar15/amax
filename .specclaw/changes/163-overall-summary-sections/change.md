@@ -70,4 +70,13 @@ What changes on screen, and where to see it: [`163-overall-summary-sections`](..
 
 ## Tasks
 
+- [ ] `T1` — The card in three sections: Pending decisions (compact rows, metadata line, waiting badge with its tone read out, Approval tag, Select all and Approve selected in the header, the six-row limit), Active alerts (amber cards with icon, action, Not now and pin), Recently completed releases (success mark, Export, pin, the group pin and View all from the group's `href`); empty sections hidden; no table and no sideways scroll; rows stack under 640 px; tokens only, light and dark, hover and focus states (AC-1, AC-2, AC-3, AC-4, AC-5 screen, AC-6, AC-7)
+  Files: packages/core/src/overview.ts, apps/web/components/overview/WaitingTable.tsx, apps/web/components/overview/WaitingGroup.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-summary-groups-162.test.ts, apps/web/tests/overview-sections-163.test.ts
+- [ ] `T2` — Delivery gives the releases section its "View all" link (`/delivery/releases?status=completed`) on the group, and a release row reads "Completed <day> · by <person or agent>" (AC-5)
+  Files: modules/delivery/server/completed.ts, modules/delivery/server/overview.ts, modules/delivery/tests/completed-releases-162.test.ts
+  Depends: T1
+- [ ] `T3` — End to end and mock: the Overview e2e at 1440, 1024, 768 and 375 px (no sideways scroll, nothing overlapping), the sections, selection, alerts, Export and View all, and axe in light and dark; update the 068 and 162 e2e for the sections; sync the mock copy (AC-1 to AC-8)
+  Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
+  Depends: T2
+
 ## Verify
