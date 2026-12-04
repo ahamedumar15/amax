@@ -188,7 +188,11 @@ export type ToolOffers = { files?: FileOffer[]; pins?: PinOffer[] };
  * the tool's result, or null when there is no such record. `"view"`: a list, a total or a period,
  * with no record behind it to rename, so its label never changes.
  */
-export type PinSpec = { id: string; of: (result: never) => PinnedRecord | null } | "view";
+/**
+ * `keep` (161 review): the other inputs a record's read still needs once its pin is moved onto the record's id, such as
+ * a release note's env. Chat keeps them from the saved pin, so moving a pin never drops what the read needs.
+ */
+export type PinSpec = { id: string; of: (result: never) => PinnedRecord | null; keep?: string[] } | "view";
 export type PinnedRecord = { id: string; label: string; createdAt?: string | null };
 
 /**

@@ -1,6 +1,6 @@
 import type { PinnedRecord, ToolOffers } from "@amax/core";
 import { inApp } from "@amax/core/in-app";
-import type { RegisteredTool } from "./registry";
+import { pinArgs, type RegisteredTool } from "./registry";
 
 /**
  * 159: what one read call offers in chat. A tool's own `offers` wins; otherwise a record pin spec offers that record's
@@ -16,6 +16,6 @@ export function offersOf(t: Pick<RegisteredTool, "name" | "scope" | "pin" | "off
   }
   if (!t.pin || t.pin === "view") return { files: [], pins: [] };
   const rec = (t.pin.of as (r: unknown) => PinnedRecord | null)(result);
-  const args = rec ? { [t.pin.id]: rec.id } : null;
+  const args = rec ? pinArgs(t.pin, rec.id, input) : null;
   return { files: [], pins: rec && args && t.input.safeParse(args).success ? [{ label: rec.label, tool: t.name, args }] : [] };
 }

@@ -33,7 +33,7 @@ describe("162 the Overall summary", () => {
     expect(out).not.toContain("<table");
   });
 
-  it("AC3 releases show newest first with their day, and the group is pinned to list_releases", () => {
+  it("AC3 releases show newest first with their day, and the group is pinned to list_recent_releases", () => {
     const out = html([release("Fleet Tracker v1.7.2", "2026-11-03T10:00:00Z"), release("Orbit Notes v0.12.0", "2026-11-20T09:00:00Z")]);
     expect(out.indexOf("Orbit Notes v0.12.0")).toBeLessThan(out.indexOf("Fleet Tracker v1.7.2"));
     expect(out).toContain('<time dateTime="2026-11-20T09:00:00Z">Nov 20</time>');

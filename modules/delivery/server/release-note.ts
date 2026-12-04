@@ -81,7 +81,7 @@ export async function releaseNoteOf(viewer: Viewer, ref: ReleaseRef, env: NoteEn
   if (!ctx) return null;
   const { envs, days } = ctx;
   const reason = noteRefusal(r, envs, env);
-  const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version };
+  const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version, createdAt: r.createdAt };
   return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days) : null,
     download: reason === null ? releaseNoteHref(r.id, env) : null, filename: noteFilename(r.projectName, r.version, env) };
 }

@@ -64,7 +64,7 @@ What changes on screen, and where to see it: [`162-overall-summary`](../../mock/
 - [x] `T3` — Recently completed releases: the 5 most recently completed on active projects, with project, version, completed day and who recorded the completing deployment, each pinned to `get_release`, its Export pointing at 158's PROD note route when the note is offered; the group's pin reads `list_releases` with `status: "completed"` (AC-3, AC-4)
   Files: modules/delivery/server/completed.ts, modules/delivery/server/overview.ts, modules/delivery/tests/completed-releases-162.test.ts
   Depends: T2
-- [x] `T4` — End to end and mock: the Overview e2e for the heading, groups, selection, Export download and axe in light and dark; update the 068 e2e for the new heading; sync the mock copy (AC-1 to AC-7)
+- [~] `T4` — End to end and mock: the Overview e2e for the heading, groups, selection, Export download and axe in light and dark; update the 068 e2e for the new heading; sync the mock copy (AC-1 to AC-7)
   Files: apps/web/tests/e2e/overview.spec.ts, apps/web/tests/e2e/releases.ts, apps/web/tests/e2e/release-note.spec.ts, apps/mock/public/mock/index.html
   Depends: T3
 
