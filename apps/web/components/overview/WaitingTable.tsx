@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { OVERVIEW_RELEASES, type OverviewGroup, type OverviewWaiting } from "@amax/core";
+import { OVERVIEW_RELEASES, type OverviewGroupHead, type OverviewWaiting } from "@amax/core";
 import { openChat, PinButton } from "@amax/ui";
 import { useSnoozed } from "./useSnoozed";
-import { DecisionRow, selectable, SummarySection, type GroupHead } from "./WaitingGroup";
+import { DecisionRow, selectable, SummarySection } from "./WaitingGroup";
 import { AlertCard, ReleaseRow } from "./SummaryRows";
 
 const SHOWN = 6;
@@ -14,13 +14,15 @@ const SHOWN = 6;
 // in; chat runs any write after the pending-action confirm (rule 1).
 // 163: three sections in one card (Pending decisions, Active alerts, Recently completed releases), a list rather than a
 // table, so it never scrolls sideways. Alerts lead in the six (116); releases are apart, at most what Delivery sends.
-export function WaitingTable({ items: given, groups = [], now, viewerId }: { items: OverviewWaiting[]; groups?: ({ group: OverviewGroup } & GroupHead)[]; now: number; viewerId: string }) {
+export function WaitingTable({ items: given, groups = [], now, viewerId }: { items: OverviewWaiting[]; groups?: OverviewGroupHead[]; now: number; viewerId: string }) {
   const { hidden, snooze } = useSnoozed(viewerId);
   const all = given.filter((i) => i.group !== "release" && !hidden(i.id));
   const shown = all.slice(0, SHOWN);
   const pending = shown.filter(selectable);
   const alerts = shown.filter((i) => !selectable(i));
+  // Review: both headers count everything waiting in their section, not only what fits in the six.
   const waitingDecisions = all.filter(selectable).length;
+  const activeAlerts = all.length - waitingDecisions;
   const releases = given.filter((i) => i.group === "release").slice(0, OVERVIEW_RELEASES);
   const head = groups.find((g) => g.group === "release");
   const [picked, setPicked] = useState<string[]>([]);
@@ -40,7 +42,7 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
         </SummarySection>
       )}
       {alerts.length > 0 && (
-        <SummarySection id="os-alerts" title="Active alerts" count={alerts.length}>
+        <SummarySection id="os-alerts" title="Active alerts" count={activeAlerts}>
           <div className="os-alerts">{alerts.map((i) => <AlertCard key={i.id} i={i} ask={() => ask([i], i.prompt)} snooze={() => snooze(i.id, i.snoozeDays ?? 0)} />)}</div>
         </SummarySection>
       )}

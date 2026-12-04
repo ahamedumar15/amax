@@ -7,7 +7,6 @@ import { namesFor } from "./who";
 import { noteRefusal, releaseNoteHref } from "./release-note";
 
 export type CompletedRelease = { id: string; projectKey: string; projectName: string; version: string; day: string; by: string; agent: boolean; download: string | null };
-export const COMPLETED_SHOWN = OVERVIEW_RELEASES;
 
 /**
  * 162 AC-3: the releases most recently completed on active projects, newest first (the completed day, then the moment
@@ -19,7 +18,7 @@ export const recentlyCompleted = (v: Viewer) =>
   read(v, async (tx) => {
     const rows = await tx.execute(sql`select r.id, r.version, r.category, r.completed_day::text as day, p.key as project_key, p.name as project_name, d.recorded_by
       from delivery.release r join delivery.project p on p.id = r.project_id left join delivery.deployment d on d.id = r.completing_deployment_id
-      where r.status = 'completed' and p.status = 'active' order by r.completed_day desc, r.completed_at desc, r.id limit ${COMPLETED_SHOWN}`);
+      where r.status = 'completed' and p.status = 'active' order by r.completed_day desc, r.completed_at desc, r.id limit ${OVERVIEW_RELEASES}`);
     const named = await namesFor(tx, rows.map((r) => (r.recorded_by as string | null) ?? ""));
     return rows.map((r): CompletedRelease => {
       const recorded = (r.recorded_by as string | null) ?? null;

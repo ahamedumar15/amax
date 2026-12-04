@@ -32,6 +32,7 @@ describe("163 the Overall summary in sections", () => {
     ["47 hours reads 1 d, neutral", "2026-12-02T13:00:00Z", { text: "1 d", tone: "", said: "" }],
     ["156 hours reads 6 d, amber", "2026-11-28T00:00:00Z", { text: "6 d", tone: "warn", said: ", waiting long" }],
     ["167 hours reads 6 d, amber", "2026-11-27T13:00:00Z", { text: "6 d", tone: "warn", said: ", waiting long" }],
+    ["a date that does not parse", "not a date", { text: "–", tone: "", said: ", time unknown" }],
   ])("AC2 the waiting badge: %s", (_n, since, badge) => {
     expect(waitBadge(since, NOW)).toEqual(badge);
   });
@@ -69,15 +70,17 @@ describe("163 the Overall summary in sections", () => {
 
   // Review round 1: alerts lead the six, so the count and the note about the rest cover what is not shown.
   it.each([
-    ["alerts fill the six", 6, 2, { decisions: false, count: null, note: "Oldest 6 of 8 shown." }],
-    ["alerts take four of the six", 4, 5, { decisions: true, count: "5", note: "Oldest 6 of 9 shown." }],
-    ["everything fits", 1, 2, { decisions: true, count: "2", note: null }],
+    ["alerts fill the six", 6, 2, { decisions: false, count: null, alerts: "6", note: "Oldest 6 of 8 shown." }],
+    ["alerts overflow the six", 8, 2, { decisions: false, count: null, alerts: "8", note: "Oldest 6 of 10 shown." }],
+    ["alerts take four of the six", 4, 5, { decisions: true, count: "5", alerts: "4", note: "Oldest 6 of 9 shown." }],
+    ["everything fits", 1, 2, { decisions: true, count: "2", alerts: "1", note: null }],
   ])("the count and the overflow note: %s", (_n, nAlerts, nDecisions, want) => {
     const out = html([
       ...Array.from({ length: nAlerts }, (_, i) => row(`a${i}`, "alert", `2026-12-0${i + 1}T00:00:00Z`, { snoozeDays: 30 })),
       ...Array.from({ length: nDecisions }, (_, i) => row(`d${i}`, "decision", `2026-11-0${i + 1}T00:00:00Z`)),
     ]);
     const count = out.match(/<h3 id="os-decisions">Pending decisions<\/h3><span class="os-count">(\d+)</);
-    expect([out.includes('id="os-decisions"'), count?.[1] ?? null, out.match(/Oldest \d+ of \d+ shown\./)?.[0] ?? null]).toEqual([want.decisions, want.count, want.note]);
+    const alerts = out.match(/<h3 id="os-alerts">Active alerts<\/h3><span class="os-count">(\d+)</);
+    expect([out.includes('id="os-decisions"'), count?.[1] ?? null, alerts?.[1] ?? null, out.match(/Oldest \d+ of \d+ shown\./)?.[0] ?? null]).toEqual([want.decisions, want.count, want.alerts, want.note]);
   });
 });

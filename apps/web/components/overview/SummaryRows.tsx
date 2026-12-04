@@ -12,7 +12,7 @@ export function AlertCard({ i, ask, snooze }: { i: OverviewWaiting; ask: () => v
       <div className="os-text"><b>{i.title}</b>{i.detail && <small>{i.detail}</small>}</div>
       <span className="os-actions">
         <button type="button" className="btn sm" title="Ask amax" onClick={ask}>{i.action}</button>
-        {i.snoozeDays && <button type="button" className="btn sm" onClick={snooze}>Not now<span className="sr"> ({i.snoozeDays} days): {i.title}</span></button>}
+        {i.snoozeDays ? <button type="button" className="btn sm" onClick={snooze}>Not now<span className="sr"> ({i.snoozeDays} days): {i.title}</span></button> : null}
         <PinButton pin={i.pin} inline />
       </span>
     </div>

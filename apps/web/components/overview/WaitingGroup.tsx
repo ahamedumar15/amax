@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { OverviewPin, OverviewWaiting } from "@amax/core";
+import type { OverviewWaiting } from "@amax/core";
 import { PinButton } from "@amax/ui";
 
 /** 162 AC-5: only decisions and approvals are chosen for "Approve selected"; alerts and releases never are. */
@@ -13,6 +13,8 @@ export const selectable = (i: OverviewWaiting) => (i.group === "decision" || i.g
  */
 export function waitBadge(since: string, now: number) {
   const h = Math.max(0, Math.floor((now - new Date(since).getTime()) / 3_600_000));
+  // Final review: a date that does not parse shows a dash, never "NaN d".
+  if (Number.isNaN(h)) return { text: "–", tone: "", said: ", time unknown" } as const;
   // Review round 1: one day count gives both the number shown and the tone, so they never disagree at a boundary.
   const d = Math.floor(h / 24);
   const text = h < 24 ? `${h} h` : `${d} d`;
@@ -57,4 +59,3 @@ export function DecisionRow({ i, now, picked, toggle, ask }: { i: OverviewWaitin
   );
 }
 
-export type GroupHead = { pin: OverviewPin; href?: string };

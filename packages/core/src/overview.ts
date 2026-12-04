@@ -43,8 +43,9 @@ export type OverviewPanel = PanelBase & (
 );
 
 /** 160: `leaders` are a module's rankings for another module's metric panel (keyed `group`), added to it as tabs. */
-/** 162: `groups` pins a summary group as a whole, such as the list of completed releases; 163: `href` is its "View all" page. */
-export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; groups?: { group: OverviewGroup; pin: OverviewPin; href?: string }[]; panels?: OverviewPanel[]; leaders?: { group: string; leader: OverviewLeader }[]; lede?: string };
+/** 162: a summary group pinned as a whole, such as the list of completed releases; 163: `href` is its "View all" page. */
+export type OverviewGroupHead = { group: OverviewGroup; pin: OverviewPin; href?: string };
+export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; groups?: OverviewGroupHead[]; panels?: OverviewPanel[]; leaders?: { group: string; leader: OverviewLeader }[]; lede?: string };
 
 /** URL inputs a hook may read: the series panel's filters, already checked against their options. */
 export type OverviewQuery = Record<string, string | undefined>;

@@ -1,10 +1,10 @@
-import type { OverviewGroup, OverviewLeader, OverviewPanel, OverviewPart, OverviewPin, OverviewQuery, OverviewTicket, OverviewWaiting } from "@amax/core";
+import type { OverviewGroupHead, OverviewLeader, OverviewPanel, OverviewPart, OverviewPin, OverviewQuery, OverviewTicket, OverviewWaiting } from "@amax/core";
 import { can, type Viewer } from "@amax/auth";
 import { listSuggestions, type SuggestionView } from "@amax/agents/server";
 import { logError } from "@amax/core/server";
 import { installed } from "./registry";
 
-export type OverviewData = { tickets: OverviewTicket[]; waiting: OverviewWaiting[]; groups: { group: OverviewGroup; pin: OverviewPin; href?: string }[]; panels: OverviewPanel[]; ledes: string[]; failed: string[] };
+export type OverviewData = { tickets: OverviewTicket[]; waiting: OverviewWaiting[]; groups: OverviewGroupHead[]; panels: OverviewPanel[]; ledes: string[]; failed: string[] };
 
 const fromSuggestion = (s: SuggestionView): OverviewWaiting => ({
   id: `suggestion:${s.id}`, group: "decision", title: s.title, detail: s.detail, context: s.target.label, raisedBy: s.actsFor ? `${s.agent.name} for ${s.actsFor.name.split(" ")[0]}` : s.agent.name,
