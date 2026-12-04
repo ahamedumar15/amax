@@ -15,7 +15,7 @@ import "./overview.css";
 
 export const metadata = { title: "Overview" };
 
-const EMPTY: OverviewData = { tickets: [], waiting: [], panels: [], ledes: [], failed: [] };
+const EMPTY: OverviewData = { tickets: [], waiting: [], groups: [], panels: [], ledes: [], failed: [] };
 const NO_ACTIVITY: AgentActivity = { items: [], failed: [], readable: false };
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -54,7 +54,7 @@ async function OverviewBody({ searchParams }: Params) {
           <div className="stack">
             <StatTickets tickets={data.tickets} />
             {main.map((p) => <Panel key={p.key} panel={p} />)}
-            {viewer && <WaitingTable items={data.waiting} now={Date.now()} viewerId={viewer.userId} />}
+            {viewer && <WaitingTable items={data.waiting} groups={data.groups} now={Date.now()} viewerId={viewer.userId} />}
             {activity.readable && <ActivityFeed activity={activity} running={running} />}
           </div>
           {side.length > 0 && <aside className="stack">{side.map((p) => <Panel key={p.key} panel={p} />)}</aside>}

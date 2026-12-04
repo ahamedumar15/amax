@@ -21,6 +21,7 @@ export const metricsPin = (label: string, project?: { key: string; name: string 
 export const proposalPin = (p: Proposal): PinRef => ({ label: `${p.key} ${p.title}`, tool: "get_proposal", args: { proposalId: p.id } });
 export const releasePin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
 type Note = { release: Release; env: string; offered: boolean; download: string | null } | null;
+const noteLabel = (n: NonNullable<Note>) => `${n.env} release note · ${n.release.projectName} ${n.release.version}`;
 /**
  * 159 AC-1, AC-4: a release note answer offers the release's pin, and when the note is offered, its download and the
  * note's own pin (review round 1: a refused note offers only the release, as the mock shows).
@@ -29,7 +30,7 @@ export function noteOffers(note: Note, input: { env: string }) {
   if (!note) return {};
   const { release, env } = note;
   if (!note.offered || !note.download) return { files: [], pins: [releasePin(release)] };
-  const pins = [releasePin(release), { label: `${env} release note · ${release.projectName} ${release.version}`, tool: "get_release_note", args: { releaseId: release.id, env: input.env } }];
+  const pins = [releasePin(release), { label: noteLabel(note), tool: "get_release_note", args: { releaseId: release.id, env: input.env } }];
   const files = [{ href: note.download, label: `Download ${env} .docx`, name: `Download ${env} .docx release note for ${release.version}` }];
   return { files, pins };
 }
@@ -69,6 +70,8 @@ export const pinOf = {
   proposal: pinned(proposalPin),
   task: pinned(taskPin),
   release: pinned(releasePin),
+  /** 161: a note pin names its release by id; chat keeps its saved `env`, since the pin already carries `releaseId`. */
+  note: (n: Note) => (n ? { id: n.release.id, label: noteLabel(n), createdAt: null } : null),
   history: pinned(historyPin),
   environment: pinned(environmentPin),
   deployment: pinned(deploymentPin),

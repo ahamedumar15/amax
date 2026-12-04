@@ -10,8 +10,16 @@ export type OverviewTicket = { key: string; order: number; tone: OverviewTone; l
  * A decision waiting on the viewer. `since` is when it started waiting (oldest shows first);
  * `prompt` is what "Ask amax" fills in, with the record pinned. Never a direct write.
  */
-/** `snoozeDays` (116): a nudge, not a decision; "Not now" hides it that many days in the person's browser. */
-export type OverviewWaiting = { id: string; title: string; detail: string | null; context: string; raisedBy: string; agent: boolean; since: string; action: string; prompt: string; pin: OverviewPin; snoozeDays?: number };
+/**
+ * `snoozeDays` (116): a nudge, not a decision; "Not now" hides it that many days in the person's browser.
+ * 162: `group` places the row under its heading in the Overall summary. A `release` row is a recently completed
+ * release: `since` is when it completed, and `download`, when set, is its PROD release note (a read, not chat).
+ */
+export type OverviewWaiting = { id: string; group: OverviewGroup; title: string; detail: string | null; context: string; raisedBy: string; agent: boolean; since: string; action: string; prompt: string; pin: OverviewPin; snoozeDays?: number; download?: string };
+
+/** 162 AC-2: the Overall summary's groups, in the order they show. */
+export const OVERVIEW_GROUPS = ["decision", "approval", "alert", "release"] as const;
+export type OverviewGroup = (typeof OVERVIEW_GROUPS)[number];
 
 /** A read-only select that changes a panel through the URL. Only listed values are accepted. */
 export type OverviewFilter = { param: string; label: string; value: string; options: { value: string; label: string }[] };
@@ -33,7 +41,8 @@ export type OverviewPanel = PanelBase & (
 );
 
 /** 160: `leaders` are a module's rankings for another module's metric panel (keyed `group`), added to it as tabs. */
-export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; panels?: OverviewPanel[]; leaders?: { group: string; leader: OverviewLeader }[]; lede?: string };
+/** 162: `groups` pins a summary group as a whole, such as the list of completed releases. */
+export type OverviewPart = { tickets?: OverviewTicket[]; waiting?: OverviewWaiting[]; groups?: { group: OverviewGroup; pin: OverviewPin }[]; panels?: OverviewPanel[]; leaders?: { group: string; leader: OverviewLeader }[]; lede?: string };
 
 /** URL inputs a hook may read: the series panel's filters, already checked against their options. */
 export type OverviewQuery = Record<string, string | undefined>;

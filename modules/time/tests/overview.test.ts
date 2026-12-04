@@ -25,7 +25,7 @@ describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
     const share = all.panels!.find((p) => p.kind === "share");
     if (share?.kind !== "share") throw new Error("no share");
     expect(share.parts.reduce((t, p) => t + p.value, 0)).toBeCloseTo(141.5, 1);
-    expect(all.waiting).toEqual([expect.objectContaining({ title: "W42 timesheets", detail: expect.stringContaining("87.5 h"), action: "Review" })]);
+    expect(all.waiting).toEqual([expect.objectContaining({ title: "W42 timesheets", group: "approval", detail: expect.stringContaining("87.5 h"), action: "Review" })]);
 
     const con = (await withTenant(db.app, T, (tx) => getProjectRef(tx, "CON")))!;
     const only = await timeOverview(maya, { hp: con.id, hw: "26" });

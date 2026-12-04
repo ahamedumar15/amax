@@ -55,16 +55,18 @@ What changes on screen, and where to see it: [`162-overall-summary`](../../mock/
 
 ## Tasks
 
-- [ ] `T1` — The card: "Overall summary" heading, rows under group headings (Decisions, Approvals, Alerts, Recently completed releases) as row headers, empty groups hidden, checkboxes only on decisions and approvals, the 6-row limit for those three groups and up to 5 releases apart, an Export link for a row that carries a download (AC-1, AC-2 screen, AC-4 screen, AC-5, AC-6, AC-7)
-  Files: packages/core/src/overview.ts, apps/web/components/overview/WaitingTable.tsx, apps/web/components/overview/WaitingGroup.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-summary-groups-162.test.ts
-- [ ] `T2` — Every row says its group: rollbacks, proposals to approve and agent suggestions are decisions; timesheets are approvals; the GitHub nudge is an alert (AC-2)
-  Files: modules/delivery/server/overview.ts, modules/time/server/overview.ts, modules/git-accounts/overview.ts, apps/web/lib/overview.ts, modules/delivery/tests/overview.test.ts, modules/time/tests/overview.test.ts
+- [x] `T1` — The card: "Overall summary" heading, rows under group headings (Decisions, Approvals, Alerts, Recently completed releases) as row headers, empty groups hidden, checkboxes only on decisions and approvals, the 6-row limit for those three groups and up to 5 releases apart, an Export link for a row that carries a download (AC-1, AC-2 screen, AC-4 screen, AC-5, AC-6, AC-7)
+  Files: packages/core/src/overview.ts, packages/core/src/index.ts, apps/web/components/overview/WaitingTable.tsx, apps/web/components/overview/WaitingGroup.tsx, apps/web/app/(app)/overview.css, apps/web/app/(app)/page.tsx, apps/web/lib/overview.ts, apps/web/tests/overview-summary-groups-162.test.ts, apps/web/tests/attention-116.test.ts
+- [x] `T2` — Every row says its group: rollbacks, proposals to approve and agent suggestions are decisions; timesheets are approvals; the GitHub nudge is an alert (AC-2)
+  Files: modules/delivery/server/overview.ts, modules/time/server/overview.ts, modules/git-accounts/overview.ts, apps/web/lib/overview.ts, modules/delivery/tests/overview.test.ts, modules/time/tests/overview.test.ts, modules/git-accounts/tests/nudge-116.test.ts
   Depends: T1
-- [ ] `T3` — Recently completed releases: the 5 most recently completed on active projects, with project, version, completed day and who recorded the completing deployment, each pinned to `get_release`, its Export pointing at 158's PROD note route when the note is offered; the group's pin reads `list_releases` with `status: "completed"` (AC-3, AC-4)
+- [x] `T3` — Recently completed releases: the 5 most recently completed on active projects, with project, version, completed day and who recorded the completing deployment, each pinned to `get_release`, its Export pointing at 158's PROD note route when the note is offered; the group's pin reads `list_releases` with `status: "completed"` (AC-3, AC-4)
   Files: modules/delivery/server/completed.ts, modules/delivery/server/overview.ts, modules/delivery/tests/completed-releases-162.test.ts
   Depends: T2
-- [ ] `T4` — End to end and mock: the Overview e2e for the heading, groups, selection, Export download and axe in light and dark; update the 068 e2e for the new heading; sync the mock copy (AC-1 to AC-7)
-  Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
+- [x] `T4` — End to end and mock: the Overview e2e for the heading, groups, selection, Export download and axe in light and dark; update the 068 e2e for the new heading; sync the mock copy (AC-1 to AC-7)
+  Files: apps/web/tests/e2e/overview.spec.ts, apps/web/tests/e2e/releases.ts, apps/web/tests/e2e/release-note.spec.ts, apps/mock/public/mock/index.html
   Depends: T3
 
 ## Verify
+
+Quality: 872 → 872 duplicated lines (no refactor needed)

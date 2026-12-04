@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { OverviewPart, OverviewQuery } from "@amax/core";
+import type { OverviewPart, OverviewQuery, OverviewWaiting } from "@amax/core";
 import type { Viewer } from "@amax/auth";
 import { projectHours, weekTotals, weeklyHours } from "../contracts";
 import { projectNames, read, round1 } from "./read";
@@ -23,14 +23,14 @@ const SCAN_WEEKS = 52;
 async function waiting(v: Viewer) {
   const weeks = await read(v, async (tx) => (await tx.execute(sql`select distinct iso_year, iso_week from time.week where status = 'submitted' order by iso_year desc, iso_week desc limit ${SCAN_WEEKS}`))
     .map((r) => ({ year: Number(r.iso_year), week: Number(r.iso_week) })));
-  const out = [];
+  const out: OverviewWaiting[] = [];
   for (const w of weeks) {
     if (out.length === WAITING_WEEKS) break;
     const team = await teamWeek(v, w);
     const rows = team.rows.filter((r) => r.status === "submitted" && r.canApprove);
     if (!rows.length) continue;
     const hours = round1(rows.reduce((t, r) => t + r.total, 0));
-    out.push({ id: `time:${team.key}`, title: `${team.key.replace(/^\d{4}-/, "")} timesheets`, detail: `${rows.length} submitted, ${hours} h, ${pct(rows.reduce((t, r) => t + r.agentHours, 0), hours)}% from agents`,
+    out.push({ id: `time:${team.key}`, group: "approval", title: `${team.key.replace(/^\d{4}-/, "")} timesheets`, detail: `${rows.length} submitted, ${hours} h, ${pct(rows.reduce((t, r) => t + r.agentHours, 0), hours)}% from agents`,
       context: `${rows.length} ${rows.length === 1 ? "person" : "people"}`, raisedBy: "Time", agent: false, since: weekStart(w).toISOString(), action: "Review",
       prompt: `Review the ${team.key} timesheets waiting for my approval`, pin: { label: `${team.key} timesheets`, tool: "get_team_week", args: { week: team.key } } });
   }

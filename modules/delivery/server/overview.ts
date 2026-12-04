@@ -9,6 +9,8 @@ import type { Phase } from "../contracts";
 import { StageWord, unsuccessful } from "./deployment-status";
 import { shippedBetween, shippedLeaders, shippedNote } from "./leaders";
 import { clockOf, monthStart } from "./clock";
+import { recentlyCompleted, type CompletedRelease } from "./completed";
+import { dayLabel } from "./release-status";
 
 const read = <T>(v: Viewer, fn: (tx: Tx) => Promise<T>) => {
   if (!can(v, "delivery:read")) throw new ForbiddenError("delivery:read", "delivery");
@@ -28,8 +30,15 @@ export const deliveryPerformance = (v: Viewer) =>
 const passed = (r: ReleaseRow) => r.stages.filter((s) => s.status === "deployed").length;
 const unsuccessfulStage = (r: ReleaseRow) => [...r.stages].sort((a, b) => b.position - a.position).find((s) => unsuccessful(s.status));
 const open = (r: ReleaseRow) => !r.stages.some((s) => s.isProd && s.status === "deployed");
-const releasePin = (r: ReleaseRow) => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
+const releasePin = (r: Pick<ReleaseRow, "id" | "projectName" | "version">) => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "");
+
+/** 162 AC-3, AC-4: a recently completed release in the Overall summary; its Export is the PROD note's download (a read). */
+const completedRow = (r: CompletedRelease): OverviewWaiting => ({
+  id: `delivery:completed:${r.id}`, group: "release", title: `${r.projectName} ${r.version}`, detail: `Completed ${dayLabel(r.day)} · released by ${r.by}`, context: r.projectName,
+  raisedBy: r.by, agent: r.agent, since: r.day, action: "Export", prompt: `Export the PROD release note for ${r.projectName} ${r.version}`,
+  pin: releasePin(r), ...(r.download ? { download: r.download } : {}),
+});
 
 function stageNote(r: ReleaseRow) {
   const back = unsuccessfulStage(r);
@@ -44,7 +53,7 @@ async function proposalsToApprove(tx: Tx, v: Viewer): Promise<OverviewWaiting[]>
       p.tasks_total as tasks
     from delivery.proposal p join delivery.project pr on pr.id = p.project_id where p.phase = 'proposed' and pr.status = 'active' and ${ACTIVE} order by p.created_at limit 20`);
   return rows.filter((r) => can(v, "delivery:proposal:move", { projectId: r.project_id as string })).map((r) => ({
-    id: `delivery:proposal:${r.id as string}`, title: `Approve proposal ${r.key as string} ${r.title as string}`,
+    id: `delivery:proposal:${r.id as string}`, group: "decision", title: `Approve proposal ${r.key as string} ${r.title as string}`,
     detail: [Number(r.tasks) ? `${Number(r.tasks)} tasks` : null, r.estimate_hours ? `estimated ${Number(r.estimate_hours)} h` : null].filter(Boolean).join(", ") || null,
     context: r.project_name as string, raisedBy: (r.agent as string | null) ?? (r.owner_name as string | null) ?? "Delivery",
     agent: Boolean(r.agent), since: new Date(r.created_at as string).toISOString(), action: "Review", prompt: `Review proposal ${r.key as string} and plan it if it's ready`,
@@ -80,13 +89,13 @@ export async function yourProposals(tx: Tx, v: Viewer) {
 
 const rollbacks = (releases: ReleaseRow[]): OverviewWaiting[] => releases.filter(open).flatMap((r) => {
   const back = unsuccessfulStage(r);
-  return back ? [{ id: `delivery:release:${r.id}`, title: `${r.version} failed in ${back.environment}`, detail: back.note, context: r.projectName, raisedBy: "Pipeline", agent: false,
+  return back ? [{ id: `delivery:release:${r.id}`, group: "decision", title: `${r.version} failed in ${back.environment}`, detail: back.note, context: r.projectName, raisedBy: "Pipeline", agent: false,
     since: back.at ?? new Date(0).toISOString(), action: `Retry ${back.environment}`, prompt: `Retry ${r.projectName} ${r.version} in ${back.environment}`, pin: releasePin(r) }] : [];
 });
 
 // 068: the Proposals ticket, delivery performance, release readiness and the decisions delivery waits on.
 export async function deliveryOverview(v: Viewer): Promise<OverviewPart> {
-  const [counts, perf, shipped, releases, toApprove, mine] = await Promise.all([phaseCounts(v), deliveryPerformance(v), shippedLeaders(v, 1), listReleases(v), read(v, (tx) => proposalsToApprove(tx, v)), read(v, (tx) => yourProposals(tx, v))]);
+  const [counts, perf, shipped, releases, toApprove, mine, completed] = await Promise.all([phaseCounts(v), deliveryPerformance(v), shippedLeaders(v, 1), listReleases(v), read(v, (tx) => proposalsToApprove(tx, v)), read(v, (tx) => yourProposals(tx, v)), recentlyCompleted(v)]);
   // Releases that need watching first: a rollback, then the furthest along; never-deployed ones wait their turn.
   const ready = releases.filter((r) => open(r) && r.stages.some((s) => s.status)).sort((a, b) => Number(Boolean(unsuccessfulStage(b))) - Number(Boolean(unsuccessfulStage(a))) || passed(b) - passed(a)).slice(0, 2);
   const panels: OverviewPanel[] = [
@@ -102,7 +111,8 @@ export async function deliveryOverview(v: Viewer): Promise<OverviewPart> {
   return {
     lede: `${counts.inFlight} proposals in flight, ${counts.releasedThisMonth} shipped to Prod this month.`,
     tickets: [{ key: "delivery.proposals", order: 20, tone: "info", label: "Proposals in flight", value: String(counts.inFlight), note: `${counts.building} building, ${counts.verified} verified`, pin: { label: "Proposals in flight", tool: "list_proposals", args: {} } }],
-    waiting: [...rollbacks(releases), ...toApprove],
+    waiting: [...rollbacks(releases), ...toApprove, ...completed.map(completedRow)],
+    groups: [{ group: "release", pin: { label: "Recently completed releases", tool: "list_releases", args: { status: "completed" } } }],
     panels,
   };
 }

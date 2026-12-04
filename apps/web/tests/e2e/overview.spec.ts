@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { signIn } from "./ask";
+import { completedRelease } from "./releases";
 
 test("008 AC-4, 157 AC-9 and AC-12 the Overview's Agent activity lists only what agents did, naming the person each acted for", async ({ page }) => {
   await page.goto("/signin");
@@ -43,11 +45,11 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
   await expect(page).toHaveURL(/[?&]hp=[0-9a-f-]{36}/);
   await expect(chart.getByLabel("Project")).toHaveValue(/[0-9a-f-]{36}/);
 
-  const waiting = page.locator(".card", { has: page.getByRole("heading", { name: "Waiting on you" }) });
+  const waiting = page.locator(".card", { has: page.getByRole("heading", { name: "Overall summary" }) });
   const rollback = waiting.locator("tbody tr", { hasText: "v1.8.0 failed in UAT" });
   await expect(rollback.getByRole("button", { name: "Retry UAT" })).toBeVisible();
   await expect(waiting.locator("tbody tr", { hasText: "W42 timesheets" })).toHaveCount(1);
-  for (const r of await waiting.locator("tbody tr").all()) await expect(r.getByRole("button", { name: /^Add .* to chat$/ })).toHaveCount(1);
+  for (const r of await waiting.locator("tbody tr:not(.grp)").all()) await expect(r.getByRole("button", { name: /^Add .* to chat$/ })).toHaveCount(1);
   await expect(waiting.getByRole("button", { name: "Approve selected" })).toBeDisabled();
   await rollback.getByRole("checkbox").check();
   await expect(waiting.getByRole("button", { name: "Approve selected" })).toBeEnabled();
@@ -142,6 +144,50 @@ test("160 AC-1, AC-2, AC-3, AC-5, AC-7 and AC-8 the top contributor by Shipped a
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const { violations } = await new AxeBuilder({ page }).include(".overview-cols").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${scheme} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+});
+
+test("162 AC-1 to AC-7 the Overall summary groups what waits on you and exports a recently completed release's PROD note", async ({ page }) => {
+  test.setTimeout(120_000);
+  const version = `v9.6.${Date.now() % 100000}`;
+  await completedRelease(version);
+  await signIn(page, "maya@lumenlabs.test", "/");
+  const card = page.locator(".card", { has: page.getByRole("heading", { name: "Overall summary" }) });
+  await expect(card.getByRole("button", { name: "Approve selected" })).toBeDisabled();
+
+  // AC-2: the group headings come in their order, each present only when it has rows.
+  const order = ["Decisions", "Approvals", "Alerts", "Recently completed releases"];
+  await expect(card.locator("tr.grp th").last()).toHaveText("Recently completed releases");
+  const groups = await card.locator("tr.grp th").allTextContents();
+  expect(groups).toEqual(order.filter((g) => groups.includes(g)));
+  await expect(card.getByRole("button", { name: "Add Recently completed releases to chat" })).toBeVisible();
+
+  // AC-3, AC-4: the new release leads its group; Export downloads its PROD note, from the keyboard.
+  const releases = card.locator("tbody", { has: page.locator("tr.grp", { hasText: "Recently completed releases" }) }).locator("tr:not(.grp)");
+  expect(await releases.count()).toBeLessThanOrEqual(5);
+  const row = releases.first();
+  await expect(row).toContainText(`Contoso Portal ${version}`);
+  await expect(row).toContainText(/Completed \d+ \w+ \d{4} · released by Maya/);
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
+  await expect(row.getByRole("button", { name: `Add Contoso Portal ${version} to chat` })).toBeVisible();
+  const exportLink = row.getByRole("link", { name: `Export PROD release note for Contoso Portal ${version}` });
+  await exportLink.focus();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  expect(download.suggestedFilename()).toBe(`Contoso Portal_PROD Release Note_${version}.docx`);
+
+  // AC-5: Select all takes only decisions and approvals.
+  const decisions = card.locator("tbody", { has: page.locator("tr.grp", { hasText: /^(Decisions|Approvals)$/ }) }).getByRole("checkbox");
+  await card.getByRole("checkbox", { name: "Select all decisions and approvals" }).check();
+  for (const c of await decisions.all()) await expect(c).toBeChecked();
+  await expect(card.locator("tbody", { has: page.locator("tr.grp", { hasText: /^(Alerts|Recently completed releases)$/ }) }).getByRole("checkbox")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Approve selected" })).toBeEnabled();
+  await card.getByRole("checkbox", { name: "Select all decisions and approvals" }).uncheck();
+
+  await page.mouse.move(900, 500);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${scheme} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });

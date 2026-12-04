@@ -79,8 +79,8 @@ describe.skipIf(!hasDb)("158 a release note exports as Word, for PROD and UAT (P
       expect(note.reason).toContain(why);
       expect(out).toEqual({ refused: "conflict", reason: note.reason });
     }
-    // Final review: no pin spec, so a saved pin of a note keeps its env (packages/chat/tests/pin-args-158.test.ts).
-    expect(tool.pin).toBeUndefined();
+    // 161: the pin names the release by id (059); a saved note pin keeps its env (apps/web/tests/release-note-pin-161.test.ts).
+    expect(tool.pin).toMatchObject({ id: "releaseId" });
   });
 
   it.each([

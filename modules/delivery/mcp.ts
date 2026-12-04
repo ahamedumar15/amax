@@ -85,10 +85,10 @@ export const mcpTools: McpToolDef[] = [
   tool({ ...read, pin: { id: "releaseId", of: pinOf.release }, name: "get_release", description: "A release and where it is in Dev, QA, UAT and Prod: by releaseId, or by project key and version.",
     // The ref is checked before the read, so a malformed call is refused whatever the viewer can see.
     input: releaseRef, run: async (v, a) => { checkReleaseRef(a); return (await listReleases(v)).find((r) => isRelease(r, a)) ?? null; } }),
-  // 158 AC-5: the release note's fields and its download; the route reads it the same way. No pin spec (final review):
-  // a note is the release plus env, and a spec would move a saved pin onto the release id alone and drop env. Without
-  // one, a pin of a note is read again with every argument it was saved with; the release itself pins via get_release.
-  tool({ ...read, name: "get_release_note",
+  // 158 AC-5: the release note's fields and its download; the route reads it the same way. 161: its pin names the release by
+  // id (059). Every note pin carries releaseId (159's offers), and chat keeps a pin's saved arguments when its id is set,
+  // so env stays with it.
+  tool({ ...read, pin: { id: "releaseId", of: pinOf.note }, name: "get_release_note",
     description: "The PROD or UAT release note of a release (env prod or uat), by releaseId or by project key and version: the fields amax fills into the Word template, and download, the path of the .docx. offered false gives the reason (PROD needs a completed Prod release, UAT a deployment to UAT). URLs, issue types and known issues aren't held by amax: the author fills them in.",
     input: releaseRef.extend({ env: NoteEnv }), offers: noteOffers, run: async (v, a) => { checkReleaseRef(a); return releaseNoteOf(v, a, a.env); } }),
   tool({ name: "create_project", description: "Create a project. Key: 2-10 capitals, e.g. CON.", scope: "write", permission: "delivery:project:create",

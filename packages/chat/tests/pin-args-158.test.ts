@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { resolvePins } from "../src/resolve";
 
-// 158 final review: a pin is moved onto its record's id only for a tool whose pin spec names a record. A read that needs
-// more than the record (get_release_note's env) declares no spec, so its pin is read again with every argument it was
-// saved with, and nothing it needs is dropped.
+// 158 final review: a pin is moved onto its record's id only for a tool whose pin spec names a record. A read with no
+// spec is read again with every argument it was saved with, and nothing it needs is dropped. (161: get_release_note now
+// declares a spec; its pins always carry releaseId, so they keep env too: apps/web/tests/release-note-pin-161.test.ts.)
 const tools = [
   { name: "get_note", scope: "read" },
   { name: "list_notes", scope: "read", pin: "view" },

@@ -69,11 +69,13 @@
 .overview-cols .donut-wrap{grid-template-columns:150px minmax(0,1fr);gap:14px}
 .overview-cols .donut-legend b{white-space:nowrap}
 .overview-cols .waiting .tbl{table-layout:fixed;min-width:640px}
-.overview-cols .waiting .tbl th:nth-child(1){width:58px}
-.overview-cols .waiting .tbl th:nth-child(3){width:110px}
-.overview-cols .waiting .tbl th:nth-child(4){width:160px}
-.overview-cols .waiting .tbl th:nth-child(5){width:72px}
-.overview-cols .waiting .tbl th:nth-child(6){width:150px}
+.overview-cols .waiting .tbl thead th:nth-child(1){width:58px}
+.overview-cols .waiting .tbl thead th:nth-child(3){width:110px}
+.overview-cols .waiting .tbl thead th:nth-child(4){width:160px}
+.overview-cols .waiting .tbl thead th:nth-child(5){width:72px}
+.overview-cols .waiting .tbl thead th:nth-child(6){width:150px}
+.overview-cols .waiting .tbl tr.grp th{background:var(--sunken);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);text-align:left;padding:8px 16px}
+.overview-cols .waiting .tbl tr.grp .when{display:inline-flex;align-items:center;gap:6px}
 .overview-cols .waiting .tbl .chip{white-space:normal;display:inline-block;line-height:1.35}
 .overview-cols .empty-line a{color:var(--ink);font-weight:600}
 .overview-skeleton .skel{background:var(--sunken);border-radius:12px}

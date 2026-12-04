@@ -13,7 +13,7 @@ export async function gitAccountsOverview(v: Viewer): Promise<OverviewPart> {
   // 119 AC-2: the nudge follows the app's state, so an incomplete or unreadable app invites nobody.
   if ((await githubAppStatus(v)).state !== "ready") return {};
   return { waiting: [{
-    id: "git-accounts.connect-github", title: "Connect GitHub", detail: "so your commits and proposals are credited to you", context: "Git accounts",
+    id: "git-accounts.connect-github", group: "alert", title: "Connect GitHub", detail: "so your commits and proposals are credited to you", context: "Git accounts",
     raisedBy: "amax", agent: true, since: new Date().toISOString(), action: "Ask amax · Connect GitHub", prompt: "Connect my GitHub",
     pin: { label: "Your Git accounts", tool: "get_my_git_identities", args: {} }, snoozeDays: 30,
   }] };
