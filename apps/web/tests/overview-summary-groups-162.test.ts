@@ -8,7 +8,7 @@ import { byAttention } from "../lib/overview";
 const row = (id: string, group: OverviewGroup, since: string, extra: Partial<OverviewWaiting> = {}): OverviewWaiting =>
   ({ id, group, title: id, detail: null, context: "Orbit Notes", raisedBy: "amax", agent: true, since, action: "Review", prompt: id, pin: { label: id, tool: "t", args: { id } }, ...extra });
 const release = (id: string, since: string, download?: string) => row(id, "release", since, { action: "Export", ...(download ? { download } : {}) });
-const releasesPin = { group: "release" as const, pin: { label: "Recently completed releases", tool: "list_releases", args: { status: "completed" } } };
+const releasesPin = { group: "release" as const, pin: { label: "Recently completed releases", tool: "list_recent_releases", args: {} } };
 const html = (items: OverviewWaiting[]) => renderToStaticMarkup(createElement(WaitingTable, { items: [...items].sort(byAttention), groups: [releasesPin], now: Date.parse("2026-12-04T12:00:00Z"), viewerId: "u" }));
 const headings = (out: string) => [...out.matchAll(/scope="rowgroup"><span class="when">([^<]+)</g)].map((m) => m[1]);
 

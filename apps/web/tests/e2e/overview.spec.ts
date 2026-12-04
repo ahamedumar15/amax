@@ -168,7 +168,7 @@ test("162 AC-1 to AC-7 the Overall summary groups what waits on you and exports 
   expect(await releases.count()).toBeLessThanOrEqual(5);
   const row = releases.first();
   await expect(row).toContainText(`Contoso Portal ${version}`);
-  await expect(row).toContainText(/Completed \d+ \w+ \d{4} · released by Maya/);
+  await expect(row).toContainText(/Completed [A-Z][a-z]{2} \d{1,2} · released by Maya/);
   await expect(row.getByRole("checkbox")).toHaveCount(0);
   await expect(row.getByRole("button", { name: `Add Contoso Portal ${version} to chat` })).toBeVisible();
   const exportLink = row.getByRole("link", { name: `Export PROD release note for Contoso Portal ${version}` });

@@ -41,7 +41,8 @@ What changes on screen, and where to see it: [`162-overall-summary`](../../mock/
    - the completed day;
    - who released it: whoever recorded the completing Prod deployment, a person or an agent acting for one.
 
-   Each row is pinned to `get_release`. The group's pin reads `list_releases` with `status: "completed"`.
+   Each row is pinned to `get_release`. The group's pin reads `list_recent_releases`, which returns the same rows the
+   card shows (review round 1: `list_releases` with `status: "completed"` also listed closed projects, in another order).
 4. **AC-4** **Export.** Each release row has an Export link. It downloads the PROD `.docx` release note through 158's
    route, the same file as the release page's "PROD .docx". Its accessible name is "Export PROD release note for
    <project> <version>". It is a read: nothing is written and chat isn't opened. A release whose PROD note isn't

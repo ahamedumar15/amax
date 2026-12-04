@@ -24,6 +24,7 @@ import { Keys } from "./server/release-status";
 import { DEPLOYMENT_STATUSES } from "./server/deployment-status";
 import { filterReleases, ReleaseFilter } from "./server/release-list";
 import { NoteEnv, releaseNoteOf } from "./server/release-note";
+import { recentlyCompleted } from "./server/completed";
 import { proposeReleaseEdit, releaseEditCard, ReleaseEditDraft } from "./server/release-edit-card";
 import { checkReleaseRef, getDeployment, getProposalTask, getEnvironment, getProject, getRelease, proposalMetrics, isRelease, listEnvironments, likelyProposals, listProjects, listProposals, listReleases } from "./server/queries";
 import { createProject, createProposal, ProposalCreateInput, createRelease, updateRelease, moveProposal, recordDeployment, removeEnvironment, setReleaseProposals, tagRelease, upsertEnvironment, voidDeployment } from "./server/services";
@@ -82,12 +83,12 @@ export const mcpTools: McpToolDef[] = [
     input: z.object({ proposalId: z.string().uuid(), line: z.string().regex(/^(?:(audit|time|event|task):[0-9a-f-]+|repo:(proposal|tasks|verify|pr|archived))$/, "a history line id such as audit:12") }), run: (v, a) => proposalEvent(v, a) }),
   tool({ ...read, pin: view, name: "list_releases", description: "Every release with its project, name, category, status, dates, proposal count and the stage it reached in each environment, optionally for one project key. status (planned, in_progress, overdue = Off track, completed, untracked) and category (dev, uat, prod) filter; sort start or target orders by that date, earliest first, untracked last.",
     input: z.object({ projectKey: z.string().optional() }).extend(ReleaseFilter.shape), run: async (v, a) => filterReleases(await listReleases(v, { projectKey: a.projectKey }), a) }),
+  tool({ ...read, pin: view, name: "list_recent_releases", description: "The Overview's recently completed releases: the five most recently completed on active projects, newest first, each with its completed day, who recorded the completing deployment and its PROD release note download when offered.",
+    input: z.object({}), run: (v) => recentlyCompleted(v) }),
   tool({ ...read, pin: { id: "releaseId", of: pinOf.release }, name: "get_release", description: "A release and where it is in Dev, QA, UAT and Prod: by releaseId, or by project key and version.",
     // The ref is checked before the read, so a malformed call is refused whatever the viewer can see.
     input: releaseRef, run: async (v, a) => { checkReleaseRef(a); return (await listReleases(v)).find((r) => isRelease(r, a)) ?? null; } }),
-  // 158 AC-5: the release note's fields and its download; the route reads it the same way. 161: its pin names the release by
-  // id (059). Every note pin carries releaseId (159's offers), and chat keeps a pin's saved arguments when its id is set,
-  // so env stays with it.
+  // 158 AC-5: the note's fields and download, read as the route reads them. 161: pinned by releaseId; saved pins keep env.
   tool({ ...read, pin: { id: "releaseId", of: pinOf.note }, name: "get_release_note",
     description: "The PROD or UAT release note of a release (env prod or uat), by releaseId or by project key and version: the fields amax fills into the Word template, and download, the path of the .docx. offered false gives the reason (PROD needs a completed Prod release, UAT a deployment to UAT). URLs, issue types and known issues aren't held by amax: the author fills them in.",
     input: releaseRef.extend({ env: NoteEnv }), offers: noteOffers, run: async (v, a) => { checkReleaseRef(a); return releaseNoteOf(v, a, a.env); } }),

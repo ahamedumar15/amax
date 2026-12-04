@@ -1,6 +1,6 @@
 # A release note's pin names its release by id
 
-**Change:** 161-release-note-pin-spec · **Created:** 2026-12-04 · **Review:** change
+**Change:** 161-release-note-pin-spec · **Created:** 2026-12-04 · **Review:** covered-by 162-overall-summary
 
 ## Problem
 

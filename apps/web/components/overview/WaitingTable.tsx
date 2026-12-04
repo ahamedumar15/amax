@@ -27,7 +27,7 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
   return (
     <div className="card flush waiting">
       <div className="card-head"><h2>Overall summary</h2><div className="actions">
-        <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => ask(chosen, `Approve these ${chosen.length} decisions`)}>Approve selected</button>
+        <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => ask(chosen, `Approve these ${chosen.length} items`)}>Approve selected</button>
       </div></div>
       {items.length ? (
         <div className="scroll-x"><table className="tbl">

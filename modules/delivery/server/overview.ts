@@ -9,8 +9,7 @@ import type { Phase } from "../contracts";
 import { StageWord, unsuccessful } from "./deployment-status";
 import { shippedBetween, shippedLeaders, shippedNote } from "./leaders";
 import { clockOf, monthStart } from "./clock";
-import { recentlyCompleted, type CompletedRelease } from "./completed";
-import { dayLabel } from "./release-status";
+import { completedRow, recentlyCompleted } from "./completed";
 
 const read = <T>(v: Viewer, fn: (tx: Tx) => Promise<T>) => {
   if (!can(v, "delivery:read")) throw new ForbiddenError("delivery:read", "delivery");
@@ -30,15 +29,8 @@ export const deliveryPerformance = (v: Viewer) =>
 const passed = (r: ReleaseRow) => r.stages.filter((s) => s.status === "deployed").length;
 const unsuccessfulStage = (r: ReleaseRow) => [...r.stages].sort((a, b) => b.position - a.position).find((s) => unsuccessful(s.status));
 const open = (r: ReleaseRow) => !r.stages.some((s) => s.isProd && s.status === "deployed");
-const releasePin = (r: Pick<ReleaseRow, "id" | "projectName" | "version">) => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
+const releasePin = (r: ReleaseRow) => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "");
-
-/** 162 AC-3, AC-4: a recently completed release in the Overall summary; its Export is the PROD note's download (a read). */
-const completedRow = (r: CompletedRelease): OverviewWaiting => ({
-  id: `delivery:completed:${r.id}`, group: "release", title: `${r.projectName} ${r.version}`, detail: `Completed ${dayLabel(r.day)} · released by ${r.by}`, context: r.projectName,
-  raisedBy: r.by, agent: r.agent, since: r.day, action: "Export", prompt: `Export the PROD release note for ${r.projectName} ${r.version}`,
-  pin: releasePin(r), ...(r.download ? { download: r.download } : {}),
-});
 
 function stageNote(r: ReleaseRow) {
   const back = unsuccessfulStage(r);
@@ -112,7 +104,7 @@ export async function deliveryOverview(v: Viewer): Promise<OverviewPart> {
     lede: `${counts.inFlight} proposals in flight, ${counts.releasedThisMonth} shipped to Prod this month.`,
     tickets: [{ key: "delivery.proposals", order: 20, tone: "info", label: "Proposals in flight", value: String(counts.inFlight), note: `${counts.building} building, ${counts.verified} verified`, pin: { label: "Proposals in flight", tool: "list_proposals", args: {} } }],
     waiting: [...rollbacks(releases), ...toApprove, ...completed.map(completedRow)],
-    groups: [{ group: "release", pin: { label: "Recently completed releases", tool: "list_releases", args: { status: "completed" } } }],
+    groups: [{ group: "release", pin: { label: "Recently completed releases", tool: "list_recent_releases", args: {} } }],
     panels,
   };
 }
