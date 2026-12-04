@@ -17,6 +17,7 @@ import { logTime } from "./server/log";
 import { logOnce } from "./server/replay";
 import { myWeek } from "./server/my";
 import { hoursTrend } from "./server/overview";
+import { hoursLeaders } from "./server/leaders";
 import { reopenWeek } from "./server/reopen";
 import { getTimesheet } from "./server/sheet";
 import { submitWeek } from "./server/submit";
@@ -40,6 +41,9 @@ export const mcpTools: McpToolDef[] = [
     } }),
   tool({ ...read, pin: "view", name: "get_hours_trend", description: "Hours logged per ISO week up to the latest, by agents and by people, from submitted and approved weeks only (drafts don't count), optionally for one project (the Overview chart).",
     input: z.object({ weeks: z.number().int().min(1).max(52).optional(), projectId: z.string().uuid().optional() }), run: (v, a) => hoursTrend(v, a) }),
+  // 160 AC-7: the Overview's Time tab, and its pin.
+  tool({ ...read, pin: "view", name: "get_hours_leaders", description: "Who logged the most hours in a calendar month (YYYY-MM, default your current month): every live entry dated in it, drafts included, agents' hours for the person counted, from the timesheets you may see; top 5, ties by the latest entry, then name.",
+    input: z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }), run: (v, a) => hoursLeaders(v, a) }),
   tool({ ...read, pin: "view", name: "get_my_week", description: "Your own timesheet for a week, by project and day, with its status.", input: z.object({ week }),
     run: (v, a) => myWeek(v, wantedWeek(a.week)) }),
   tool({ ...read, pin: "view", name: "get_timesheet", description: "One person-week: by weekId (a row on Team time), by week and userId for someone with no timesheet yet (Not started), or your own week, optionally just one project's row.",

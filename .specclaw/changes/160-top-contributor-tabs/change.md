@@ -42,12 +42,16 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
    - Ties go by the latest entry, then by name.
 4. **AC-4** **Whose hours.** The Time ranking only covers hours the viewer may see under Time's own rule
    (`hoursVisibleTo`), so it never names, or counts, hours that Team time would hide from them.
+   *Amended in build:* the rule applied is Time's week-level contract scope (`seesWeek`, the one `weekTotals` and
+   Team time use). `hoursVisibleTo` is the same rule wrapped for Reports.
 5. **AC-5** **Empty states.** A month with no shipped proposals says "No completed proposals this month". A month
    with no visible hours says "No hours logged this month". The tab list stays.
 6. **AC-6** **Module boundaries.** Delivery reads nothing from `time.*`. Time adds its leader through its own Overview
    hook, and `gatherOverview` merges the two into one card by a shared group key. `pnpm check:graph` passes.
    - A viewer without `time:read`, or a workspace without Time, sees Shipped alone, with no tab list.
    - If Time's hook fails, the Time tab says "Couldn't load" and Shipped still shows.
+   *Amended in build:* "Couldn't load" covers a failed leader read; Time catches it in its own hook. If Time's whole
+   Overview part fails, its tab is left out. The page's existing "Couldn't load Time" notice says so, as for any module.
 7. **AC-7** **Pins and chat.** Each tab's person has a `PinButton`. It resolves through a read tool that returns the
    month's top 5 with the same figures and visibility as the card:
    - `get_shipped_leaders` (Delivery) for Shipped;
@@ -58,19 +62,25 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
 
 ## Tasks
 
-- [ ] `T1` — Tabbed top contributor in the metric panel: Shipped and Time tabs (WAI-ARIA, keyboard), per-tab pin, empty and "Couldn't load" states, no motion when reduced (AC-1, AC-5, AC-8 UI)
+- [x] `T1` — Tabbed top contributor in the metric panel: Shipped and Time tabs (WAI-ARIA, keyboard), per-tab pin, empty and "Couldn't load" states, no motion when reduced (AC-1, AC-5, AC-8 UI)
   Files: packages/core/src/overview.ts, apps/web/components/overview/Panels.tsx, apps/web/components/overview/LeaderTabs.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-leader-tabs-160.test.ts
-- [ ] `T2` — Shipped leader: rank owners by proposals shipped to Prod this month (In Prod rule, same filters as the count), ties by name; `get_shipped_leaders` read tool, top 5, which the Shipped pin resolves through (AC-2, AC-7 Shipped)
-  Files: modules/delivery/server/overview.ts, modules/delivery/mcp.ts, modules/delivery/tests/shipped-leaders-160.test.ts
+- [x] `T2` — Shipped leader: rank owners by proposals shipped to Prod this month (In Prod rule, same filters as the count), ties by name; `get_shipped_leaders` read tool, top 5, which the Shipped pin resolves through (AC-2, AC-7 Shipped)
+  Files: modules/delivery/server/overview.ts, modules/delivery/server/leaders.ts, modules/delivery/mcp.ts, modules/delivery/tests/shipped-leaders-160.test.ts, modules/delivery/tests/overview.test.ts
+  Build: `shippedBetween` is the one SQL rule for both the card's count and the ranking. Voiding a Prod deployment lowers both by the same amount (test). In the fixtures, the 068 test's leader is now Ayesha Rahman, with 4 proposals.
   Depends: T1
-- [ ] `T3` — Time leader: `monthLeaders` contract (live entries in the month, drafts and agent hours included, ties by latest entry then name, limited by `hoursVisibleTo`); the Time hook adds it as a panel in the shared group; `get_hours_leaders` read tool for the pin (AC-3, AC-4, AC-7 Time)
+- [x] `T3` — Time leader: `monthLeaders` contract (live entries in the month, drafts and agent hours included, ties by latest entry then name, limited by `hoursVisibleTo`); the Time hook adds it as a panel in the shared group; `get_hours_leaders` read tool for the pin (AC-3, AC-4, AC-7 Time)
   Files: modules/time/contracts.ts, modules/time/server/leaders.ts, modules/time/server/overview.ts, modules/time/mcp.ts, modules/time/tests/hours-leaders-160.test.ts
+  Build: the month is the viewer's local month (Time's own clock), and `get_hours_leaders` takes an optional `month`.
   Depends: T1
-- [ ] `T4` — Merge panels by group in `gatherOverview`: Time's leader joins Delivery performance as a tab; Shipped alone without Time; a failed Time hook shows "Couldn't load" in its tab; module graph stays clean (AC-6)
+- [x] `T4` — Merge panels by group in `gatherOverview`: Time's leader joins Delivery performance as a tab; Shipped alone without Time; a failed Time hook shows "Couldn't load" in its tab; module graph stays clean (AC-6)
   Files: apps/web/lib/overview.ts, apps/web/tests/overview-panel-groups-160.test.ts
+  Build: `mergeGroups` appends each `leader` panel to the metric panel its `group` names, and drops one whose card isn't there. The graph check needs `--root` on Windows; with it, the only problem is in a test fixture under `packages/testing/boundaries`, and nothing from 160.
   Depends: T2, T3
-- [ ] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
-  Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html, .specclaw/mock/index.html
+- [x] `T5` — End to end and mock: Overview e2e for both tabs, keyboard, pins and axe in light and dark; sync the mock copy; update the 068 e2e that expects the tasks-closed note (AC-1 to AC-8)
+  Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html, .specclaw/mock/index.html, apps/web/app/(app)/overview.css
+  Build: axe flagged the selected tab's `--violet` text on white (about 4.4:1). It now uses `--chip-agent`, and the mock matches. The 160 e2e and 008 pass. 068 still fails at its earlier "v1.8.0 failed in UAT" step, as already recorded in 157 and 159.
   Depends: T4
 
 ## Verify
+
+Quality: 872 → 872 duplicated lines repo-wide; none in 160's files, so the refactor step was skipped.

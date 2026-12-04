@@ -20,6 +20,19 @@ const suggestions = (viewer: Viewer) => listSuggestions(viewer, { bucket: "open"
 /** 116 final pass: a nudge (snoozeDays) leads the decisions, so the oldest decisions never cut it off; decisions oldest first. */
 export const byAttention = (a: OverviewWaiting, b: OverviewWaiting) => Number(Boolean(b.snoozeDays)) - Number(Boolean(a.snoozeDays)) || a.since.localeCompare(b.since);
 
+/**
+ * 160 AC-6: a module's ranking (`leader`) joins the metric panel its `group` names as one more tab, so Time adds its tab
+ * to Delivery performance without either module reading the other's data. A ranking whose card isn't there is dropped.
+ */
+export function mergeGroups(panels: OverviewPanel[]): OverviewPanel[] {
+  const joining = panels.filter((p): p is Extract<OverviewPanel, { kind: "leader" }> => p.kind === "leader");
+  return panels.flatMap((p) => {
+    if (p.kind === "leader") return [];
+    const extra = joining.filter((j) => j.group === p.key).map((j) => j.leader);
+    return p.kind === "metric" && extra.length ? [{ ...p, leaders: [...p.leaders, ...extra] }] : [p];
+  });
+}
+
 export async function gatherOverview(viewer: Viewer, query: OverviewQuery): Promise<OverviewData> {
   const mods = installed.filter((m) => m.overview && can(viewer, `${m.id}:read`));
   const parts = await Promise.all([...mods.map((m) => m.overview!(viewer as never, query).then((p) => ({ m, p }), (e: unknown) => (logError(`overview ${m.id}`, e), { m, p: null }))), suggestions(viewer)]);
@@ -27,7 +40,7 @@ export async function gatherOverview(viewer: Viewer, query: OverviewQuery): Prom
   return {
     tickets: ok.flatMap((p) => p.tickets ?? []).sort((a, b) => a.order - b.order),
     waiting: ok.flatMap((p) => p.waiting ?? []).sort(byAttention),
-    panels: ok.flatMap((p) => p.panels ?? []).sort((a, b) => a.order - b.order),
+    panels: mergeGroups(ok.flatMap((p) => p.panels ?? []).sort((a, b) => a.order - b.order)),
     ledes: ok.flatMap((p) => (p.lede ? [p.lede] : [])),
     failed: parts.filter(({ p }) => !p).map(({ m }) => m.title),
   };

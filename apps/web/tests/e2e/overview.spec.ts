@@ -57,7 +57,8 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
   const insights = page.locator(".card", { has: page.getByRole("heading", { name: "Agent insights" }) });
   expect(await insights.locator(".list li").count()).toBeLessThanOrEqual(3);
   await expect(insights.getByRole("link", { name: "Open insights" })).toHaveAttribute("href", "/insights");
-  await expect(page.locator(".card", { has: page.getByRole("heading", { name: "Delivery performance" }) })).toContainText("Nimal Silva");
+  // 160 AC-2: the top contributor is ranked by proposals shipped to Prod (the 160 test covers the tabs).
+  await expect(page.locator(".card", { has: page.getByRole("heading", { name: "Delivery performance" }) })).toContainText(/proposals? shipped to Prod|No completed proposals this month/);
   await expect(page.locator(".card", { has: page.getByRole("heading", { name: "Where time went" }) })).toBeVisible();
   const ready = page.locator(".card", { has: page.getByRole("heading", { name: "Release readiness" }) });
   await expect(ready).toContainText("Fleet v1.8.0");
@@ -111,4 +112,36 @@ test("159 AC-6, AC-7 and AC-11 'N running' lists the jobs that are on and leads 
   await link.press("Enter");
   await expect(page).toHaveURL(/\/suggestions#agent-jobs$/);
   await expect(page.locator("#agent-jobs").getByRole("heading", { name: "Agent jobs" })).toBeVisible();
+});
+
+test("160 AC-1, AC-2, AC-3, AC-5, AC-7 and AC-8 the top contributor by Shipped and by Time", async ({ page }) => {
+  await page.goto("/signin");
+  await page.getByLabel("Demo user (fixtures only)").fill("maya@lumenlabs.test");
+  await page.getByRole("button", { name: "Sign in as demo user" }).click();
+  const card = page.locator(".card", { has: page.getByRole("heading", { name: "Delivery performance" }) });
+  const tabs = card.getByRole("tablist", { name: "Top contributor by" });
+  const shipped = tabs.getByRole("tab", { name: "Shipped" }), time = tabs.getByRole("tab", { name: "Time" });
+  await expect(shipped).toHaveAttribute("aria-selected", "true");
+  await expect(time).toHaveAttribute("tabindex", "-1");
+  const panel = card.getByRole("tabpanel");
+  await expect(panel).toHaveAccessibleName("Shipped");
+  await expect(panel).toContainText(/\d+ proposals? shipped to Prod|No completed proposals this month/);
+  if (await panel.getByText(/shipped to Prod/).count()) await expect(panel.getByRole("button", { name: "Add Shipped leaders this month to chat" })).toBeVisible();
+  await shipped.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(time).toBeFocused();
+  await expect(time).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toHaveAccessibleName("Time");
+  await expect(panel).toContainText(/[\d.]+ h logged this month|No hours logged this month/);
+  for (const [key, tab] of [["ArrowRight", shipped], ["ArrowLeft", time], ["Home", shipped], ["End", time]] as const) {
+    await page.keyboard.press(key);
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+  }
+  await page.mouse.move(900, 500);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const { violations } = await new AxeBuilder({ page }).include(".overview-cols").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${scheme} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  }
 });

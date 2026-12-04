@@ -34,7 +34,8 @@ describe.skipIf(!hasDb)("delivery Overview parts (Postgres)", () => {
     const p = await deliveryOverview(applyViewAs(await as("maya"), "PM"));
     expect(p.tickets).toEqual([expect.objectContaining({ label: "Proposals in flight", value: "37", note: "18 building, 9 verified" })]);
     const perf = p.panels!.find((x) => x.kind === "metric");
-    expect(perf).toMatchObject({ value: "5", person: { name: "Nimal Silva", note: "14 tasks closed this month, 10 by agents for them" } });
+    // 160 AC-2: the top contributor is now who owns the most proposals shipped to Prod this month, no longer tasks closed.
+    expect(perf).toMatchObject({ value: "5", leaders: [{ tab: "Shipped", person: { name: "Ayesha Rahman", note: "4 proposals shipped to Prod" }, pin: { tool: "get_shipped_leaders" } }] });
     const ready = p.panels!.find((x) => x.kind === "progress");
     if (ready?.kind !== "progress") throw new Error("no readiness");
     expect(ready.items.map((i) => [i.label, i.done, i.total, i.note, i.problem])).toEqual([

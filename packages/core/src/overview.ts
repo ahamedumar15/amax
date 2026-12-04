@@ -18,10 +18,18 @@ export type OverviewFilter = { param: string; label: string; value: string; opti
 
 type PanelBase = { key: string; title: string; slot: "main" | "aside"; order: number; pin: OverviewPin };
 
+/**
+ * 160: one way of ranking a card's top contributor, shown as a tab. `empty` is what the tab says when no one qualifies;
+ * `failed` when its module couldn't read it. `pin` resolves to that ranking.
+ */
+export type OverviewLeader = { tab: string; person: { name: string; note: string } | null; empty: string; failed?: boolean; pin: OverviewPin };
+
 export type OverviewPanel = PanelBase & (
   | { kind: "series"; labels: string[]; series: { name: string; data: number[] }[]; filters: OverviewFilter[] }
   | { kind: "share"; total: string; caption: string; parts: { label: string; value: number; pin: OverviewPin }[] }
-  | { kind: "metric"; label: string; value: string; change: number | null; person: { name: string; note: string } | null }
+  | { kind: "metric"; label: string; value: string; change: number | null; leaders: OverviewLeader[] }
+  /** 160: another module's ranking for the metric panel keyed `group`; the Overview merges it in as a tab, never shows it alone. */
+  | { kind: "leader"; group: string; leader: OverviewLeader }
   | { kind: "progress"; items: { id: string; label: string; done: number; total: number; note: string; problem: boolean; pin: OverviewPin }[] }
   | { kind: "list"; items: { id: string; title: string; detail: string; tone: OverviewTone; pin: OverviewPin }[]; href: string; hrefLabel: string }
 );

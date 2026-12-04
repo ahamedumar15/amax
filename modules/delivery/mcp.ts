@@ -28,6 +28,7 @@ import { proposeReleaseEdit, releaseEditCard, ReleaseEditDraft } from "./server/
 import { checkReleaseRef, getDeployment, getProposalTask, getEnvironment, getProject, getRelease, proposalMetrics, isRelease, listEnvironments, likelyProposals, listProjects, listProposals, listReleases } from "./server/queries";
 import { createProject, createProposal, ProposalCreateInput, createRelease, updateRelease, moveProposal, recordDeployment, removeEnvironment, setReleaseProposals, tagRelease, upsertEnvironment, voidDeployment } from "./server/services";
 import { commitTime, repoTime } from "./server/repo-time";
+import { shippedLeaders } from "./server/leaders";
 import { proposeSetUp, SetUpDraft, SetUpInput, setUpProject } from "./server/set-up-project";
 import { setUpProjectCard } from "./server/set-up-project-card";
 import { MANAGE, ManagerInput, managerCard, proposeManager, setProjectManager } from "./server/manager";
@@ -65,6 +66,9 @@ export const mcpTools: McpToolDef[] = [
       // 081 amendment 11 (AC-96): an attention tile's pin: only the proposals with that reason.
       return isNeed(a.need) ? withNeed(v, rows, a.need) : rows;
     } }),
+  // 160 AC-7: the Overview's Shipped tab, and its pin.
+  tool({ ...read, pin: view, name: "get_shipped_leaders", description: "Who shipped the most this calendar month (UTC): the people owning the most proposals shipped to Prod this month, by the same rule as the Overview's count, top 5, ties by name.",
+    input: z.object({}), run: (v) => shippedLeaders(v) }),
   // 081 AC-17: the Proposals page's metric cards: counts by phase, released this month, and shipped to Prod per week.
   tool({ ...read, pin: view, name: "get_proposal_metrics", description: "Proposal counts by phase (in flight, and releasedThisMonth: released since the 1st of this calendar month, UTC, named in month) and proposals shipped to Prod per ISO week for the last 8 weeks, across active projects or for one project key.",
     input: z.object({ projectKey: z.string().optional() }), run: (v, a) => proposalMetrics(v, a) }),
