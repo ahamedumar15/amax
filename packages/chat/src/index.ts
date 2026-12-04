@@ -6,3 +6,4 @@ export { archiveConversation, chatPlatform, chatTools } from "./tools";
 export { openConversation, refreshSaved, resolvePins, type ResolvedPin } from "./resolve";
 export { pinKey, UNAVAILABLE, withFresh } from "./pins";
 export { ANSWER_TOOL, type Answers } from "./answers";
+export { PIN_OFFERS, type TurnOffers } from "./offers";

@@ -29,4 +29,13 @@ describe("chat markdown", () => {
   it("leaves a line with pipes but no separator row as text", () => {
     expect(html("a | b | c")).toBe("<p style=\"margin:0 0 6px\">a | b | c</p>");
   });
+
+  it("AC3 (159) links only in-app paths; any other href stays as written", () => {
+    expect(html("See [Orbit Notes v0.12.0](/delivery/releases/ORB/v0.12.0) now")).toContain("See <a href=\"/delivery/releases/ORB/v0.12.0\">Orbit Notes v0.12.0</a> now");
+    for (const href of ["https://evil.test/x", "javascript:alert(1)", "//evil.test", "/\\evil.test", "note.docx"]) {
+      const out = html(`[x](${href})`);
+      expect(out).not.toContain("<a");
+      expect(out).toContain("[x](");
+    }
+  });
 });

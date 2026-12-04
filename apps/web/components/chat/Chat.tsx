@@ -17,10 +17,12 @@ import { History } from "./History";
 import { SecretConfirm } from "./SecretConfirm";
 import { RevealOnce } from "./RevealOnce";
 import { Suggestions } from "./Suggestions";
+import { ReplyExtras } from "./ReplyExtras";
+import type { FileOffer } from "@amax/core";
 
 type Entry =
   | { kind: "me"; text: string; highlights: Highlight[] }
-  | { kind: "amax"; text: string; tools: string[]; error?: boolean; answers?: Answers }
+  | { kind: "amax"; text: string; tools: string[]; error?: boolean; answers?: Answers; downloads?: FileOffer[]; pinOffers?: Pin[] }
   | { kind: "confirm"; action: PendingAction; state: CardOutcome["state"] | "working" | "expired"; note?: string; field?: string; reveal?: CardOutcome["reveal"]; open?: CardOutcome["open"] };
 
 const restoredLog = (c: Conversation): Entry[] => [
@@ -239,7 +241,7 @@ export function Chat({ open, fresh = 0, onClose, returnFocus, signedIn, userId, 
       const copy = [...l];
       const last = copy.findLastIndex((x) => x.kind === "me");
       if (last >= 0) copy[last] = { kind: "me", text: message, highlights: r.highlights };
-      const said = r.reply || r.answers ? [{ kind: "amax" as const, text: r.reply || (r.answers?.question ?? ""), tools: r.toolsRun, answers: r.answers }] : [];
+      const said = r.reply || r.answers ? [{ kind: "amax" as const, text: r.reply || (r.answers?.question ?? ""), tools: r.toolsRun, answers: r.answers, downloads: r.downloads, pinOffers: r.pinOffers }] : [];
       return [...copy, ...said, ...r.pending.map((action) => ({ kind: "confirm" as const, action, state: "open" as const }))];
     });
     announce(r.pending.some((p) => p.choice) ? "amax offered a choice for you to pick from" : r.pending.length ? "amax prepared a change for you to confirm" : r.answers ? "amax asked a question with answers to pick from" : "amax replied");
@@ -312,6 +314,7 @@ export function Chat({ open, fresh = 0, onClose, returnFocus, signedIn, userId, 
                   {e.answers.options.map((o) => <button key={o} type="button" className="chip" disabled={busy} onClick={() => send(o)}>{o}</button>)}
                 </div>
               )}
+              {!e.error && <ReplyExtras downloads={e.downloads} pinOffers={e.pinOffers} pinned={pins} live={!log.slice(i + 1).some((x) => x.kind === "me")} />}
             </div></div>
           );
           const choice = e.action.choice;

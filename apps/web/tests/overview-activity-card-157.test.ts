@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ActivityFeed } from "../components/overview/ActivityFeed";
 
 const line = { id: "a1", at: "2026-10-16T09:00:00Z", by: "Claude for Nimal", agent: true, text: "finished task 3", detail: null, pin: { label: "line a1", tool: "get_activity", args: { id: "a1" } } };
+const jobsOn = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Job ${i + 1}`, nextRunAt: null, timezone: null }));
 const draw = (running: number | null, items = [line], failed: string[] = []) =>
-  renderToStaticMarkup(createElement(ActivityFeed, { activity: { items, failed, readable: true }, running }));
+  renderToStaticMarkup(createElement(ActivityFeed, { activity: { items, failed, readable: true }, running: running === null ? null : jobsOn(running) }));
 const pins = (html: string) => [...html.matchAll(/data-pin="([^"]+)"/g)].map((m) => JSON.parse(m[1].replace(/&quot;/g, '"')).tool as string);
 
 describe("157 the Agent activity card", () => {

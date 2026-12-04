@@ -37,7 +37,7 @@ async function OverviewBody({ searchParams }: Params) {
   const query = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const [activity, data, running] = viewer
     ? await Promise.all([agentActivity(viewer, installed), gatherOverview(viewer, query), runningAgents(viewer, AGENT_JOBS_READ, agentJobs)])
-    : [NO_ACTIVITY, EMPTY, 0];
+    : [NO_ACTIVITY, EMPTY, []];
   const side = data.panels.filter((p) => p.slot === "aside");
   const main = data.panels.filter((p) => p.slot === "main");
   const blank = !activity.readable && !data.tickets.length && !data.panels.length && !data.waiting.length;

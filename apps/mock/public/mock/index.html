@@ -4291,6 +4291,57 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
     <p style="margin:6px 0 0"><b>amax:</b> Here it is: 3 proposals, deployed to Prod on Nov 20 by Ravi Perera. <a href="#158-release-note-export">Download .docx</a></p></div>
 </section>
 
+<!-- ================= 159 Chat gives the note's download and offers pins ================= -->
+<section data-change="159-note-download-pins-running-agents" id="159-note-download-pins-running-agents" data-roles="admin leadership pm engineer" data-title="Chat note download and pins" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Chat gives the release note's download, and offers pins</h1>
+  <p class="lede">159: a release note answer ends with a download button from the tool's result, then pin chips for what chat just read. Fictional data (Orbit Notes).</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card"><div class="card-head"><h2>amax chat · before 159</h2></div>
+      <p style="margin:0"><b>You:</b> Give me the PROD release note for ORB v0.12.0</p>
+      <p style="margin:6px 0 0"><b>amax:</b> The PROD release note for Orbit Notes v0.12.0 is ready: 3 proposals, deployed to Prod on Nov 20 by Ravi Perera. [Download](/api/delivery/releases/…/note?env=prod)</p>
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px">The link shows as plain text, or isn't there at all.</p></div>
+    <div class="card"><div class="card-head"><h2>amax chat · after 159</h2><span class="chip">Orbit Notes · v0.12.0</span></div>
+      <p style="margin:0"><b>You:</b> Give me the PROD release note for ORB v0.12.0</p>
+      <div style="margin:6px 0 0"><span class="chip" style="font-size:11px">get_release_note</span></div>
+      <p style="margin:6px 0 0"><b>amax:</b> The PROD release note for <a href="#159-note-download-pins-running-agents">Orbit Notes v0.12.0</a> is ready: 3 proposals, deployed to Prod on Nov 20 by Ravi Perera. URLs and known issues are left for you to fill in.</p>
+      <p style="margin:8px 0 0"><a class="btn sm primary" href="#159-note-download-pins-running-agents" aria-label="Download PROD .docx release note for v0.12.0">Download PROD .docx</a></p>
+      <div role="group" aria-label="Suggested pins" style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="chip" type="button" aria-label="Pin Orbit Notes v0.12.0 to chat"><span aria-hidden="true">+</span> Pin Orbit Notes v0.12.0</button>
+        <button class="chip" type="button" aria-label="Pin PROD release note · Orbit Notes v0.12.0 to chat"><span aria-hidden="true">+</span> Pin PROD release note · Orbit Notes v0.12.0</button>
+      </div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>When the note isn't offered</h2><span class="chip">Orbit Notes · v0.13.0</span></div>
+    <p style="margin:0"><b>You:</b> Release note for ORB v0.13.0, PROD</p>
+    <p style="margin:6px 0 0"><b>amax:</b> A PROD release note is offered once the release is completed. v0.13.0 is in progress; its UAT note is ready if you want that.</p>
+    <div role="group" aria-label="Suggested pins" style="margin:8px 0 0"><button class="chip" type="button" aria-label="Pin Orbit Notes v0.13.0 to chat"><span aria-hidden="true">+</span> Pin Orbit Notes v0.13.0</button></div>
+    <p class="muted" style="margin:10px 0 0;font-size:12.5px">No download button. The release still offers its pin.</p></div>
+  <h2 style="margin-top:20px">Overview · "N running" shows which agents</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card"><div class="card-head"><h2>Agent activity</h2><a class="chip agent" href="#159-note-download-pins-running-agents" aria-describedby="m159jobs">4 running <span aria-hidden="true">→</span><span class="sr"> agent jobs: see which</span></a><span class="muted" style="font-size:12px">+ pin</span></div>
+      <div id="m159jobs" role="tooltip" style="border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:320px">
+        <b>Agent jobs on</b>
+        <ul style="margin:6px 0 0;padding-left:18px">
+          <li>Timesheet nudges · next 10:00</li>
+          <li>Proposal hours check · next 10:00</li>
+          <li>Inbox scan · next 11:00</li>
+          <li>Payroll changes · next Mon 06:00</li>
+        </ul>
+        <p class="muted" style="margin:6px 0 0">Open Agent jobs →</p>
+      </div>
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px">Shown on hover or keyboard focus. The badge links to the Agent jobs card on Suggestions; its pin stays beside it.</p></div>
+    <div class="card"><div class="card-head"><h2>Suggestions · Agent jobs</h2><span class="muted" style="font-size:12.5px">4 of 6 on</span></div>
+      <table class="tbl"><thead><tr><th>Job</th><th>Runs</th><th>Status</th></tr></thead><tbody>
+        <tr><td><b>Timesheet nudges</b><small>Last ran 09:00 · Next 10:00</small></td><td>Every hour</td><td><span class="chip good">On</span></td></tr>
+        <tr><td><b>Proposal hours check</b><small>Last ran 09:00 · Next 10:00</small></td><td>Every hour</td><td><span class="chip good">On</span></td></tr>
+        <tr><td><b>Inbox scan</b><small>Last ran 10:00 · Next 11:00</small></td><td>Every hour</td><td><span class="chip good">On</span></td></tr>
+        <tr><td><b>Payroll changes</b><small>Last ran Mon 06:00 · Next Mon 06:00</small></td><td>Mondays 06:00</td><td><span class="chip good">On</span></td></tr>
+        <tr><td><b>Experience fixes</b><small>Not run yet</small></td><td>Daily 07:00</td><td><span class="chip warn">Paused</span></td></tr>
+        <tr><td><b>Release readiness</b><small>Last ran Nov 28</small></td><td>Daily 08:00</td><td><span class="chip warn">Paused</span></td></tr>
+      </tbody></table>
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px">The link lands here (<code>#agent-jobs</code>). Jobs that are on come first.</p></div>
+  </div>
+</section>
+
 <!-- ================= 156 New release opens chat's suggestions ================= -->
 <section data-change="156-new-release-suggestions" id="156-new-release-suggestions" data-roles="admin pm" data-title="New release suggestions" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
   <h1>New release opens chat with suggestions</h1>

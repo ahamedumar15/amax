@@ -9,7 +9,7 @@ const { SeriesChart } = await import("../components/overview/SeriesChart");
 const pin = { label: "Hours logged", tool: "get_hours_trend", args: {} };
 const series = { id: "hours", title: "Hours logged", pin, kind: "series" as const, labels: ["W41", "W42"], series: [{ name: "Logged by agents", data: [1, 2] }],
   filters: [{ param: "hw", label: "Period", value: "12", options: [{ value: "12", label: "Last 12 weeks" }] }] };
-const activity = (running: number | null) => createElement(ActivityFeed, { activity: { items: [], failed: [], readable: true }, running });
+const activity = (running: number | null) => createElement(ActivityFeed, { activity: { items: [], failed: [], readable: true }, running: running === null ? null : Array.from({ length: running }, (_, i) => ({ title: `Job ${i}`, nextRunAt: null, timezone: null })) });
 
 // Review round 3 (R3): a card's pin shows when the card is hovered only as a direct child of its head
 // (`.pinnable:hover>.card-head>.pin`). Inside `.actions` it stays invisible to mouse users.

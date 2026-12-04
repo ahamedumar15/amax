@@ -5,7 +5,9 @@ import { logError } from "@amax/core/server";
 export const AGENT_ACTIVITY_LIMIT = 10;
 
 type Feed = { id: string; title?: string; activity?: (viewer: never, limit: number, opts?: { agentOnly?: boolean }) => Promise<ActivityItem[]> };
-type Job = { enabled: boolean };
+type Job = { enabled: boolean; title: string; nextRunAt: string | null; timezone: string | null };
+/** 159 AC-7: a job that is on, as the badge lists it. */
+export type RunningJob = Pick<Job, "title" | "nextRunAt" | "timezone">;
 
 /** What the Agent activity card shows: the lines, the feeds that failed, and whether the viewer may read any feed. */
 export type AgentActivity = { items: ActivityItem[]; failed: string[]; readable: boolean };
@@ -23,11 +25,12 @@ export async function agentActivity(viewer: Viewer, modules: readonly Feed[], li
 }
 
 // 157 AC-10, AC-11: the "N running" badge counts the agent jobs switched on. A viewer who can't read them gets no
-// badge (0); a failed read gives null, which the card shows as unavailable rather than as none running.
-export async function runningAgents(viewer: Viewer, permission: string, jobs: (v: Viewer) => Promise<Job[]>): Promise<number | null> {
-  if (!can(viewer, permission)) return 0;
+// badge (none); a failed read gives null, which the card shows as unavailable rather than as none running. 159 AC-7: the
+// jobs themselves, so the badge's list and its count come from the same read.
+export async function runningAgents(viewer: Viewer, permission: string, jobs: (v: Viewer) => Promise<Job[]>): Promise<RunningJob[] | null> {
+  if (!can(viewer, permission)) return [];
   try {
-    return (await jobs(viewer)).filter((j) => j.enabled).length;
+    return (await jobs(viewer)).filter((j) => j.enabled).map(({ title, nextRunAt, timezone }) => ({ title, nextRunAt, timezone }));
   } catch (e) {
     logError("overview.agent-jobs", e);
     return null;

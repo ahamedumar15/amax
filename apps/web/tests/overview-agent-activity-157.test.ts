@@ -21,9 +21,10 @@ describe("157 Agent activity on the Overview", () => {
   });
 
   it("AC-10 the running badge counts enabled agent jobs, and is 0 for a viewer who can't read them", async () => {
-    const jobs = async () => [{ enabled: true }, { enabled: false }, { enabled: true }];
-    expect(await runningAgents(admin, "suggestions:read", jobs)).toBe(2);
-    expect(await runningAgents(viewer("Nobody"), "suggestions:read", jobs)).toBe(0);
+    const job = (title: string, enabled: boolean) => ({ title, enabled, nextRunAt: null, timezone: null });
+    const jobs = async () => [job("Nudges", true), job("Paused", false), job("Inbox scan", true)];
+    expect((await runningAgents(admin, "suggestions:read", jobs))?.map((j) => j.title)).toEqual(["Nudges", "Inbox scan"]);
+    expect(await runningAgents(viewer("Nobody"), "suggestions:read", jobs)).toEqual([]);
   });
 
   it("AC-11 a failed feed is named, not shown as no activity; a failed job count is unavailable, not zero; no readable feed hides the card", async () => {

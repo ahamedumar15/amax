@@ -3,7 +3,7 @@ import type { McpToolDef, SearchHit } from "@amax/core";
 import type { Viewer } from "@amax/auth";
 import { ToolError } from "@amax/mcp";
 import { PHASES, proposalHref } from "./contracts";
-import { pinOf } from "./pins";
+import { noteOffers, pinOf } from "./pins";
 import { ctxFor } from "./server/context";
 import { getActivity, listActivity } from "./server/activity";
 import { markTaskDone, reopenTask, TaskInput } from "./server/tasks";
@@ -86,7 +86,7 @@ export const mcpTools: McpToolDef[] = [
   // one, a pin of a note is read again with every argument it was saved with; the release itself pins via get_release.
   tool({ ...read, name: "get_release_note",
     description: "The PROD or UAT release note of a release (env prod or uat), by releaseId or by project key and version: the fields amax fills into the Word template, and download, the path of the .docx. offered false gives the reason (PROD needs a completed Prod release, UAT a deployment to UAT). URLs, issue types and known issues aren't held by amax: the author fills them in.",
-    input: releaseRef.extend({ env: NoteEnv }), run: async (v, a) => { checkReleaseRef(a); return releaseNoteOf(v, a, a.env); } }),
+    input: releaseRef.extend({ env: NoteEnv }), offers: noteOffers, run: async (v, a) => { checkReleaseRef(a); return releaseNoteOf(v, a, a.env); } }),
   tool({ name: "create_project", description: "Create a project. Key: 2-10 capitals, e.g. CON.", scope: "write", permission: "delivery:project:create",
     input: z.object({ key: z.string(), name: z.string(), client: z.string(), billing: z.enum(["fixed", "t&m", "retainer", "internal"]) }),
     service: createProject, run: (v, a, s = "mcp") => createProject(ctxFor(v, s), a) }),

@@ -1,11 +1,20 @@
 import type { ReactNode } from "react";
+import { inApp } from "../../lib/in-app";
 
-// The model writes light markdown; render **bold**, `code`, line breaks, "- " and "1. " lists and pipe tables as React
-// elements (never HTML), so model text can't inject markup.
+// The model writes light markdown; render **bold**, `code`, [links](/path), line breaks, "- " and "1. " lists and pipe
+// tables as React elements (never HTML), so model text can't inject markup.
+const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/;
+
+// 159 AC-3: a link only to an amax page; any other href (a scheme, "//host", a relative path) stays as the text written.
+function link(part: string, key: string): ReactNode {
+  const m = part.match(LINK);
+  return m && inApp(m[2]) ? <a key={key} href={m[2]}>{m[1]}</a> : part;
+}
+
 function inline(text: string, key: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <b key={`${key}-${i}`}>{part.slice(2, -2)}</b>
-      : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? <code key={`${key}-${i}`}>{part.slice(1, -1)}</code> : part);
+      : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? <code key={`${key}-${i}`}>{part.slice(1, -1)}</code> : link(part, `${key}-${i}`));
 }
 
 const isRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);

@@ -72,3 +72,20 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
     expect(violations.map((v) => `${scheme} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
+
+test("159 AC-6, AC-7 and AC-11 'N running' lists the jobs that are on and leads to the Agent jobs card", async ({ page }) => {
+  await page.goto("/signin");
+  await page.getByLabel("Demo user (fixtures only)").fill("maya@lumenlabs.test");
+  await page.getByRole("button", { name: "Sign in as demo user" }).click();
+  const link = page.getByRole("link", { name: /^\d+ running agent jobs: see which$/ });
+  await expect(page.getByRole("heading", { name: "Agent activity" })).toBeVisible();
+  test.skip((await link.count()) === 0, "no agent job is on in this database (the scheduler hasn't made any yet)");
+  const n = Number((await link.textContent())!.match(/^\d+/)![0]);
+  await link.focus();
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toBeVisible();
+  await expect(tip.locator("li")).toHaveCount(Math.min(n, 5));
+  await link.press("Enter");
+  await expect(page).toHaveURL(/\/suggestions#agent-jobs$/);
+  await expect(page.locator("#agent-jobs").getByRole("heading", { name: "Agent jobs" })).toBeVisible();
+});

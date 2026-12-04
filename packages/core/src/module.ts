@@ -169,7 +169,17 @@ export type McpToolDef = {
   card?: (viewer: never, input: never) => Promise<ToolCard>;
   /** How a pin on this read tool names what it shows (059); the registry checks it at startup. */
   pin?: PinSpec;
+  /**
+   * 159: what a read tool's result offers in chat besides its text: files to download and records to pin, read from
+   * the result the viewer was allowed to see. Without it, a tool with a record pin spec offers that record's pin.
+   */
+  offers?: (result: never, input: never) => ToolOffers;
 };
+
+/** 159: a file a read serves (`href` an in-app path, `label` the button's text, `name` its accessible name), and pins it offers. */
+export type FileOffer = { href: string; label: string; name: string };
+export type PinOffer = { label: string; tool: string; args: Record<string, unknown> };
+export type ToolOffers = { files?: FileOffer[]; pins?: PinOffer[] };
 
 /**
  * A pin names one record by its stable id, never by a name or key that can be renamed (059).
