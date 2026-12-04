@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { hasDb } from "@amax/db/testdb";
 import { withTenant } from "@amax/db";
-import { currentMonth } from "@amax/delivery/contracts";
+import { currentDay } from "@amax/delivery/contracts";
 import { weekTotals } from "../contracts";
-import { hoursLeaders } from "../server/leaders";
+import { hoursLeaders, leadersAt } from "../server/leaders";
 import { timeOverview } from "../server/overview";
 import manifest from "../module";
 import { T, timeDb } from "./db";
@@ -30,17 +30,21 @@ describe.skipIf(!hasDb)("160 the Time leader (Postgres)", () => {
     expect((await hoursLeaders(maya)).leaders.find((l) => l.userId === top.userId)!.hours).toBeCloseTo(await logged(top.userId), 2);
   });
 
-  it("AC3 review round 1: Time's month is the one Shipped counts, the UTC month of Delivery's clock, pin included", async () => {
+  it.each([
+    ["mid-month: entries dated after the clock's day don't count, as for Shipped", "2026-10-10", "2026-10"],
+    ["another month: Time follows the clock's month", "2026-09-30", "2026-09"],
+  ])("AC3 review rounds 1 and 2, %s", async (_n, day, month) => {
     const maya = await db.as("maya");
-    expect((await hoursLeaders(maya)).month).toBe(await withTenant(db.app, T, (tx) => currentMonth(tx)));
-    const [was] = await withTenant(db.app, T, (tx) => tx.execute(sql`select today::text as today from delivery.clock_pin`));
-    await withTenant(db.app, T, (tx) => tx.execute(sql`insert into delivery.clock_pin (tenant_id, today) values (${T}, '2026-09-30') on conflict (tenant_id) do update set today = excluded.today`));
-    try {
-      expect((await hoursLeaders(maya)).month).toBe("2026-09");
-      expect(await withTenant(db.app, T, (tx) => currentMonth(tx))).toBe("2026-09");
-    } finally {
-      await withTenant(db.app, T, (tx) => (was ? tx.execute(sql`update delivery.clock_pin set today = ${was.today as string}`) : tx.execute(sql`delete from delivery.clock_pin`)));
-    }
+    const rollback = new Error("rollback");
+    await expect(withTenant(db.app, T, async (tx) => {
+      await tx.execute(sql`insert into delivery.clock_pin (tenant_id, today) values (${T}, ${day}) on conflict (tenant_id) do update set today = excluded.today`);
+      expect(await currentDay(tx)).toBe(day);
+      const got = await leadersAt(tx, maya, {}, 100);
+      expect(got.month).toBe(month);
+      const [r] = await tx.execute(sql`select coalesce(sum(hours), 0) as h from time.entry where deleted_at is null and day between ${`${month}-01`}::date and ${day}::date`);
+      expect(got.leaders.reduce((t, l) => t + l.hours, 0)).toBeCloseTo(Number(r.h), 2);
+      throw rollback;
+    })).rejects.toBe(rollback);
   });
 
   it("AC4 counts only the people whose weeks the viewer may see", async () => {

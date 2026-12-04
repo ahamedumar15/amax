@@ -11,6 +11,7 @@ import { releaseDay } from "./release-status";
 import { isWithdrawn, ownerShownIn, withdrawnIn } from "./readiness";
 import { LATEST_DEPLOYMENTS, proposalInProd } from "./in-prod";
 import { computePortfolio, portfolioFacts } from "./portfolio";
+import { clockOf } from "./clock";
 
 export const read = async <T>(viewer: Viewer, fn: (tx: Tx) => Promise<T>) => {
   if (!can(viewer, "delivery:read")) throw new ForbiddenError("delivery:read", "delivery");
@@ -145,8 +146,6 @@ export const getProject = (v: Viewer, key: string | undefined, projectId?: strin
     return { project: withComputed!, proposals, closedBy: { agents: Number(c?.agents ?? 0), people: Number(c?.people ?? 0), automation: Number(c?.automation ?? 0) } };
   });
 
-export { clockOf } from "./clock";
-import { clockOf } from "./clock";
 export const today = (v: Viewer) => read(v, clockOf);
 /** The end of "today" (UTC): windows stop there, so a pin earlier than real time never counts later rows (final review). */
 export const endOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString();

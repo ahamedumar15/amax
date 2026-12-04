@@ -2,7 +2,8 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Viewer } from "@amax/auth";
 import { unsuccessfulDeployment } from "../contracts";
-import { clockOf, getRelease, read, type ReleaseRef } from "./queries";
+import { getRelease, read, type ReleaseRef } from "./queries";
+import { clockOf } from "./clock";
 import { categoryLabel, dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
 

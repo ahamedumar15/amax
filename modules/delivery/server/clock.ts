@@ -12,5 +12,8 @@ export const clockOf = async (tx: Tx): Promise<Date> => {
 
 export const monthStart = (d: Date, by = 0) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1)).toISOString();
 
-/** 160 review round 1: "this month" for both of the Overview's top-contributor tabs: the UTC calendar month of the clock. */
-export const currentMonth = async (tx: Tx) => monthStart(await clockOf(tx)).slice(0, 7);
+/**
+ * 160 review rounds 1 and 2: the clock's day (YYYY-MM-DD, UTC), the contract that gives the Overview's top-contributor
+ * tabs one window: from the 1st of its month to the end of that day, as Shipped and its count use.
+ */
+export const currentDay = async (tx: Tx) => (await clockOf(tx)).toISOString().slice(0, 10);

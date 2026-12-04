@@ -1,7 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Tx } from "@amax/db";
 import { entityZone } from "@amax/workflows";
-import { clockOf } from "./queries";
+import { clockOf } from "./clock";
 import { invalid } from "./refusal";
 import type { Emitted } from "@amax/core/server";
 import { EVENTS, releaseHref, type ReleaseStatusChanged } from "../contracts";

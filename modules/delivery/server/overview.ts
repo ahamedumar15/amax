@@ -3,12 +3,12 @@ import { withTenant, type Tx } from "@amax/db";
 import { can, type Viewer } from "@amax/auth";
 import type { OverviewPanel, OverviewPart, OverviewWaiting } from "@amax/core";
 import { ForbiddenError, getRuntime } from "@amax/core/server";
-import { ACTIVE, clockOf, listReleases, phaseCounts, type ReleaseRow } from "./queries";
+import { ACTIVE, listReleases, phaseCounts, type ReleaseRow } from "./queries";
 import { isReadyToVerify, overEstimate, ownerShownIn } from "./readiness";
 import type { Phase } from "../contracts";
 import { StageWord, unsuccessful } from "./deployment-status";
 import { shippedBetween, shippedLeaders, shippedNote } from "./leaders";
-import { monthStart } from "./clock";
+import { clockOf, monthStart } from "./clock";
 
 const read = <T>(v: Viewer, fn: (tx: Tx) => Promise<T>) => {
   if (!can(v, "delivery:read")) throw new ForbiddenError("delivery:read", "delivery");

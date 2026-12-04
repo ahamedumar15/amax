@@ -39,8 +39,9 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
    - It counts every live time entry dated in the month, drafts included, deleted entries not.
    - Hours agents logged for the person count toward their total (Q4).
    - The note reads "X h logged this month, Y h by agents for them". The agents part is left out when Y is 0.
-   *Review round 1:* "the same calendar month" is Delivery's `currentMonth` contract, the UTC month of Delivery's
-   clock (its clock pin, else now). Both tabs read it, so they can't name different months.
+   *Review rounds 1 and 2:* "the same calendar month" is one window for both tabs. It runs from the 1st of the month
+   of Delivery's `currentDay` (the clock pin, else today in UTC) up to that day, so entries dated after it don't count,
+   as for Shipped.
    - Ties go by the latest entry, then by name.
 4. **AC-4** **Whose hours.** The Time ranking only covers hours the viewer may see under Time's own rule
    (`hoursVisibleTo`), so it never names, or counts, hours that Team time would hide from them.
@@ -73,7 +74,8 @@ What changes on screen, and where to see it: [`160-top-contributor-tabs`](../../
 - [x] `T3` — Time leader: `monthLeaders` contract (live entries in the month, drafts and agent hours included, ties by latest entry then name, limited by `hoursVisibleTo`); the Time hook adds it as a panel in the shared group; `get_hours_leaders` read tool for the pin (AC-3, AC-4, AC-7 Time)
   Files: modules/time/contracts.ts, modules/time/server/leaders.ts, modules/time/server/overview.ts, modules/time/mcp.ts, modules/time/tests/hours-leaders-160.test.ts
   Build: `get_hours_leaders` takes an optional `month`. Review round 1:
-  - the default month is Delivery's `currentMonth` (moved with `clockOf` into `delivery/server/clock.ts`, so the contract doesn't pull in `queries.ts` and import itself in a cycle);
+  - the default month is the one Delivery's clock gives. `clockOf` moved into `delivery/server/clock.ts`, so the contract doesn't pull in `queries.ts` and import itself in a cycle;
+  - round 2: the contract is `currentDay`, and Time stops at that day. A Delivery contract test covers it (pinned, unpinned, and the UTC day edge), and the README lists it. The callers import `clockOf` from `./clock`. The clock tests pin inside a transaction that rolls back, so the shared tenant is never changed;
   - the ranking lives in `time/server/leaders.ts`, not `contracts.ts`, and filters with `hoursVisibleTo`.
   Depends: T1
 - [x] `T4` — Merge panels by group in `gatherOverview`: Time's leader joins Delivery performance as a tab; Shipped alone without Time; a failed Time hook shows "Couldn't load" in its tab; module graph stays clean (AC-6)
