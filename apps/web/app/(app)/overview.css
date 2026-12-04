@@ -97,6 +97,7 @@
 .overview-cols .waiting .os-ok{width:20px;height:20px;border-radius:50%;background:var(--chip-good-bg);color:var(--chip-good);display:grid;place-items:center;font-size:12px;font-weight:800}
 .overview-cols .waiting .os-foot{font-size:12.5px;color:var(--ink-2);margin:6px 8px 0}
 .overview-cols .waiting .os-foot a{color:var(--ink);font-weight:600}
+.overview-cols .waiting .os-foot.os-more{margin:0;padding:0 20px 14px}
 @media (prefers-reduced-motion:no-preference){.overview-cols .waiting .os-row{transition:background-color .15s}}
 @media (max-width:640px){
   .overview-cols .waiting .os-sec{padding:12px 14px 14px}

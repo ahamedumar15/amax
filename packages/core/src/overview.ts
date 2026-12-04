@@ -19,6 +19,8 @@ export type OverviewWaiting = { id: string; group: OverviewGroup; title: string;
 
 /** 162 AC-2: the Overall summary's groups, in the order they show. */
 export const OVERVIEW_GROUPS = ["decision", "approval", "alert", "release"] as const;
+/** 163 review: how many recently completed releases the summary shows; the producer and the card share this one limit. */
+export const OVERVIEW_RELEASES = 5;
 export type OverviewGroup = (typeof OVERVIEW_GROUPS)[number];
 
 /** A read-only select that changes a panel through the URL. Only listed values are accepted. */

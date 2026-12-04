@@ -36,8 +36,9 @@ describe.skipIf(!hasDb)("162 recently completed releases (Postgres)", () => {
     const part = await deliveryOverview(db.sahan);
     const rows = part.waiting!.filter((w) => w.group === "release");
     expect(rows.map((w) => [w.title, w.pin.tool, w.pin.args])).toEqual(list.map((r) => [`${r.projectName} ${r.version}`, "get_release", { releaseId: r.id }]));
-    // 163 AC-5: each row reads "Completed <day> · by <who>", and the group links to the completed releases.
-    expect(rows[1].detail).toBe(`Completed ${new Date(`${list[1].day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} · by Claude for ${db.sahan.name}`);
+    // 163 AC-5: each row reads "Completed <day>", who released it is its own item (marked when an agent), and the group
+    // links to the completed releases.
+    expect([rows[1].detail, rows[1].raisedBy, rows[1].agent]).toEqual([`Completed ${new Date(`${list[1].day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`, `Claude for ${db.sahan.name}`, true]);
     expect(part.groups![0].href).toBe("/delivery/releases?status=completed");
   });
 

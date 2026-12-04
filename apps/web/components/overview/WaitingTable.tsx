@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { OverviewGroup, OverviewWaiting } from "@amax/core";
+import { OVERVIEW_RELEASES, type OverviewGroup, type OverviewWaiting } from "@amax/core";
 import { openChat, PinButton } from "@amax/ui";
 import { useSnoozed } from "./useSnoozed";
-import { AlertCard, DecisionRow, ReleaseRow, selectable, SummarySection, type GroupHead } from "./WaitingGroup";
+import { DecisionRow, selectable, SummarySection, type GroupHead } from "./WaitingGroup";
+import { AlertCard, ReleaseRow } from "./SummaryRows";
 
 const SHOWN = 6;
 
@@ -19,7 +20,8 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
   const shown = all.slice(0, SHOWN);
   const pending = shown.filter(selectable);
   const alerts = shown.filter((i) => !selectable(i));
-  const releases = given.filter((i) => i.group === "release");
+  const waitingDecisions = all.filter(selectable).length;
+  const releases = given.filter((i) => i.group === "release").slice(0, OVERVIEW_RELEASES);
   const head = groups.find((g) => g.group === "release");
   const [picked, setPicked] = useState<string[]>([]);
   const chosen = pending.filter((i) => picked.includes(i.id));
@@ -30,12 +32,11 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
       <div className="card-head"><h2>Overall summary</h2></div>
       {!shown.length && !releases.length && <p className="muted empty-line">Nothing is waiting on you.</p>}
       {pending.length > 0 && (
-        <SummarySection id="os-decisions" title="Pending decisions" count={pending.length} end={<>
+        <SummarySection id="os-decisions" title="Pending decisions" count={waitingDecisions} end={<>
           <label className="os-all"><input type="checkbox" aria-label="Select all decisions and approvals" checked={chosen.length === pending.length} onChange={(e) => setPicked(e.target.checked ? pending.map((i) => i.id) : [])} />Select all</label>
           <button type="button" className="btn primary sm" disabled={!chosen.length} onClick={() => ask(chosen, `Approve these ${chosen.length} items`)}>Approve selected</button>
         </>}>
           <ul className="os-list">{pending.map((i) => <DecisionRow key={i.id} i={i} now={now} picked={picked.includes(i.id)} toggle={(on) => toggle(i.id, on)} ask={() => ask([i], i.prompt)} />)}</ul>
-          {all.length > SHOWN && <p className="os-foot">Oldest {SHOWN} of {all.length} shown. Ask amax for the rest, or open <Link href="/suggestions">Suggestions</Link>.</p>}
         </SummarySection>
       )}
       {alerts.length > 0 && (
@@ -43,6 +44,8 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
           <div className="os-alerts">{alerts.map((i) => <AlertCard key={i.id} i={i} ask={() => ask([i], i.prompt)} snooze={() => snooze(i.id, i.snoozeDays ?? 0)} />)}</div>
         </SummarySection>
       )}
+      {/* Review round 1: the six are decisions and alerts together, so the note about the rest sits under both. */}
+      {all.length > SHOWN && <p className="os-foot os-more">Oldest {SHOWN} of {all.length} shown. Ask amax for the rest, or open <Link href="/suggestions">Suggestions</Link>.</p>}
       {releases.length > 0 && (
         <SummarySection id="os-releases" title="Recently completed releases" count={releases.length} end={<>
           {head?.href && <Link className="os-viewall" href={head.href}>View all<span className="sr"> completed releases</span></Link>}

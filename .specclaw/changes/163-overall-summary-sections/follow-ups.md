@@ -1,0 +1,7 @@
+# Follow-ups
+
+Deferred by the review loop: minors and pre-existing findings.
+
+- [minor AGENTS-4] `apps/web/components/overview/WaitingGroup.tsx:79` ReleaseRow shows who completed the release only as plain detail text and drops i.agent. The 162 row used the 'chip agent' class to mark an agent, and DecisionRow still marks one through Meta's agent flag. A release completed by 'Claude for Ayesha' (as in the mock) no longer looks like agent work. Fix: render 'by <raisedBy>' as its own Meta item with agent: i.agent. (round 1) <!-- fp:db6bdf7ff842 class:other -->
+- [minor B11] `apps/web/tests/overview-summary-groups-162.test.ts:62` The UI's RELEASES cap was removed, and AC6 was changed to feed in exactly 5 releases, so it no longer tests that the card shows at most five. The limit now lives only in Delivery's COMPLETED_SHOWN. Either drop 'with up to five releases apart' from the test name or assert the cap where it now lives (the Delivery query). (round 1) <!-- fp:0353e251f124 class:other -->
+- [minor B6] `apps/web/components/overview/WaitingTable.tsx:24` The `RELEASES` cap was removed, so the card now shows every release any part sends. The only guard is Delivery's own limit, and the unit test that checked the cap was rewritten to send exactly 5. If the producer ever sends more, the section grows with nothing to stop it. Keep a cap in the card, or add a contract test on the producer's limit. (round 1) <!-- fp:6304fc77fd3d class:other -->

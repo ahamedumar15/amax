@@ -27,6 +27,11 @@ describe("163 the Overall summary in sections", () => {
     ["2 days, amber", "2026-12-02T12:00:00Z", { text: "2 d", tone: "warn", said: ", waiting long" }],
     ["7 days, red and said to be overdue", "2026-11-27T12:00:00Z", { text: "7 d", tone: "bad", said: ", overdue" }],
     ["5 hours", "2026-12-04T07:00:00Z", { text: "5 h", tone: "", said: "" }],
+    // Review round 1: the number shown and the tone come from the same day count, at every boundary.
+    ["36 hours reads 1 d, neutral", "2026-12-03T00:00:00Z", { text: "1 d", tone: "", said: "" }],
+    ["47 hours reads 1 d, neutral", "2026-12-02T13:00:00Z", { text: "1 d", tone: "", said: "" }],
+    ["156 hours reads 6 d, amber", "2026-11-28T00:00:00Z", { text: "6 d", tone: "warn", said: ", waiting long" }],
+    ["167 hours reads 6 d, amber", "2026-11-27T13:00:00Z", { text: "6 d", tone: "warn", said: ", waiting long" }],
   ])("AC2 the waiting badge: %s", (_n, since, badge) => {
     expect(waitBadge(since, NOW)).toEqual(badge);
   });
@@ -54,10 +59,25 @@ describe("163 the Overall summary in sections", () => {
   });
 
   it("AC5 the releases header has View all and the group's pin; each release has its success mark", () => {
-    const rel = section(html([row("Orbit Notes v0.12.0", "release", "2026-11-20", { detail: "Completed Nov 20 · by Ravi Perera" })]), "os-releases");
+    const rel = section(html([row("Orbit Notes v0.12.0", "release", "2026-11-20", { detail: "Completed Nov 20", raisedBy: "Claude for Ravi", agent: true })]), "os-releases");
     expect(rel).toContain('<a class="os-viewall" href="/delivery/releases?status=completed">View all<span class="sr"> completed releases</span></a>');
     expect(rel).toContain('aria-label="Add Recently completed releases to chat"');
     expect(rel).toContain('<span class="os-ok" aria-hidden="true">✓</span>');
-    expect(rel).toContain("Completed Nov 20 · by Ravi Perera");
+    // Review round 1: who released it is marked when it is an agent.
+    expect(rel).toContain('<div class="os-meta"><span>Completed Nov 20</span><span class="agent">by Claude for Ravi</span></div>');
+  });
+
+  // Review round 1: alerts lead the six, so the count and the note about the rest cover what is not shown.
+  it.each([
+    ["alerts fill the six", 6, 2, { decisions: false, count: null, note: "Oldest 6 of 8 shown." }],
+    ["alerts take four of the six", 4, 5, { decisions: true, count: "5", note: "Oldest 6 of 9 shown." }],
+    ["everything fits", 1, 2, { decisions: true, count: "2", note: null }],
+  ])("the count and the overflow note: %s", (_n, nAlerts, nDecisions, want) => {
+    const out = html([
+      ...Array.from({ length: nAlerts }, (_, i) => row(`a${i}`, "alert", `2026-12-0${i + 1}T00:00:00Z`, { snoozeDays: 30 })),
+      ...Array.from({ length: nDecisions }, (_, i) => row(`d${i}`, "decision", `2026-11-0${i + 1}T00:00:00Z`)),
+    ]);
+    const count = out.match(/<h3 id="os-decisions">Pending decisions<\/h3><span class="os-count">(\d+)</);
+    expect([out.includes('id="os-decisions"'), count?.[1] ?? null, out.match(/Oldest \d+ of \d+ shown\./)?.[0] ?? null]).toEqual([want.decisions, want.count, want.note]);
   });
 });

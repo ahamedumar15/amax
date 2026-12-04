@@ -171,7 +171,7 @@ test("162 and 163: the Overall summary's sections, selection, alerts, and a rece
   expect(await rows.count()).toBeLessThanOrEqual(5);
   const row = rows.first();
   await expect(row).toContainText(`Contoso Portal ${version}`);
-  await expect(row).toContainText(/Completed [A-Z][a-z]{2} \d{1,2} · by Maya/);
+  await expect(row.locator(".os-meta span")).toHaveText([/^Completed [A-Z][a-z]{2} \d{1,2}$/, /^by Maya/]);
   await expect(row.getByRole("checkbox")).toHaveCount(0);
   await expect(row.getByRole("button", { name: `Add Contoso Portal ${version} to chat` })).toHaveCount(1);
   const exportLink = row.getByRole("link", { name: `Export PROD release note for Contoso Portal ${version}` });

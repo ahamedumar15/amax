@@ -56,13 +56,13 @@ describe("162 the Overall summary", () => {
     expect(out).toContain('aria-label="Select all decisions and approvals"');
   });
 
-  it("AC6 six decisions, approvals and alerts are shown, with up to five releases apart", () => {
+  it("AC6 six decisions, approvals and alerts are shown, with at most five releases apart", () => {
     const decisions = Array.from({ length: 8 }, (_, i) => row(`d${i}`, "decision", `2026-11-0${i + 1}`));
-    // 163 review: Delivery sends at most five releases (completed-releases-162), and the card shows what it sends.
-    const releases = Array.from({ length: 5 }, (_, i) => release(`r${i}`, `2026-10-1${i}T09:00:00Z`));
+    // 163 review: the card keeps the shared cap (OVERVIEW_RELEASES) even when a part sends more.
+    const releases = Array.from({ length: 7 }, (_, i) => release(`r${i}`, `2026-10-1${i}T09:00:00Z`));
     const out = html([...decisions, ...releases]);
     expect(out.match(/class="os-title">d\d/g)).toHaveLength(6);
-    expect(out.match(/class="os-title">r\d/g)).toEqual(["r4", "r3", "r2", "r1", "r0"].map((r) => `class="os-title">${r}`));
+    expect(out.match(/class="os-title">r\d/g)).toEqual(["r6", "r5", "r4", "r3", "r2"].map((r) => `class="os-title">${r}`));
     expect(out).toContain("Oldest 6 of 8 shown.");
   });
 });

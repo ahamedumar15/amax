@@ -75,7 +75,7 @@ What changes on screen, and where to see it: [`163-overall-summary-sections`](..
 - [x] `T2` — Delivery gives the releases section its "View all" link (`/delivery/releases?status=completed`) on the group, and a release row reads "Completed <day> · by <person or agent>" (AC-5)
   Files: modules/delivery/server/completed.ts, modules/delivery/server/overview.ts, modules/delivery/tests/completed-releases-162.test.ts
   Depends: T1
-- [x] `T3` — End to end and mock: the Overview e2e at 1440, 1024, 768 and 375 px (no sideways scroll, nothing overlapping), the sections, selection, alerts, Export and View all, and axe in light and dark; update the 068 and 162 e2e for the sections; sync the mock copy (AC-1 to AC-8)
+- [~] `T3` — End to end and mock: the Overview e2e at 1440, 1024, 768 and 375 px (no sideways scroll, nothing overlapping), the sections, selection, alerts, Export and View all, and axe in light and dark; update the 068 and 162 e2e for the sections; sync the mock copy (AC-1 to AC-8)
   Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
   Depends: T2
 

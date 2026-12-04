@@ -12,10 +12,12 @@ export const selectable = (i: OverviewWaiting) => (i.group === "decision" || i.g
  * also said in words for screen readers, never by colour alone.
  */
 export function waitBadge(since: string, now: number) {
-  const h = Math.max(0, Math.round((now - new Date(since).getTime()) / 3_600_000));
-  const text = h < 24 ? `${h} h` : `${Math.round(h / 24)} d`;
-  if (h >= 7 * 24) return { text, tone: "bad", said: ", overdue" } as const;
-  if (h >= 2 * 24) return { text, tone: "warn", said: ", waiting long" } as const;
+  const h = Math.max(0, Math.floor((now - new Date(since).getTime()) / 3_600_000));
+  // Review round 1: one day count gives both the number shown and the tone, so they never disagree at a boundary.
+  const d = Math.floor(h / 24);
+  const text = h < 24 ? `${h} h` : `${d} d`;
+  if (d >= 7) return { text, tone: "bad", said: ", overdue" } as const;
+  if (d >= 2) return { text, tone: "warn", said: ", waiting long" } as const;
   return { text, tone: "", said: "" } as const;
 }
 
@@ -32,7 +34,7 @@ export function SummarySection({ id, title, count, end, children }: Head) {
 }
 
 /** One metadata line under a title, in order; an agent (or the person it acted for) is marked as elsewhere. */
-const Meta = ({ items }: { items: { text: string | null; agent?: boolean }[] }) => (
+export const Meta = ({ items }: { items: { text: string | null; agent?: boolean }[] }) => (
   <div className="os-meta">{items.filter((m) => m.text).map((m, n) => <span key={n} className={m.agent ? "agent" : undefined}>{m.text}</span>)}</div>
 );
 
@@ -49,38 +51,6 @@ export function DecisionRow({ i, now, picked, toggle, ask }: { i: OverviewWaitin
       <span className="os-badge"><span className={w.tone ? `chip ${w.tone}` : "chip"}>Waiting <time dateTime={i.since}>{w.text}</time><span className="sr">{w.said}</span></span></span>
       <span className="os-actions">
         <button type="button" className="btn sm" title="Ask amax" onClick={ask}>{i.action}</button>
-        <PinButton pin={i.pin} inline />
-      </span>
-    </li>
-  );
-}
-
-// 163 AC-4: a nudge, as its own amber card. "Not now" hides it in this browser (116); nothing is written.
-export function AlertCard({ i, ask, snooze }: { i: OverviewWaiting; ask: () => void; snooze: () => void }) {
-  return (
-    <div className="os-alert">
-      <span className="os-ico" aria-hidden="true">!</span>
-      <div className="os-text"><b>{i.title}</b>{i.detail && <small>{i.detail}</small>}</div>
-      <span className="os-actions">
-        <button type="button" className="btn sm" title="Ask amax" onClick={ask}>{i.action}</button>
-        {i.snoozeDays && <button type="button" className="btn sm" onClick={snooze}>Not now<span className="sr"> ({i.snoozeDays} days): {i.title}</span></button>}
-        <PinButton pin={i.pin} inline />
-      </span>
-    </div>
-  );
-}
-
-// 163 AC-5: a recently completed release. Its Export is a plain download of its PROD note (a read, 158), never chat.
-export function ReleaseRow({ i }: { i: OverviewWaiting }) {
-  return (
-    <li className="os-row os-rel">
-      <span className="os-ok" aria-hidden="true">✓</span>
-      <div className="os-text">
-        <div className="os-title">{i.title}</div>
-        <Meta items={[{ text: i.detail }]} />
-      </div>
-      <span className="os-actions">
-        {i.download && <a className="btn sm" href={i.download} download aria-label={`Export PROD release note for ${i.title}`}>Export</a>}
         <PinButton pin={i.pin} inline />
       </span>
     </li>
