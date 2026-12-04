@@ -75,10 +75,32 @@ What changes on screen, and where to see it: [`163-overall-summary-sections`](..
 - [x] `T2` — Delivery gives the releases section its "View all" link (`/delivery/releases?status=completed`) on the group, and a release row reads "Completed <day> · by <person or agent>" (AC-5)
   Files: modules/delivery/server/completed.ts, modules/delivery/server/overview.ts, modules/delivery/tests/completed-releases-162.test.ts
   Depends: T1
-- [~] `T3` — End to end and mock: the Overview e2e at 1440, 1024, 768 and 375 px (no sideways scroll, nothing overlapping), the sections, selection, alerts, Export and View all, and axe in light and dark; update the 068 and 162 e2e for the sections; sync the mock copy (AC-1 to AC-8)
+- [x] `T3` — End to end and mock: the Overview e2e at 1440, 1024, 768 and 375 px (no sideways scroll, nothing overlapping), the sections, selection, alerts, Export and View all, and axe in light and dark; update the 068 and 162 e2e for the sections; sync the mock copy (AC-1 to AC-8)
   Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
   Depends: T2
 
 ## Verify
+
+**Verdict:** PASS
+
+- AC-1: pass — `overview-sections-163.test.ts` AC1 (three sections in order, each labelled by its heading with its count, no table); e2e "162 and 163" finds the regions by heading.
+- AC-2: pass — decisions and approvals in one list, oldest first, six at most; the badge table (5 h, 1 d, 36 h, 47 h neutral; 2 d, 156 h, 167 h amber; 7 d red, read out as overdue; an unparsable date shows "–"); the count and "Oldest 6 of N" table covers alerts filling and overflowing the six.
+- AC-3: pass — Select all and Approve selected in the Pending decisions header (unit AC3); e2e selects and sends "Approve these N items".
+- AC-4: pass — each alert an amber card with icon, action, Not now and pin, no checkbox (unit AC4); the Active alerts count covers every alert, not only those in the six.
+- AC-5: pass — at most five (`OVERVIEW_RELEASES`, shared by Delivery and the card; 162 test sends 7, shows 5), newest first, "Completed <day>" and "by <who>" marked when an agent, Export by keyboard downloads the PROD note, View all links to `/delivery/releases?status=completed` (`completed-releases-162.test.ts`, e2e).
+- AC-6: pass — e2e at 1440, 1024, 768 and 375 px: no sideways scroll, nothing overlapping.
+- AC-7: pass — tokens only; shots in light and dark, and at 375 px dark.
+- AC-8: pass — axe clean on the Overview in light and dark (e2e).
+
+Commands:
+- `vitest run --config ../../vitest.config.ts --dir .` in apps/web with the test DB: 59 files, 516/516 passed (exit 0) at 21e3d24b.
+- `vitest run tests/completed-releases-162.test.ts` in modules/delivery with the test DB: 5/5 (exit 0).
+- `tsc --noEmit` in apps/web, modules/delivery, packages/core: exit 0.
+- `playwright test overview.spec.ts -g "162 and 163"` against the e2e server: 1 passed (exit 0) at 21e3d24b.
+- `specclaw-verify size`: exit 1 against origin/main, because the stacked branch carries 067–163. This change alone is 183 added and 83 removed production lines since 162 (`aa72b4a2..21e3d24b`, tests, mock and `.specclaw` left out), under the 400 cap.
+- `specclaw-preset-check`: exits 1 repo-wide on the existing comment and max_lines rules; the files this change touches are under the 80-line cap.
+- Review: CLEAN — 4 rounds, final pass 21e3d24b73, models opus/opus; last round 0/0/3 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix. Open minors are in `follow-ups.md`.
+
+Shots: `shots/app-light.png`, `shots/app-dark.png`, `shots/app-375-dark.png`, `shots/mock.png`, `shots/mock-375.png`.
 
 Quality: 872 → 872 duplicated lines (no refactor needed)
