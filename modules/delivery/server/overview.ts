@@ -104,7 +104,7 @@ export async function deliveryOverview(v: Viewer): Promise<OverviewPart> {
     lede: `${counts.inFlight} proposals in flight, ${counts.releasedThisMonth} shipped to Prod this month.`,
     tickets: [{ key: "delivery.proposals", order: 20, tone: "info", label: "Proposals in flight", value: String(counts.inFlight), note: `${counts.building} building, ${counts.verified} verified`, pin: { label: "Proposals in flight", tool: "list_proposals", args: {} } }],
     waiting: [...rollbacks(releases), ...toApprove, ...completed.map(completedRow)],
-    groups: [{ group: "release", pin: { label: "Recently completed releases", tool: "list_recent_releases", args: {} } }],
+    groups: [{ group: "release", pin: { label: "Recently completed releases", tool: "list_recent_releases", args: {} }, href: "/delivery/releases?status=completed" }],
     panels,
   };
 }

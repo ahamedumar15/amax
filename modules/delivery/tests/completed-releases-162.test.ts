@@ -36,6 +36,9 @@ describe.skipIf(!hasDb)("162 recently completed releases (Postgres)", () => {
     const part = await deliveryOverview(db.sahan);
     const rows = part.waiting!.filter((w) => w.group === "release");
     expect(rows.map((w) => [w.title, w.pin.tool, w.pin.args])).toEqual(list.map((r) => [`${r.projectName} ${r.version}`, "get_release", { releaseId: r.id }]));
+    // 163 AC-5: each row reads "Completed <day> · by <who>", and the group links to the completed releases.
+    expect(rows[1].detail).toBe(`Completed ${new Date(`${list[1].day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} · by Claude for ${db.sahan.name}`);
+    expect(part.groups![0].href).toBe("/delivery/releases?status=completed");
   });
 
   // Review round 1: the group's pin reads the rows the card shows, not every completed release.

@@ -32,7 +32,7 @@ export const recentlyCompleted = (v: Viewer) =>
 
 /** 162 AC-3, AC-4: a completed release as a row of the Overall summary; its Export is the PROD note's download (a read). */
 export const completedRow = (r: CompletedRelease): OverviewWaiting => ({
-  id: `delivery:completed:${r.id}`, group: "release", title: `${r.projectName} ${r.version}`, detail: `Completed ${day(r.day)} · released by ${r.by}`, context: r.projectName,
+  id: `delivery:completed:${r.id}`, group: "release", title: `${r.projectName} ${r.version}`, detail: `Completed ${day(r.day)} · by ${r.by}`, context: r.projectName,
   raisedBy: r.by, agent: r.agent, since: r.day, action: "Export", prompt: `Export the PROD release note for ${r.projectName} ${r.version}`,
   pin: releasePin(r), ...(r.download ? { download: r.download } : {}),
 });
