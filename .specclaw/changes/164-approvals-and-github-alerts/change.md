@@ -52,14 +52,14 @@ What changes on screen, and where to see it: [`164-approvals-and-github-alerts`]
 The Overall summary's sections (163) already render approval rows and alert cards, with Ask amax, Not now and pins, so
 the screen needs no new component: each task changes what a producer sends, and T4 checks the screen against the mock.
 
-- [ ] `T1` — Timesheet approvals one row per person and week: the time producer turns each submitted week the viewer may approve into its own approval row ("<person>, <week> timesheet", period Mon–Sun, hours, agent share, Submitted), waiting since submission, pinned to `get_timesheet` by `weekId`, Review prompt naming the person; same eight-week scan; Approve selected unchanged (AC-1, AC-2, AC-3)
+- [x] `T1` — Timesheet approvals one row per person and week: the time producer turns each submitted week the viewer may approve into its own approval row ("<person>, <week> timesheet", period Mon–Sun, hours, agent share, Submitted), waiting since submission, pinned to `get_timesheet` by `weekId`, Review prompt naming the person; same eight-week scan; Approve selected unchanged (AC-1, AC-2, AC-3)
     Files: modules/time/server/overview.ts, modules/time/tests/overview-approvals-164.test.ts
-- [ ] `T2` — GitHub alerts for others: a read of active people with a user account and no GitHub login (not the viewer), scoped to an Admin (everyone) or a project's manager (people allocated this month to projects they manage, through delivery's `managedProjectIds` and allocations' `listAllocations`); a `list_people_without_github` read tool (pin "view"); the overview sends at most two named alerts (longest without, pinned to `get_person`, "Ask amax · Remind to connect", Not now 30 days) and one "N more people" alert pinned to the list; only while the GitHub app is ready (AC-4, AC-5, AC-7)
+- [x] `T2` — GitHub alerts for others: a read of active people with a user account and no GitHub login (not the viewer), scoped to an Admin (everyone) or a project's manager (people allocated this month to projects they manage, through delivery's `managedProjectIds` and allocations' `listAllocations`); a `list_people_without_github` read tool (pin "view"); the overview sends at most two named alerts (longest without, pinned to `get_person`, "Ask amax · Remind to connect", Not now 30 days) and one "N more people" alert pinned to the list; only while the GitHub app is ready (AC-4, AC-5, AC-7)
     Files: modules/git-accounts/server/missing.ts, modules/git-accounts/overview.ts, modules/git-accounts/mcp.ts, modules/git-accounts/module.ts, modules/git-accounts/package.json, modules/git-accounts/tests/others-164.test.ts
-- [ ] `T3` — Remind to connect: the `remind_connect_github` write tool (personId, optional message) through `defineService()`, allowed only for someone who would see that person's alert, audited, emitting `git-accounts.github.remind`; its confirm card; the notification to the person (bell and chosen channels) declared in the module (AC-6)
+- [x] `T3` — Remind to connect: the `remind_connect_github` write tool (personId, optional message) through `defineService()`, allowed only for someone who would see that person's alert, audited, emitting `git-accounts.github.remind`; its confirm card; the notification to the person (bell and chosen channels) declared in the module (AC-6)
     Files: modules/git-accounts/server/remind.ts, modules/git-accounts/contracts.ts, modules/git-accounts/mcp.ts, modules/git-accounts/module.ts, modules/git-accounts/tests/remind-164.test.ts
     Depends: T2
-- [ ] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
+- [x] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
     Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
     Depends: T1, T2, T3
 
@@ -68,3 +68,5 @@ the screen needs no new component: each task changes what a producer sends, and 
 <!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
      line per criterion, quality before → after, preset check, and screenshot paths
      (or "compared by eye: <who>"). -->
+
+Quality: 872 → 872 duplicated lines (no refactor needed; the pairs it lists were there before 164)

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./ask";
+import postgres from "postgres";
 import { completedRelease } from "./releases";
 
 test("008 AC-4, 157 AC-9 and AC-12 the Overview's Agent activity lists only what agents did, naming the person each acted for", async ({ page }) => {
@@ -48,7 +49,7 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
   const waiting = page.locator(".card", { has: page.getByRole("heading", { name: "Overall summary" }) });
   const rollback = waiting.locator("li.os-row", { hasText: "v1.8.0 failed in UAT" });
   await expect(rollback.getByRole("button", { name: "Retry UAT" })).toBeVisible();
-  await expect(waiting.locator("li.os-row", { hasText: "W42 timesheets" })).toHaveCount(1);
+  await expect(waiting.locator("li.os-row", { hasText: ", W42 timesheet" }).first()).toBeVisible();
   for (const r of await waiting.locator("li.os-row, .os-alert").all()) await expect(r.getByRole("button", { name: /^Add .* to chat$/ })).toHaveCount(1);
   await expect(waiting.getByRole("button", { name: "Approve selected" })).toBeDisabled();
   await rollback.getByRole("checkbox").check();
@@ -216,3 +217,48 @@ test("162 and 163: the Overall summary's sections, selection, alerts, and a rece
     expect(violations.map((v) => `${scheme} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
+
+// 164: the summary shows the six oldest, and the e2e database holds older decisions than the fixtures' W42 timesheets,
+// so for this test they are made the oldest (submitted in January); the returned function puts them back.
+async function w42SubmittedFirst() {
+  const url = Object.assign(new URL(process.env.DATABASE_MIGRATE_URL ?? "postgres://amax:amax@127.0.0.1:5440/amax"), { pathname: `/${process.env.E2E_DB ?? "amax_e2e"}` }).toString();
+  const db = postgres(url, { max: 1, onnotice: () => {} });
+  const before = await db`select id, submitted_at from time.week where status = 'submitted' and iso_year = 2026 and iso_week = 42`;
+  await db`update time.week set submitted_at = '2026-01-05T09:00:00Z' where id in ${db(before.map((r) => r.id as string))}`;
+  return async () => {
+    for (const r of before) await db`update time.week set submitted_at = ${r.submitted_at as Date} where id = ${r.id as string}`;
+    await db.end();
+  };
+}
+
+test("164 AC-1, AC-2, AC-3 and AC-8 a timesheet waiting for approval is one row per person and week", async ({ page }) => {
+  const restore = await w42SubmittedFirst();
+  try { await approvals(page); } finally { await restore(); }
+});
+
+async function approvals(page: Page) {
+  await signIn(page, "maya@lumenlabs.test", "/");
+  const pending = page.locator(".card", { has: page.getByRole("heading", { name: "Overall summary" }) }).getByRole("region", { name: "Pending decisions" });
+  const weeks = pending.locator("li.os-row", { hasText: /, W42 timesheet/ });
+  await expect(weeks.first()).toBeVisible();
+  expect(await weeks.count()).toBeGreaterThanOrEqual(2);
+  const first = weeks.first();
+  const name = (await first.locator(".os-title").innerText()).split(",")[0];
+  await expect(first.locator(".os-tag")).toHaveText("Approval");
+  await expect(first.locator(".os-meta")).toContainText("Oct 12 – Oct 18");
+  await expect(first.locator(".os-meta")).toContainText(/[\d.]+ h, \d+% from agents · Submitted/);
+  await expect(first.getByRole("button", { name: `Add ${name}, W42 timesheet to chat` })).toHaveCount(1);
+  await first.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByLabel("Message amax")).toHaveValue(`Review ${name}'s W42 timesheet`);
+
+  // AC-3: two people's weeks, chosen together, go to chat as one request; chat approves only after its confirm.
+  await weeks.nth(0).getByRole("checkbox").check();
+  await weeks.nth(1).getByRole("checkbox").check();
+  await pending.getByRole("button", { name: "Approve selected" }).click();
+  await expect(page.getByLabel("Message amax")).toHaveValue("Approve these 2 items");
+
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await pending.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${width} px`).toBe(true);
+  }
+}

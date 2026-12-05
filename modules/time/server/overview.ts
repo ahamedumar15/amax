@@ -6,7 +6,8 @@ import { projectNames, read, round1 } from "./read";
 import { currentWeek } from "./rules";
 import { teamWeek } from "./team";
 import { hoursLeader } from "./leaders";
-import { weekKey, weekStart, workDays, type IsoWeek } from "../week";
+import { weekKey, workDays, type IsoWeek } from "../week";
+import { approvalRow } from "./overview-approval";
 
 const PERIODS = [{ value: "12", label: "Last 12 weeks" }, { value: "26", label: "Last 26 weeks" }];
 const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100) : 0);
@@ -15,8 +16,8 @@ const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100)
 export const hoursTrend = (v: Viewer, a: { weeks?: number; projectId?: string }) =>
   read(v, async (tx) => weeklyHours(tx, v, { last: await currentWeek(tx, v.userId), weeks: a.weeks ?? 12, projectId: a.projectId }));
 
-// 104 AC-15: submitted weeks wait whatever week they're from, so the Overview lists the newest WAITING_WEEKS weeks that
-// hold a timesheet this viewer can approve. Review round 1: the limit applies after the approver check, so weeks waiting
+// 104 AC-15: submitted weeks wait whatever week they're from, so the Overview looks at the newest WAITING_WEEKS weeks that
+// hold a timesheet this viewer can approve; 164 AC-1: each of their timesheets is its own row. Review round 1: the limit applies after the approver check, so weeks waiting
 // on other approvers can't push this viewer's out; SCAN_WEEKS bounds how far back it looks.
 const WAITING_WEEKS = 8;
 const SCAN_WEEKS = 52;
@@ -24,15 +25,14 @@ async function waiting(v: Viewer) {
   const weeks = await read(v, async (tx) => (await tx.execute(sql`select distinct iso_year, iso_week from time.week where status = 'submitted' order by iso_year desc, iso_week desc limit ${SCAN_WEEKS}`))
     .map((r) => ({ year: Number(r.iso_year), week: Number(r.iso_week) })));
   const out: OverviewWaiting[] = [];
+  let weeksSeen = 0;
   for (const w of weeks) {
-    if (out.length === WAITING_WEEKS) break;
+    if (weeksSeen === WAITING_WEEKS) break;
     const team = await teamWeek(v, w);
     const rows = team.rows.filter((r) => r.status === "submitted" && r.canApprove);
     if (!rows.length) continue;
-    const hours = round1(rows.reduce((t, r) => t + r.total, 0));
-    out.push({ id: `time:${team.key}`, group: "approval", title: `${team.key.replace(/^\d{4}-/, "")} timesheets`, detail: `${rows.length} submitted, ${hours} h, ${pct(rows.reduce((t, r) => t + r.agentHours, 0), hours)}% from agents`,
-      context: `${rows.length} ${rows.length === 1 ? "person" : "people"}`, raisedBy: "Time", agent: false, since: weekStart(w).toISOString(), action: "Review",
-      prompt: `Review the ${team.key} timesheets waiting for my approval`, pin: { label: `${team.key} timesheets`, tool: "get_team_week", args: { week: team.key } } });
+    weeksSeen++;
+    out.push(...rows.map((r) => approvalRow(team.week, team.key, r)));
   }
   return out;
 }

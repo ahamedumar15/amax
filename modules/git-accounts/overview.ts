@@ -1,20 +1,47 @@
-import type { OverviewPart } from "@amax/core";
+import type { OverviewPart, OverviewWaiting } from "@amax/core";
 import { can, type Viewer } from "@amax/auth";
 import { CONNECT } from "./server/context";
+import { peopleWithoutGitHub, type Missing } from "./server/missing";
 import { githubAppStatus, myGitAccounts } from "./server/read";
 
+/** 164 AC-5: how many people are named before the rest become one alert. */
+const NAMED = 2;
+
 /**
- * 116 AC-5: Overview's "Waiting on you" asks a person to connect GitHub while it would credit them: they can connect,
- * the workspace has the GitHub app, and they hold no GitHub login yet. "Not now" hides it for 30 days in that browser.
+ * 116 AC-5: Overview's alerts ask a person to connect GitHub while it would credit them: they can connect, the
+ * workspace has the GitHub app, and they hold no GitHub login yet. "Not now" hides it for 30 days in that browser.
  */
-export async function gitAccountsOverview(v: Viewer): Promise<OverviewPart> {
-  if (!can(v, CONNECT)) return {};
-  if ((await myGitAccounts(v)).github) return {};
-  // 119 AC-2: the nudge follows the app's state, so an incomplete or unreadable app invites nobody.
-  if ((await githubAppStatus(v)).state !== "ready") return {};
-  return { waiting: [{
+async function own(v: Viewer): Promise<OverviewWaiting[]> {
+  if (!can(v, CONNECT) || (await myGitAccounts(v)).github) return [];
+  return [{
     id: "git-accounts.connect-github", group: "alert", title: "Connect GitHub", detail: "so your commits and proposals are credited to you", context: "Git accounts",
     raisedBy: "amax", agent: true, since: new Date().toISOString(), action: "Ask amax · Connect GitHub", prompt: "Connect my GitHub",
     pin: { label: "Your Git accounts", tool: "get_my_git_identities", args: {} }, snoozeDays: 30,
-  }] };
+  }];
+}
+
+const named = (m: Missing): OverviewWaiting => ({
+  id: `git-accounts.missing:${m.personId}`, group: "alert", title: `${m.name} hasn't connected GitHub`,
+  detail: `${m.projects.length ? `${m.projects.join(", ")} · ` : ""}their commits aren't credited to them`, context: "Git accounts", raisedBy: "amax", agent: true,
+  since: m.joinedOn ? `${m.joinedOn}T00:00:00.000Z` : new Date().toISOString(), action: "Ask amax · Remind to connect", prompt: `Remind ${m.name} to connect GitHub`,
+  pin: { label: m.name, tool: "get_person", args: { personId: m.personId } }, snoozeDays: 30,
+});
+
+const rest = (n: number): OverviewWaiting => ({
+  id: "git-accounts.missing-more", group: "alert", title: `${n} more ${n === 1 ? "person hasn't" : "people haven't"} connected GitHub`, detail: "Ask amax lists them",
+  context: "Git accounts", raisedBy: "amax", agent: true, since: new Date().toISOString(), action: "Ask amax · Who hasn't connected", prompt: "Who hasn't connected GitHub?",
+  pin: { label: "People without GitHub", tool: "list_people_without_github", args: {} }, snoozeDays: 30,
+});
+
+/** 164 AC-4, AC-5: an Admin's or a project manager's alerts about others, at most NAMED by name, the rest as one. */
+async function others(v: Viewer): Promise<OverviewWaiting[]> {
+  const missing = await peopleWithoutGitHub(v);
+  return [...missing.slice(0, NAMED).map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED)] : [])];
+}
+
+/** 119 AC-2: every GitHub alert follows the app's state, so an incomplete or unreadable app invites nobody. */
+export async function gitAccountsOverview(v: Viewer): Promise<OverviewPart> {
+  if ((await githubAppStatus(v)).state !== "ready") return {};
+  const waiting = [...(await own(v)), ...(await others(v))];
+  return waiting.length ? { waiting } : {};
 }

@@ -25,7 +25,9 @@ describe.skipIf(!hasDb)("Overview parts (Postgres)", () => {
     const share = all.panels!.find((p) => p.kind === "share");
     if (share?.kind !== "share") throw new Error("no share");
     expect(share.parts.reduce((t, p) => t + p.value, 0)).toBeCloseTo(141.5, 1);
-    expect(all.waiting).toEqual([expect.objectContaining({ title: "W42 timesheets", group: "approval", detail: expect.stringContaining("87.5 h"), action: "Review" })]);
+    // 164 AC-1: one approval row per person; together they are the 87.5 h submitted.
+    expect(all.waiting!.map((w) => [w.group, w.action])).toEqual([["approval", "Review"], ["approval", "Review"], ["approval", "Review"]]);
+    expect(all.waiting!.reduce((t, w) => t + Number(w.detail!.split(" h")[0]), 0)).toBeCloseTo(87.5, 1);
 
     const con = (await withTenant(db.app, T, (tx) => getProjectRef(tx, "CON")))!;
     const only = await timeOverview(maya, { hp: con.id, hw: "26" });
