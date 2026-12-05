@@ -22,6 +22,9 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
   const sent = async (who: string) => ((await gitAccountsOverview(await db.as(who))).waiting ?? []).filter((w) => w.id !== "git-accounts.connect-github");
   // What the summary shows, with no snoozes: the fold applied.
   const alerts = async (who: string) => foldWaiting(await sent(who), () => false);
+  // Review round 3: the summary's order, as gatherOverview sorts it (nudges first, oldest first), with the viewer's own nudge mixed in.
+  const summary = async (who: string) => ((await gitAccountsOverview(await db.as(who))).waiting ?? [])
+    .sort((a, b) => Number(Boolean(b.snoozeDays)) - Number(Boolean(a.snoozeDays)) || a.since.localeCompare(b.since))
   const listed = async (who: string) => ((await registry.call(await db.as(who), "list_people_without_github", {}, { source: "mcp" })) as { name: string }[]).map((p) => p.name);
 
   it.each([
@@ -55,11 +58,20 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
   ])("AC5 AC7 with named alerts %j snoozed, the summary names people %j and folds the rest", async (snoozed, shown) => {
     const all = await listed("maya");
     expect(all.length).toBeGreaterThanOrEqual(5);
-    const given = await sent("maya");
+    const given = await summary("maya");
     const hidden = new Set(snoozed.map((n) => given.find((r) => r.title === `${all[n]} hasn't connected GitHub`)!.id));
     const rest = all.length - shown.length - snoozed.length;
-    expect(foldWaiting(given, (id) => hidden.has(id)).map((r) => r.title))
+    expect(foldWaiting(given, (id) => hidden.has(id)).map((r) => r.title).filter((t) => t !== "Connect GitHub"))
       .toEqual([...shown.map((n) => `${all[n]} hasn't connected GitHub`), `${rest} more ${rest === 1 ? "person hasn't" : "people haven't"} connected GitHub`]);
+  });
+
+  it("AC5 AC7 with every named alert but the last snoozed, the last is named and nothing is folded", async () => {
+    const all = await listed("maya");
+    const given = await summary("maya");
+    const last = `${all.at(-1)} hasn't connected GitHub`;
+    const hidden = new Set(given.filter((r) => r.fold && !r.fold.more && r.title !== last).map((r) => r.id));
+    expect(hidden.size).toBe(all.length - 1);
+    expect(foldWaiting(given, (id) => hidden.has(id)).filter((r) => r.fold).map((r) => r.title)).toEqual([last]);
   });
 
   it("AC7 a snoozed 'more' alert leaves the two named", async () => {

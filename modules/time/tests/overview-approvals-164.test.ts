@@ -3,6 +3,8 @@ import { hasDb } from "@amax/db/testdb";
 import { createRegistry } from "@amax/mcp";
 import manifest from "../module";
 import { timeOverview } from "../server/overview";
+import { sql } from "drizzle-orm";
+import { pinSuggestions } from "../pin-suggestions";
 import { timeDb } from "./db";
 
 // 164: the Overview's timesheet approvals, one row per person and week, each pinned to that person-week.
@@ -42,5 +44,22 @@ describe.skipIf(!hasDb)("164 timesheet approvals per person (Postgres)", () => {
   ])("AC2 %s, %s, gets no record from an approval row's pin", async (who) => {
     const row = (await timeOverview(await db.as("maya"), {})).waiting!.find((r) => r.title.startsWith("Nimal Silva"))!;
     expect(await createRegistry([manifest]).call(await db.as(who as never), "get_person_week", row.pin.args, { source: "chat" })).toBeNull();
+  });
+
+  // Review round 3: the row's pin offers what Team time's pin of the same week offers, through either tool.
+  it.each(["get_person_week", "get_timesheet"])("AC2 pinning a row through %s offers to approve that person's timesheet", async (tool) => {
+    const maya = await db.as("maya");
+    const row = (await timeOverview(maya, {})).waiting!.find((r) => r.title.startsWith("Kasun Dias"))!;
+    const offer = pinSuggestions.find((p) => p.tool === tool)!;
+    expect((await offer.suggest(maya as never, row.pin.args)).map((o) => [o.label, o.tool])).toEqual([["Approve Kasun's timesheet", "approve_week"]]);
+  });
+
+  it("AC2 a person's own week, pinned by id, is labelled with their name, not 'you'", async () => {
+    const kasun = await db.as("kasun");
+    const [w] = await db.q(sql`select w.id from time.week w join auth.user u on u.id = w.user_id where u.email = 'kasun@lumenlabs.test' limit 1`);
+    const registry = createRegistry([manifest]);
+    const of = (registry.all.find((t) => t.name === "get_person_week")!.pin as unknown as { of: (r: unknown) => { label: string } | null }).of;
+    const week = (await registry.call(kasun, "get_person_week", { weekId: w.id }, { source: "chat" })) as { week: string };
+    expect(of(week)?.label).toBe(`Kasun Dias, ${week.week.slice(5)} timesheet`);
   });
 });

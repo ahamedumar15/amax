@@ -2,6 +2,7 @@ import type { OverviewWaiting } from "@amax/core";
 import { round1 } from "./read";
 import type { TeamRow } from "./team";
 import { weekStart, type IsoWeek } from "../week";
+import { weekLabel } from "./sheet";
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 /** The share of hours, in whole percent (the one copy the Overview uses). */
@@ -15,7 +16,7 @@ export function approvalRow(w: IsoWeek, key: string, r: TeamRow): OverviewWaitin
   const from = weekStart(w);
   const to = new Date(from.getTime() + 6 * 86_400_000);
   const short = key.replace(/^\d{4}-/, "");
-  const label = `${r.personName}, ${short} timesheet`;
+  const label = weekLabel(r.personName, key);
   return {
     id: `time:${r.weekId}`, group: "approval", title: label, context: `${day(from)} – ${day(to)}`,
     detail: `${round1(r.total)} h, ${pct(r.agentHours, r.total)}% from agents · Submitted`, raisedBy: "Time", agent: false,

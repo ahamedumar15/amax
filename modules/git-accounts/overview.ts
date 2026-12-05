@@ -6,8 +6,6 @@ import { githubAppStatus, myGitAccounts } from "./server/read";
 
 /** 164 AC-5: how many people are named before the rest become one alert. */
 const NAMED = 2;
-/** 164 review round 2: how many named alerts are sent, so the summary has the next ones to bring forward when some are snoozed. */
-const SENT = 12;
 const FOLD = "git-accounts.missing";
 
 /**
@@ -51,10 +49,11 @@ const rest = (n: number, all: Missing[]): OverviewWaiting => ({
 /**
  * 164 AC-4, AC-5: an Admin's or a project manager's alerts about others, longest first. The summary names at most NAMED
  * of those not snoozed and folds the rest into one (review round 2: the browser knows the snoozes, the server doesn't).
+ * Review round 3: every person is sent, so however many are snoozed the next ones are there to name.
  */
 async function others(v: Viewer): Promise<OverviewWaiting[]> {
   const missing = await peopleWithoutGitHub(v);
-  return [...missing.slice(0, SENT).map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED, missing)] : [])];
+  return [...missing.map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED, missing)] : [])];
 }
 
 /** 119 AC-2: every GitHub alert follows the app's state, so an incomplete or unreadable app invites nobody. */
