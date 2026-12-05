@@ -1,0 +1,8 @@
+{
+  "change": "203-insights-four-figures",
+  "phase": "verify",
+  "branch": "",
+  "phases": {
+    "verify": {"status":"passed","at":"2026-12-03T11:03:09Z","verdict":"PASS"}
+  }
+}

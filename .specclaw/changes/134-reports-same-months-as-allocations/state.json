@@ -1,0 +1,8 @@
+{
+  "change": "134-reports-same-months-as-allocations",
+  "phase": "verify",
+  "branch": "",
+  "phases": {
+    "verify": {"status":"passed","at":"2026-12-03T11:02:12Z","verdict":"PASS"}
+  }
+}
