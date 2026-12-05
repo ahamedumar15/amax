@@ -11,6 +11,7 @@ const config: NextConfig = {
   // every jobs tick (Windows). Builds keep their cache.
   // 120: the security upgrade from 16.4.2 to 16.4.6 was agent-run; Next.js records that here.
   experimental: { externalDir: true, turbopackFileSystemCacheForDev: false, agentUpgrade: "security" },
+  serverExternalPackages: ["pdfkit"],
 };
 
 export default config;

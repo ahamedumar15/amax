@@ -1,0 +1,10 @@
+{
+  "change": "201-insights-risks-real-facts",
+  "phase": "verify",
+  "branch": "",
+  "phases": {
+    "proposal": {"status":"approved","at":"2026-11-29T08:48:29Z"},
+    "tasks": {"status":"done","at":"2026-11-29T08:48:49Z"},
+    "verify": {"status":"passed","at":"2026-12-03T11:02:47Z","verdict":"PASS"}
+  }
+}
