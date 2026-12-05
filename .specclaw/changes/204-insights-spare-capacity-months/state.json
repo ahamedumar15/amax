@@ -1,0 +1,8 @@
+{
+  "change": "204-insights-spare-capacity-months",
+  "phase": "verify",
+  "branch": "",
+  "phases": {
+    "verify": {"status":"passed","at":"2026-12-03T11:03:20Z","verdict":"PASS"}
+  }
+}

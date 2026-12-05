@@ -1,0 +1,8 @@
+{
+  "change": "120-allocations-demo-look",
+  "phase": "verify",
+  "branch": "",
+  "phases": {
+    "verify": {"status":"passed","at":"2026-12-03T11:00:25Z","verdict":"PASS"}
+  }
+}

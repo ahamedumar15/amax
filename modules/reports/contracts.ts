@@ -7,6 +7,7 @@ import { ForbiddenError } from "@amax/core/server";
 import { can } from "@amax/auth";
 import { utilisationOf } from "./server/figures";
 import { loadInputs } from "./server/inputs";
+import { settingsOf } from "./server/read";
 
 export const EVENTS = { targetSet: "reports.target.set", holidaySet: "reports.holiday.set" } as const;
 export type TargetSet = { target: number; by: string };
@@ -21,6 +22,7 @@ export type PersonUtilisation = {
   utilisation: number | null;
   /** Some hours' timesheet status couldn't be read (072): no %, and the row stays out of the team figure. */
   hoursIncomplete?: boolean;
+  noTime?: boolean;
 };
 
 /**
@@ -37,4 +39,12 @@ export type TeamUtilisation = {
 export async function utilisation(tx: Tx, viewer: Viewer, range: { from: string; to: string }): Promise<{ rows: PersonUtilisation[]; team: TeamUtilisation }> {
   if (!can(viewer, "reports:read")) throw new ForbiddenError("reports:read", "reports");
   return utilisationOf(await loadInputs(tx, viewer, range), range);
+}
+
+export { buildExport, ExportQuery } from "./server/export";
+export { ExportRefused } from "./server/export-data";
+
+export async function utilisationTarget(tx: Tx, viewer: Viewer): Promise<number> {
+  if (!can(viewer, "reports:read")) throw new ForbiddenError("reports:read", "reports");
+  return (await settingsOf(tx)).target;
 }
