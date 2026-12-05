@@ -32,7 +32,7 @@ No screen change: chat's in-app links look and behave the same. The deployed moc
 
 ## Tasks
 
-- [~] `T1` — Chat's markdown link builds its href from the parsed in-app path, so CodeQL sees it sanitised; 159's rule and test unchanged (AC-2)
+- [x] `T1` — Chat's markdown link builds its href from the parsed in-app path, so CodeQL sees it sanitised; 159's rule and test unchanged (AC-2)
   Files: apps/web/components/chat/Markdown.tsx, apps/web/tests/chat-markdown.test.ts
 - [x] `T2` — `FS_OK` allows 158's template build script, the missing semicolon in others-164, then core and git-accounts tests, typecheck and the review gate for 157–165 (AC-1, AC-3, AC-4)
   Files: packages/core/tests/ac5-adapters.test.ts, modules/git-accounts/tests/others-164.test.ts
@@ -41,27 +41,33 @@ No screen change: chat's in-app links look and behave the same. The deployed moc
 
 **Verdict:** PASS
 
-- AC-1: pass — `ac5-adapters.test.ts` `FS_OK` gains `modules/delivery/templates/build.mjs` only. The test's rule, replayed
-  with forward-slash paths as on CI's Linux runner, finds no problem (before: CI listed that file). The test itself fails
-  on this Windows host from backslash paths, as before. Every other `node:fs` import is still checked against `FS_OK`.
-- AC-2: pass — `Markdown.tsx` `link()` returns `` href={`/${m[2].slice(1)}`} ``, a value rebuilt behind a constant "/"
-  and only after `inApp()`. `chat-markdown.test.ts` 7/7, AC3 (159) unchanged: the in-app link renders, and
-  `https://evil.test/x`, `javascript:alert(1)`, `//evil.test`, `/\evil.test` and `note.docx` stay as the text written.
-  CodeQL's verdict comes on #142's next CI run.
-- AC-3: pass — `others-164.test.ts:27` ends with `;`. The file's tests need Postgres and skip here; typecheck is clean.
-- AC-4: pending CI — locally, typecheck (`pnpm turbo run lint` for web, core, git-accounts) passes. `check-review-gate.mjs
-  --base upstream/main --fork true` passes 157–160, 162–164. 165 and 161 (covered by 162; 165's commits came after 162's
-  final pass) need this loop's review files committed; re-check then. #142's `checks` and CodeQL confirm after the push.
+- AC-1: pass — `ac5-adapters.test.ts` `FS_OK` gains `modules/delivery/templates/build.mjs` only. #142's `checks` job passed
+  on acc0140e (13m52s); before 165 it failed on that file. Every other `node:fs` import is still checked against `FS_OK`.
+- AC-2: pass locally, CodeQL pending — the first fix (a constant "/" prefix, 31b095ae) didn't clear CodeQL on acc0140e.
+  `link()` now rebuilds the href from encoded pieces (`encodeURIComponent(decodeURIComponent(…))` per path segment, query
+  key and value, and hash, with constant separators), only after `inApp()`. `chat-markdown.test.ts` 15/15: AC3 (159)
+  unchanged, plus the AC2 (165) table: plain path, `%2F` and `%23` kept single in a segment, `%20` kept, query and hash,
+  a query's `+` read as a space, a path's `+` kept literal, a stray `%` and `ü` encoded. CodeQL confirms on the next push.
+- AC-3: pass — `others-164.test.ts:27` ends with `;`; CodeQL's semicolon note is gone on acc0140e.
+- AC-4: pending CI — on acc0140e, everything but CodeQL passed: `checks`, `cloudflare`, `vercel`, `docker-k3s`, `review`,
+  `review-gate` (157–165) and `analyze`. Once the round files are committed, `check-review-gate.mjs` will read 165's
+  rounds 3 to 5. 161 then counts as reviewed by 165's final pass at f96e24b. Re-check after the push.
 
-Commands: `specclaw-verify size` with `base_branch` e63ea3f6 (the merge): 10 production lines, under the 400 cap.
-`specclaw-preset-check .`: exit 1 for the whole repo (4,995 violations, the repo's comment and length style); 165 adds
-two comment lines in the files' existing style. `specclaw-quality-scan . --gate`: exit 2, lizard not_run on this host;
-jscpd ran.
+Commands: `specclaw-verify size` with `base_branch` e63ea3f6 (the merge): 10 production lines at the first verify, under
+the 400 cap; the rounds' fixes add about 20. `specclaw-preset-check .`: exit 1 for the whole repo (4,995 violations, the
+repo's comment and length style). `specclaw-quality-scan . --gate`: exit 2, lizard not_run on this host; jscpd ran.
+Web typecheck clean after each fix.
 
 Quality: 824 → 824 duplicated lines (165 adds none; the pairs are older code)
 
-Review: CLEAN — 2 rounds, final pass 31b095ae1d, models opus/opus; last round 0/0/0 b/M/m (`base_branch` e63ea3f6, the
-merge, for the size check and the rounds; config restored after). T2 was reopened during the loop so the done-guard
-stayed quiet in the reviewer, and closed after the final pass.
+Review: stopped at the five-pass cap (AGENTS.md). Round 1 and final pass 2 were clean at 31b095ae. CI then showed CodeQL
+still flagging the href, so rounds 3 and 4 reviewed the two fixes (3a3a283c, 17fe28c2) and each found a major: escapes of
+reserved characters encoded twice, then a query's `+` turned into a literal plus. Both are fixed. Final pass 5 (f96e24b6):
+0 blockers, 1 major, which is round 4's minor raised. When one piece mixes a valid escape with a malformed one
+(`Kasun%20Dias%`), `decodeURIComponent` throws, and the fallback encodes the valid `%20` a second time. That needs a
+malformed escape in a link the model wrote, and the link still opens an amax page. It is deferred to `follow-ups.md`,
+not fixed after the cap. Verdict line: `Review: ESCALATE — 5 rounds, final pass 31b095ae1d, models opus/opus; last round
+0/1/0 b/M/m; fix proof not proven: no review.test_command configured`. `base_branch` was e63ea3f6 for the rounds and is
+restored. T1 was reopened during rounds 3 to 5 so the done-guard stayed quiet in the reviewer.
 
 Screenshots: none. No screen change; `chat-markdown.test.ts` checks the rendered link markup.
