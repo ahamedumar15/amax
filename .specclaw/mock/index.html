@@ -4496,6 +4496,82 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   <p class="muted" style="font-size:12.5px;margin-top:10px">Waiting badge: under 2 d neutral, 2–6 d amber, 7 d or more red (read out as "overdue"). A UAT or Dev release has no PROD note, so no Export. A section with nothing in it isn't shown. With nothing at all: "Nothing is waiting on you".</p>
 </section>
 
+<!-- ================= 164 Timesheet approvals per person, GitHub alerts for others ================= -->
+<section data-change="164-approvals-and-github-alerts" id="164-approvals-and-github-alerts" data-roles="admin pm" data-title="Approvals per person, GitHub alerts" data-nav="no" data-parent="001-amax-foundation">
+  <style>
+    [id="164-approvals-and-github-alerts"] .os{padding:0}
+    [id="164-approvals-and-github-alerts"] .os-head{display:flex;align-items:center;gap:8px;padding:20px 20px 8px}
+    [id="164-approvals-and-github-alerts"] .os-head h2{margin:0;font-size:18px}
+    [id="164-approvals-and-github-alerts"] .os-sec{border-top:1px solid var(--line);padding:14px 20px 16px}
+    [id="164-approvals-and-github-alerts"] .os-sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    [id="164-approvals-and-github-alerts"] .os-sec-head h3{margin:0;font-size:15px;font-weight:700}
+    [id="164-approvals-and-github-alerts"] .os-count{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--sunken);border-radius:999px;padding:1px 8px}
+    [id="164-approvals-and-github-alerts"] .os-sec-head .end{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    [id="164-approvals-and-github-alerts"] .os-list{list-style:none;margin:0;padding:0}
+    [id="164-approvals-and-github-alerts"] .os-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 8px;border-radius:12px}
+    [id="164-approvals-and-github-alerts"] .os-row + .os-row{border-top:1px solid var(--line)}
+    [id="164-approvals-and-github-alerts"] .os-row:hover{background:var(--sunken)}
+    [id="164-approvals-and-github-alerts"] .os-title{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+    [id="164-approvals-and-github-alerts"] .os-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--ink-2);margin-top:2px;align-items:center}
+    [id="164-approvals-and-github-alerts"] .os-meta .who.agent{color:var(--violet);font-weight:600}
+    [id="164-approvals-and-github-alerts"] .os-tag{font-size:11.5px;font-weight:600;border:1px solid var(--line-2);border-radius:6px;padding:0 6px;color:var(--ink-2)}
+    [id="164-approvals-and-github-alerts"] .os-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+    [id="164-approvals-and-github-alerts"] .pin{width:30px;height:30px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--ink-2);display:inline-grid;place-items:center;font-size:13px}
+    [id="164-approvals-and-github-alerts"] .os-alert{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:#FFF1D6;border:1px solid #F2D9A6;color:#3B2A06}
+    [id="164-approvals-and-github-alerts"] .os-alert + .os-alert{margin-top:8px}
+    [id="164-approvals-and-github-alerts"] .os-alert .ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#F2A93B;color:#3B2A06;font-weight:800}
+    [id="164-approvals-and-github-alerts"] .os-alert small{display:block;color:#6B4A08;font-size:12.5px}
+    [id="164-approvals-and-github-alerts"] .os-rel{grid-template-columns:24px minmax(0,1fr) auto}
+    [id="164-approvals-and-github-alerts"] .ok{width:20px;height:20px;border-radius:50%;background:var(--mint-soft);color:#0F6E4A;display:grid;place-items:center;font-size:12px;font-weight:800}
+    [id="164-approvals-and-github-alerts"] .os-foot{font-size:12.5px;color:var(--ink-2);margin:6px 8px 0}
+    [id="164-approvals-and-github-alerts"] .viewall{font-size:13px;font-weight:600;color:var(--ink)}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [id="164-approvals-and-github-alerts"] .os-alert{background:#3A2E17;border-color:#5A4622;color:#F7E3BE}:root:not([data-theme="light"]) [id="164-approvals-and-github-alerts"] .os-alert small{color:#F2C26B}:root:not([data-theme="light"]) [id="164-approvals-and-github-alerts"] .ok{color:#5FE0A6}}
+    :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .os-alert{background:#3A2E17;border-color:#5A4622;color:#F7E3BE}
+    :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .os-alert small{color:#F2C26B}
+    :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .ok{color:#5FE0A6}
+      [id="164-approvals-and-github-alerts"] .os-row{grid-template-columns:24px minmax(0,1fr)}
+      [id="164-approvals-and-github-alerts"] .os-row > .badge-cell,[id="164-approvals-and-github-alerts"] .os-row > .os-actions{grid-column:2;justify-content:flex-start}
+      [id="164-approvals-and-github-alerts"] .os-alert{grid-template-columns:28px minmax(0,1fr)}
+      [id="164-approvals-and-github-alerts"] .os-alert .os-actions{grid-column:2;justify-content:flex-start}
+  </style>
+  <h1>Timesheet approvals per person, GitHub alerts for others</h1>
+  <p class="lede">164 (SCRUM-14, SCRUM-15): in the Overall summary, a timesheet waiting for you is one row per person and week, and an Admin or a project's manager sees who hasn't connected GitHub. Seen here as Ravi, Admin. Fictional data.</p>
+  <div class="card os" style="max-width:820px">
+    <div class="os-head"><h2>Overall summary</h2></div>
+    <section class="os-sec" aria-labelledby="os164-dec">
+      <div class="os-sec-head"><h3 id="os164-dec">Pending decisions</h3><span class="os-count">3</span>
+        <div class="end"><label style="font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--ink-2)"><input type="checkbox"> Select all</label><button class="btn primary sm" type="button" disabled>Approve selected</button></div></div>
+      <ul class="os-list">
+        <li class="os-row"><input type="checkbox" aria-label="Select: Kasun Dias, W47 timesheet">
+          <div><div class="os-title">Kasun Dias, W47 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 16 – 22</span><span>· 40 h, 55% from agents</span><span>· Submitted</span></div></div>
+          <span class="badge-cell"><span class="chip bad">Waiting 8 d</span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Kasun Dias, W47 timesheet to chat">&#128204;</button></span></li>
+        <li class="os-row"><input type="checkbox" aria-label="Select: Ayesha Fernando, W48 timesheet">
+          <div><div class="os-title">Ayesha Fernando, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – 29</span><span>· 38.5 h, 70% from agents</span><span>· Submitted</span></div></div>
+          <span class="badge-cell"><span class="chip warn">Waiting 3 d</span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Ayesha Fernando, W48 timesheet to chat">&#128204;</button></span></li>
+        <li class="os-row"><input type="checkbox" aria-label="Select: Nimal Silva, W48 timesheet">
+          <div><div class="os-title">Nimal Silva, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – 29</span><span>· 42 h, 20% from agents</span><span>· Submitted</span></div></div>
+          <span class="badge-cell"><span class="chip warn">Waiting 3 d</span></span>
+          <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Nimal Silva, W48 timesheet to chat">&#128204;</button></span></li>
+      </ul>
+    </section>
+    <section class="os-sec" aria-labelledby="os164-al">
+      <div class="os-sec-head"><h3 id="os164-al">Active alerts</h3><span class="os-count">4</span></div>
+      <div class="os-alert"><span class="ico" aria-hidden="true">!</span>
+        <div><b>Ayesha Fernando hasn't connected GitHub</b><small>Contoso Portal · their commits aren't credited to them</small></div>
+        <span class="os-actions"><button class="btn sm" type="button">Ask amax · Remind to connect</button><button class="btn sm" type="button">Not now</button><button class="pin" type="button" aria-label="Add Ayesha Fernando to chat">&#128204;</button></span></div>
+      <div class="os-alert"><span class="ico" aria-hidden="true">!</span>
+        <div><b>Nimal Silva hasn't connected GitHub</b><small>Fleet Tracker · their commits aren't credited to them</small></div>
+        <span class="os-actions"><button class="btn sm" type="button">Ask amax · Remind to connect</button><button class="btn sm" type="button">Not now</button><button class="pin" type="button" aria-label="Add Nimal Silva to chat">&#128204;</button></span></div>
+      <div class="os-alert"><span class="ico" aria-hidden="true">!</span>
+        <div><b>2 more people haven't connected GitHub</b><small>Ask amax lists them</small></div>
+        <span class="os-actions"><button class="btn sm" type="button">Ask amax · Who hasn't connected</button><button class="pin" type="button" aria-label="Add People without GitHub to chat">&#128204;</button></span></div>
+    </section>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin-top:10px">Approvals: one row per person and week, only for timesheets you may approve; each row is pinned to that timesheet, and Approve selected sends the chosen ones to chat. GitHub alerts: an Admin sees every active person without GitHub; a project's manager sees the people on their projects this month. At most two people are named; the rest are one alert. "Remind to connect" opens chat, which sends the reminder after you confirm. Nobody sees an alert about themselves here (they get their own "Connect GitHub").</p>
+</section>
+
 <!-- ================= 156 New release opens chat's suggestions ================= -->
 <section data-change="156-new-release-suggestions" id="156-new-release-suggestions" data-roles="admin pm" data-title="New release suggestions" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
   <h1>New release opens chat with suggestions</h1>
