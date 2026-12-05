@@ -5,6 +5,7 @@ import { setInstalledModules } from "@amax/core/server";
 import { discoverModules } from "@amax/core/registry";
 import { hasDb, repoRoot } from "@amax/db/testdb";
 import type { Viewer } from "@amax/auth";
+import { foldWaiting } from "@amax/core";
 import { createRegistry } from "@amax/mcp";
 import { completeGitHubConnect } from "../contracts";
 import gitAccounts from "../module";
@@ -18,7 +19,9 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
   const registry = createRegistry([gitAccounts]);
   beforeAll(async () => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-16T08:00:00Z") }); db = await peopleDatabase(); }, 180_000);
   afterAll(() => { vi.useRealTimers(); return db?.drop(); });
-  const alerts = async (who: string) => ((await gitAccountsOverview(await db.as(who))).waiting ?? []).filter((w) => w.id !== "git-accounts.connect-github");
+  const sent = async (who: string) => ((await gitAccountsOverview(await db.as(who))).waiting ?? []).filter((w) => w.id !== "git-accounts.connect-github");
+  // What the summary shows, with no snoozes: the fold applied.
+  const alerts = async (who: string) => foldWaiting(await sent(who), () => false);
   const listed = async (who: string) => ((await registry.call(await db.as(who), "list_people_without_github", {}, { source: "mcp" })) as { name: string }[]).map((p) => p.name);
 
   it.each([
@@ -44,6 +47,27 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
     expect(rows.map((r) => r.snoozeDays)).toEqual([30, 30, 30]);
   });
 
+  // Review round 2: "Not now" on a named alert brings the next person forward, and the rest re-count without them.
+  it.each([
+    [[0], [1, 2]],
+    [[0, 1], [2, 3]],
+    [[1], [0, 2]],
+  ])("AC5 AC7 with named alerts %j snoozed, the summary names people %j and folds the rest", async (snoozed, shown) => {
+    const all = await listed("maya");
+    expect(all.length).toBeGreaterThanOrEqual(5);
+    const given = await sent("maya");
+    const hidden = new Set(snoozed.map((n) => given.find((r) => r.title === `${all[n]} hasn't connected GitHub`)!.id));
+    const rest = all.length - shown.length - snoozed.length;
+    expect(foldWaiting(given, (id) => hidden.has(id)).map((r) => r.title))
+      .toEqual([...shown.map((n) => `${all[n]} hasn't connected GitHub`), `${rest} more ${rest === 1 ? "person hasn't" : "people haven't"} connected GitHub`]);
+  });
+
+  it("AC7 a snoozed 'more' alert leaves the two named", async () => {
+    const given = await sent("maya");
+    const more = given.find((r) => r.fold?.more)!.id;
+    expect(foldWaiting(given, (id) => id === more).map((r) => r.id.split(":")[0])).toEqual(["git-accounts.missing", "git-accounts.missing"]);
+  });
+
   // Review round 1 (module standard): HR, Delivery and Allocations are optional. Switched off, with their tables still
   // there, the alerts about others go quietly, and the viewer's own nudge is untouched.
   const every = discoverModules(join(repoRoot, "modules"), []);
@@ -56,7 +80,7 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
     ["delivery", "maya", 3],
   ])("AC4 with %s switched off, %s gets %i alerts about others and keeps their own", async (off, who, n) => {
     setInstalledModules(every.filter((m) => m !== off));
-    const waiting = (await gitAccountsOverview(await db.as(who))).waiting ?? [];
+    const waiting = foldWaiting((await gitAccountsOverview(await db.as(who))).waiting ?? [], () => false);
     expect([waiting.filter((w) => w.id !== "git-accounts.connect-github").length, waiting.some((w) => w.id === "git-accounts.connect-github")]).toEqual([n, true]);
   });
 

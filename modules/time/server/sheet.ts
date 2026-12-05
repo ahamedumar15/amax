@@ -58,3 +58,15 @@ async function projectRow(v: Viewer, row: { weekId: string; personName: string; 
   const days = dates.map((d) => round1(mine.filter((e) => e.day === d).reduce((n, e) => n + e.hours, 0)));
   return { week, dates, person: row.personName, status: row.status, project, days, total: round1(days.reduce((a, b) => a + b, 0)), ...(allowed ? { entries: mine } : {}) };
 }
+
+/**
+ * 164 review round 2 (R3, 059): one person-week as a record, by its weekId, for the Overview's approval rows. The pin's
+ * label is read from the week as it is now ("Kasun Dias, W42 timesheet"); a week the viewer can't see is gone.
+ */
+export async function personWeek(v: Viewer, weekId: string) {
+  const r = await getTimesheet(v, { weekId });
+  return r ? { weekId, ...r } : null;
+}
+
+export const personWeekOf = (r: { weekId: string; week: string; personName?: string; person?: string } | null) =>
+  r ? { id: r.weekId, label: `${r.personName ?? r.person}, ${r.week.replace(/^\d{4}-/, "")} timesheet` } : null;

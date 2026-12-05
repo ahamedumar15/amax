@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { OVERVIEW_RELEASES, type OverviewGroupHead, type OverviewWaiting } from "@amax/core";
+import { foldWaiting, OVERVIEW_RELEASES, type OverviewGroupHead, type OverviewWaiting } from "@amax/core";
 import { openChat, PinButton } from "@amax/ui";
 import { useSnoozed } from "./useSnoozed";
 import { DecisionRow, selectable, SummarySection } from "./WaitingGroup";
@@ -16,7 +16,8 @@ const SHOWN = 6;
 // table, so it never scrolls sideways. Alerts lead in the six (116); releases are apart, at most what Delivery sends.
 export function WaitingTable({ items: given, groups = [], now, viewerId }: { items: OverviewWaiting[]; groups?: OverviewGroupHead[]; now: number; viewerId: string }) {
   const { hidden, snooze } = useSnoozed(viewerId);
-  const all = given.filter((i) => i.group !== "release" && !hidden(i.id));
+  // 164 review round 2: folds count after the person's snoozes, so snoozing a named alert brings the next one forward.
+  const all = foldWaiting(given.filter((i) => i.group !== "release"), hidden);
   const shown = all.slice(0, SHOWN);
   const pending = shown.filter(selectable);
   const alerts = shown.filter((i) => !selectable(i));

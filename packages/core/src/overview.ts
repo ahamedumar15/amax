@@ -15,7 +15,34 @@ export type OverviewTicket = { key: string; order: number; tone: OverviewTone; l
  * 162: `group` places the row under its heading in the Overall summary. A `release` row is a recently completed
  * release: `since` is when it completed, and `download`, when set, is its PROD release note (a read, not chat).
  */
-export type OverviewWaiting = { id: string; group: OverviewGroup; title: string; detail: string | null; context: string; raisedBy: string; agent: boolean; since: string; action: string; prompt: string; pin: OverviewPin; snoozeDays?: number; download?: string };
+export type OverviewWaiting = { id: string; group: OverviewGroup; title: string; detail: string | null; context: string; raisedBy: string; agent: boolean; since: string; action: string; prompt: string; pin: OverviewPin; snoozeDays?: number; download?: string; fold?: OverviewFold };
+
+/**
+ * 164 review round 2: items sharing a fold `key` show at most `keep` by name, counted after the person's snoozes, so
+ * snoozing one brings the next forward. The fold's one `more` item stands for the rest: of `total` named items in all,
+ * those neither shown nor snoozed, titled `one` or `many` ("{n}" is how many); with none left it isn't shown.
+ */
+export type OverviewFold = { key: string; keep: number; more?: { total: number; one: string; many: string } };
+
+/** 164 review round 2: the summary's items with snoozed ones hidden and each fold applied (see OverviewFold). */
+export function foldWaiting(items: OverviewWaiting[], hidden: (id: string) => boolean): OverviewWaiting[] {
+  const named = new Map<string, number>();
+  const snoozed = new Map<string, number>();
+  for (const i of items) if (i.fold && !i.fold.more && hidden(i.id)) snoozed.set(i.fold.key, (snoozed.get(i.fold.key) ?? 0) + 1);
+  const kept = items.filter((i) => !hidden(i.id)).filter((i) => {
+    if (!i.fold || i.fold.more) return true;
+    const n = named.get(i.fold.key) ?? 0;
+    named.set(i.fold.key, n + 1);
+    return n < i.fold.keep;
+  });
+  return kept.flatMap((i) => {
+    const more = i.fold?.more;
+    if (!more) return [i];
+    const key = i.fold!.key;
+    const rest = more.total - Math.min(named.get(key) ?? 0, i.fold!.keep) - (snoozed.get(key) ?? 0);
+    return rest > 0 ? [{ ...i, title: (rest === 1 ? more.one : more.many).replace("{n}", String(rest)) }] : [];
+  });
+}
 
 /** 162 AC-2: the Overall summary's groups, in the order they show. */
 export const OVERVIEW_GROUPS = ["decision", "approval", "alert", "release"] as const;

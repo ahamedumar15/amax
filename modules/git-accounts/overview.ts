@@ -6,6 +6,9 @@ import { githubAppStatus, myGitAccounts } from "./server/read";
 
 /** 164 AC-5: how many people are named before the rest become one alert. */
 const NAMED = 2;
+/** 164 review round 2: how many named alerts are sent, so the summary has the next ones to bring forward when some are snoozed. */
+const SENT = 12;
+const FOLD = "git-accounts.missing";
 
 /**
  * 116 AC-5: Overview's alerts ask a person to connect GitHub while it would credit them: they can connect, the
@@ -24,13 +27,12 @@ const named = (m: Missing): OverviewWaiting => ({
   id: `git-accounts.missing:${m.personId}`, group: "alert", title: `${m.name} hasn't connected GitHub`,
   detail: `${m.projects.length ? `${m.projects.join(", ")} · ` : ""}their commits aren't credited to them`, context: "Git accounts", raisedBy: "amax", agent: true,
   since: m.joinedOn ? `${m.joinedOn}T00:00:00.000Z` : new Date().toISOString(), action: "Ask amax · Remind to connect", prompt: `Remind ${m.name} to connect GitHub`,
-  pin: { label: m.name, tool: "get_person", args: { personId: m.personId } }, snoozeDays: 30,
+  pin: { label: m.name, tool: "get_person", args: { personId: m.personId } }, snoozeDays: 30, fold: { key: FOLD, keep: NAMED },
 });
 
 /**
  * Review round 1: "Not now" hides an alert by id in the browser, so the rest-alert's id names its members. Snoozed, it
- * comes back as soon as the set changes (someone new without GitHub), instead of hiding them for 30 days. Its pinned
- * list names everyone, so a person whose named alert was snoozed is still there.
+ * comes back as soon as the set changes (someone new without GitHub), instead of hiding them for 30 days.
  */
 const membersKey = (ms: Missing[]) => {
   let h = 0;
@@ -40,14 +42,19 @@ const membersKey = (ms: Missing[]) => {
 
 const rest = (n: number, all: Missing[]): OverviewWaiting => ({
   id: `git-accounts.missing-more:${membersKey(all)}`, group: "alert", title: `${n} more ${n === 1 ? "person hasn't" : "people haven't"} connected GitHub`, detail: "Ask amax lists them",
+  // Review round 2: the summary re-counts the rest after snoozes (foldWaiting).
+  fold: { key: FOLD, keep: NAMED, more: { total: all.length, one: "1 more person hasn't connected GitHub", many: "{n} more people haven't connected GitHub" } },
   context: "Git accounts", raisedBy: "amax", agent: true, since: new Date().toISOString(), action: "Ask amax · Who hasn't connected", prompt: "Who hasn't connected GitHub?",
   pin: { label: "People without GitHub", tool: "list_people_without_github", args: {} }, snoozeDays: 30,
 });
 
-/** 164 AC-4, AC-5: an Admin's or a project manager's alerts about others, at most NAMED by name, the rest as one. */
+/**
+ * 164 AC-4, AC-5: an Admin's or a project manager's alerts about others, longest first. The summary names at most NAMED
+ * of those not snoozed and folds the rest into one (review round 2: the browser knows the snoozes, the server doesn't).
+ */
 async function others(v: Viewer): Promise<OverviewWaiting[]> {
   const missing = await peopleWithoutGitHub(v);
-  return [...missing.slice(0, NAMED).map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED, missing)] : [])];
+  return [...missing.slice(0, SENT).map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED, missing)] : [])];
 }
 
 /** 119 AC-2: every GitHub alert follows the app's state, so an incomplete or unreadable app invites nobody. */

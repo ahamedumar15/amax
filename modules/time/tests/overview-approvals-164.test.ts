@@ -21,14 +21,26 @@ describe.skipIf(!hasDb)("164 timesheet approvals per person (Postgres)", () => {
     expect(rows.every((r) => /^\d+(\.\d)? h, \d+% from agents · Submitted$/.test(r.detail!))).toBe(true);
   });
 
-  it("AC2 each row's pin opens that person's week, and Review names the person", async () => {
+  it("AC2 each row's pin opens that person's week as a record, labelled from it, and Review names the person", async () => {
     const maya = await db.as("maya");
     const registry = createRegistry([manifest]);
+    const tool = registry.all.find((t) => t.name === "get_person_week")!;
+    const of = (tool.pin as unknown as { of: (r: unknown) => { id: string; label: string } | null }).of;
     for (const row of (await timeOverview(maya, {})).waiting!) {
       const person = row.title.split(",")[0];
-      expect([row.pin.tool, row.prompt]).toEqual(["get_timesheet", `Review ${person}'s W42 timesheet`]);
+      expect([row.pin.tool, row.prompt]).toEqual(["get_person_week", `Review ${person}'s W42 timesheet`]);
       const week = (await registry.call(maya, row.pin.tool, row.pin.args, { source: "chat" })) as { personName: string; week: string };
       expect([week.personName, week.week]).toEqual([person, "2026-W42"]);
+      // Review round 2 (R3, 059): the pin names the week by its id, and its label is read from the record.
+      expect(of(week)).toEqual({ id: row.pin.args.weekId, label: row.title });
     }
+  });
+
+  it.each([
+    ["kasun", "an Engineer who may not see others' weeks"],
+    ["ayesha", "someone who isn't Nimal's approver"],
+  ])("AC2 %s, %s, gets no record from an approval row's pin", async (who) => {
+    const row = (await timeOverview(await db.as("maya"), {})).waiting!.find((r) => r.title.startsWith("Nimal Silva"))!;
+    expect(await createRegistry([manifest]).call(await db.as(who as never), "get_person_week", row.pin.args, { source: "chat" })).toBeNull();
   });
 });

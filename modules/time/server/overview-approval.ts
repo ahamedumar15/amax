@@ -20,6 +20,6 @@ export function approvalRow(w: IsoWeek, key: string, r: TeamRow): OverviewWaitin
     id: `time:${r.weekId}`, group: "approval", title: label, context: `${day(from)} – ${day(to)}`,
     detail: `${round1(r.total)} h, ${pct(r.agentHours, r.total)}% from agents · Submitted`, raisedBy: "Time", agent: false,
     since: r.submittedAt ?? from.toISOString(), action: "Review", prompt: `Review ${r.personName}'s ${short} timesheet`,
-    pin: { label, tool: "get_timesheet", args: { weekId: r.weekId } },
+    pin: { label, tool: "get_person_week", args: { weekId: r.weekId } },
   };
 }
