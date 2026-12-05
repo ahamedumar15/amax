@@ -38,6 +38,17 @@ describe("chat markdown", () => {
       expect(out).toContain("[x](");
     }
   });
+
+  it.each([
+    ["/delivery/releases/ORB/v0.12.0", "/delivery/releases/ORB/v0.12.0"],
+    ["/delivery/releases/ORB/release%2F2026", "/delivery/releases/ORB/release%2F2026"],
+    ["/delivery/releases/ORB/v1%23hotfix", "/delivery/releases/ORB/v1%23hotfix"],
+    ["/people/Kasun%20Dias", "/people/Kasun%20Dias"],
+    ["/time?week=2026-W48&view=team#me", "/time?week=2026-W48&amp;view=team#me"],
+    ["/bad%zz/ü", "/bad%25zz/%C3%BC"],
+  ])("AC2 (165) the in-app href %s is rebuilt from encoded pieces, escapes kept single", (href, out) => {
+    expect(html(`[x](${href})`)).toContain(`<a href="${out}">x</a>`);
+  });
 });
 
 describe("chat markdown colours for capacity answers", () => {
