@@ -8,7 +8,7 @@ const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/;
 // 159 AC-3: a link only to an amax page; any other href (a scheme, "//host", a relative path) stays as the text written.
 // 165: the href is rebuilt from encoded pieces, not passed through as written. Each path segment, query key and value,
 // and the hash is decoded then encoded on its own, so an escape the model wrote stays single (%20, and %2F inside a
-// segment stays %2F); the separators between them are constants.
+// segment stays %2F); the separators between them are constants. In a query, "+" is a space, so it is read as one first.
 function piece(text: string): string {
   try {
     return encodeURIComponent(decodeURIComponent(text));
@@ -25,7 +25,7 @@ function cut(text: string, at: string): [string, string | undefined] {
 function encoded(href: string): string {
   const [rest, hash] = cut(href, "#");
   const [path, query] = cut(rest, "?");
-  const pairs = query?.split("&").map((pair) => pair.split("=").map(piece).join("="));
+  const pairs = query?.split("&").map((pair) => pair.split("=").map((part) => piece(part.replace(/\+/g, " "))).join("="));
   return path.split("/").map(piece).join("/") + (pairs ? `?${pairs.join("&")}` : "") + (hash === undefined ? "" : `#${piece(hash)}`);
 }
 
