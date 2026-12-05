@@ -1,8 +1,9 @@
 {
   "change": "164-approvals-and-github-alerts",
-  "phase": "proposal",
+  "phase": "tasks",
   "branch": "",
   "phases": {
-    "proposal": {"status":"approved","at":"2026-12-05T08:08:15Z"}
+    "proposal": {"status":"approved","at":"2026-12-05T08:08:15Z"},
+    "tasks": {"status":"done","at":"2026-12-05T08:12:51Z"}
   }
 }
