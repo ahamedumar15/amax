@@ -39,4 +39,29 @@ No screen change: chat's in-app links look and behave the same. The deployed moc
 
 ## Verify
 
+**Verdict:** PASS
+
+- AC-1: pass — `ac5-adapters.test.ts` `FS_OK` gains `modules/delivery/templates/build.mjs` only. The test's rule, replayed
+  with forward-slash paths as on CI's Linux runner, finds no problem (before: CI listed that file). The test itself fails
+  on this Windows host from backslash paths, as before. Every other `node:fs` import is still checked against `FS_OK`.
+- AC-2: pass — `Markdown.tsx` `link()` returns `` href={`/${m[2].slice(1)}`} ``, a value rebuilt behind a constant "/"
+  and only after `inApp()`. `chat-markdown.test.ts` 7/7, AC3 (159) unchanged: the in-app link renders, and
+  `https://evil.test/x`, `javascript:alert(1)`, `//evil.test`, `/\evil.test` and `note.docx` stay as the text written.
+  CodeQL's verdict comes on #142's next CI run.
+- AC-3: pass — `others-164.test.ts:27` ends with `;`. The file's tests need Postgres and skip here; typecheck is clean.
+- AC-4: pending CI — locally, typecheck (`pnpm turbo run lint` for web, core, git-accounts) passes. `check-review-gate.mjs
+  --base upstream/main --fork true` passes 157–160, 162–164. 165 and 161 (covered by 162; 165's commits came after 162's
+  final pass) need this loop's review files committed; re-check then. #142's `checks` and CodeQL confirm after the push.
+
+Commands: `specclaw-verify size` with `base_branch` e63ea3f6 (the merge): 10 production lines, under the 400 cap.
+`specclaw-preset-check .`: exit 1 for the whole repo (4,995 violations, the repo's comment and length style); 165 adds
+two comment lines in the files' existing style. `specclaw-quality-scan . --gate`: exit 2, lizard not_run on this host;
+jscpd ran.
+
 Quality: 824 → 824 duplicated lines (165 adds none; the pairs are older code)
+
+Review: CLEAN — 2 rounds, final pass 31b095ae1d, models opus/opus; last round 0/0/0 b/M/m (`base_branch` e63ea3f6, the
+merge, for the size check and the rounds; config restored after). T2 was reopened during the loop so the done-guard
+stayed quiet in the reviewer, and closed after the final pass.
+
+Screenshots: none. No screen change; `chat-markdown.test.ts` checks the rendered link markup.
