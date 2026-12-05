@@ -1,5 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { hasDb } from "@amax/db/testdb";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { sql } from "drizzle-orm";
+import { setInstalledModules } from "@amax/core/server";
+import { discoverModules } from "@amax/core/registry";
+import { hasDb, repoRoot } from "@amax/db/testdb";
 import type { Viewer } from "@amax/auth";
 import { createRegistry } from "@amax/mcp";
 import { completeGitHubConnect } from "../contracts";
@@ -40,10 +44,36 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
     expect(rows.map((r) => r.snoozeDays)).toEqual([30, 30, 30]);
   });
 
-  it("AC7 an alert clears once the person connects", async () => {
+  // Review round 1 (module standard): HR, Delivery and Allocations are optional. Switched off, with their tables still
+  // there, the alerts about others go quietly, and the viewer's own nudge is untouched.
+  const every = discoverModules(join(repoRoot, "modules"), []);
+  afterEach(() => setInstalledModules(every));
+  it.each([
+    ["hr", "maya", 0],
+    ["hr", "nimal", 0],
+    ["delivery", "nimal", 0],
+    ["allocations", "nimal", 0],
+    ["delivery", "maya", 3],
+  ])("AC4 with %s switched off, %s gets %i alerts about others and keeps their own", async (off, who, n) => {
+    setInstalledModules(every.filter((m) => m !== off));
+    const waiting = (await gitAccountsOverview(await db.as(who))).waiting ?? [];
+    expect([waiting.filter((w) => w.id !== "git-accounts.connect-github").length, waiting.some((w) => w.id === "git-accounts.connect-github")]).toEqual([n, true]);
+  });
+
+  it("AC4 a managed project that isn't active names nobody, and no alert reads 'undefined'", async () => {
+    await db.tx((tx) => tx.execute(sql`update delivery.project set status = 'closed' where name = 'Fleet Tracker'`));
+    try { expect([await alerts("nimal"), await listed("nimal")]).toEqual([[], []]); }
+    finally { await db.tx((tx) => tx.execute(sql`update delivery.project set status = 'active' where name = 'Fleet Tracker'`)); }
+  });
+
+  it("AC5 AC7 the 'more' alert keeps its id while nobody changes; an alert clears once the person connects, and 'more' shows again", async () => {
+    const more = async () => (await alerts("maya")).find((r) => r.id.startsWith("git-accounts.missing-more:"))!.id;
+    const before = await more();
+    expect(await more()).toBe(before);
     const kasun: Viewer = await db.as("kasun");
     const r = (await db.registry.call(kasun, "connect_github", {}, { source: "mcp" })) as { open: { url: string } };
     await completeGitHubConnect(ctxFor(kasun), { state: new URL(r.open.url).searchParams.get("state")!, code: "good" });
     expect([await alerts("nimal"), (await listed("maya")).includes("Kasun Dias")]).toEqual([[], false]);
+    expect(await more()).not.toBe(before);
   });
 });

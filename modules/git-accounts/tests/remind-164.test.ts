@@ -27,6 +27,16 @@ describe.skipIf(!hasDb)("164 remind someone to connect GitHub (Postgres)", () =>
   });
 
   it.each([
+    [undefined, "Connect GitHub so your commits and proposals are credited to you."],
+    ["   ", "Connect GitHub so your commits and proposals are credited to you."],
+    ["  Please connect today ", "Please connect today"],
+  ])("AC6 the card shows the message that is sent (%j)", async (message, shown) => {
+    const nimal = await db.as("nimal");
+    const card = await remindCard(nimal, { personId: await idOf("nimal", "Kasun Dias"), message });
+    expect(card.lines.find((l) => l.label === "Message")?.value).toBe(shown);
+  });
+
+  it.each([
     ["nimal", "Sarah Chen", "someone not on a project they manage", /isn't waiting on GitHub for you/],
     ["kasun", "Sarah Chen", "an Engineer", /permission|not allowed|forbidden/i],
   ])("AC6 %s can't remind %s (%s)", async (who, name, _why, error) => {

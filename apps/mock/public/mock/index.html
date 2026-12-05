@@ -4529,10 +4529,12 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
     :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .os-alert{background:#3A2E17;border-color:#5A4622;color:#F7E3BE}
     :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .os-alert small{color:#F2C26B}
     :root[data-theme="dark"] [id="164-approvals-and-github-alerts"] .ok{color:#5FE0A6}
+    @media (max-width:640px){
       [id="164-approvals-and-github-alerts"] .os-row{grid-template-columns:24px minmax(0,1fr)}
       [id="164-approvals-and-github-alerts"] .os-row > .badge-cell,[id="164-approvals-and-github-alerts"] .os-row > .os-actions{grid-column:2;justify-content:flex-start}
       [id="164-approvals-and-github-alerts"] .os-alert{grid-template-columns:28px minmax(0,1fr)}
       [id="164-approvals-and-github-alerts"] .os-alert .os-actions{grid-column:2;justify-content:flex-start}
+    }
   </style>
   <h1>Timesheet approvals per person, GitHub alerts for others</h1>
   <p class="lede">164 (SCRUM-14, SCRUM-15): in the Overall summary, a timesheet waiting for you is one row per person and week, and an Admin or a project's manager sees who hasn't connected GitHub. Seen here as Ravi, Admin. Fictional data.</p>
@@ -4543,15 +4545,15 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
         <div class="end"><label style="font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--ink-2)"><input type="checkbox"> Select all</label><button class="btn primary sm" type="button" disabled>Approve selected</button></div></div>
       <ul class="os-list">
         <li class="os-row"><input type="checkbox" aria-label="Select: Kasun Dias, W47 timesheet">
-          <div><div class="os-title">Kasun Dias, W47 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 16 – 22</span><span>· 40 h, 55% from agents</span><span>· Submitted</span></div></div>
+          <div><div class="os-title">Kasun Dias, W47 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 16 – Nov 22</span><span>· 40 h, 55% from agents</span><span>· Submitted</span></div></div>
           <span class="badge-cell"><span class="chip bad">Waiting 8 d</span></span>
           <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Kasun Dias, W47 timesheet to chat">&#128204;</button></span></li>
         <li class="os-row"><input type="checkbox" aria-label="Select: Ayesha Fernando, W48 timesheet">
-          <div><div class="os-title">Ayesha Fernando, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – 29</span><span>· 38.5 h, 70% from agents</span><span>· Submitted</span></div></div>
+          <div><div class="os-title">Ayesha Fernando, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – Nov 29</span><span>· 38.5 h, 70% from agents</span><span>· Submitted</span></div></div>
           <span class="badge-cell"><span class="chip warn">Waiting 3 d</span></span>
           <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Ayesha Fernando, W48 timesheet to chat">&#128204;</button></span></li>
         <li class="os-row"><input type="checkbox" aria-label="Select: Nimal Silva, W48 timesheet">
-          <div><div class="os-title">Nimal Silva, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – 29</span><span>· 42 h, 20% from agents</span><span>· Submitted</span></div></div>
+          <div><div class="os-title">Nimal Silva, W48 timesheet <span class="os-tag">Approval</span></div><div class="os-meta"><span>Nov 23 – Nov 29</span><span>· 42 h, 20% from agents</span><span>· Submitted</span></div></div>
           <span class="badge-cell"><span class="chip warn">Waiting 3 d</span></span>
           <span class="os-actions"><button class="btn sm" type="button">Review</button><button class="pin" type="button" aria-label="Add Nimal Silva, W48 timesheet to chat">&#128204;</button></span></li>
       </ul>

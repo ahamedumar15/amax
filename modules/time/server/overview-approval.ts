@@ -4,7 +4,8 @@ import type { TeamRow } from "./team";
 import { weekStart, type IsoWeek } from "../week";
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100) : 0);
+/** The share of hours, in whole percent (the one copy the Overview uses). */
+export const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100) : 0);
 
 /**
  * 164 AC-1, AC-2: one submitted timesheet the viewer may approve, as its own approval row: the person and week, its

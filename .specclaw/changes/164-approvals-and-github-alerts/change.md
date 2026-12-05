@@ -59,7 +59,7 @@ the screen needs no new component: each task changes what a producer sends, and 
 - [x] `T3` — Remind to connect: the `remind_connect_github` write tool (personId, optional message) through `defineService()`, allowed only for someone who would see that person's alert, audited, emitting `git-accounts.github.remind`; its confirm card; the notification to the person (bell and chosen channels) declared in the module (AC-6)
     Files: modules/git-accounts/server/remind.ts, modules/git-accounts/contracts.ts, modules/git-accounts/mcp.ts, modules/git-accounts/module.ts, modules/git-accounts/tests/remind-164.test.ts
     Depends: T2
-- [x] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
+- [~] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
     Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
     Depends: T1, T2, T3
 

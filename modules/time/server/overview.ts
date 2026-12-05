@@ -7,10 +7,9 @@ import { currentWeek } from "./rules";
 import { teamWeek } from "./team";
 import { hoursLeader } from "./leaders";
 import { weekKey, workDays, type IsoWeek } from "../week";
-import { approvalRow } from "./overview-approval";
+import { approvalRow, pct } from "./overview-approval";
 
 const PERIODS = [{ value: "12", label: "Last 12 weeks" }, { value: "26", label: "Last 26 weeks" }];
-const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100) : 0);
 
 /** 068 AC-2: the hours trend, also the get_hours_trend tool behind the chart's pin. */
 export const hoursTrend = (v: Viewer, a: { weeks?: number; projectId?: string }) =>

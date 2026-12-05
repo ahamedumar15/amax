@@ -1,0 +1,8 @@
+# Follow-ups
+
+Deferred by the review loop: minors and pre-existing findings.
+
+- [minor B4] `modules/git-accounts/server/remind.ts:29` The confirm card and the service treat the message differently. The service trims it and uses the default text when it's blank (`input.message?.trim() || default`). The card shows `a.message` exactly as given and only checks whether it's truthy. A message of only whitespace makes the card show an empty 'Message' line, but the default message is what gets sent. Fix: work out the message once and use it in both places. (round 1) <!-- fp:de14e0274bb8 class:other -->
+- [minor B4] `modules/time/server/overview-approval.ts:7` `pct` is copied again from `modules/time/server/overview.ts:13`. Import one shared helper instead. (round 1) <!-- fp:f0f3cd9cd348 class:other -->
+- [minor B10] `apps/mock/public/mock/index.html:4535` Two problems in the mock section. First, the four narrow-width rules (`.os-row{grid-template-columns:24px minmax(0,1fr)}` and the three after it) have lost their `@media (max-width:…)` wrapper. They now apply at every width, so the mock always shows the stacked layout. Second, the period format differs from the code: the mock shows 'Nov 16 – 22', but `approvalRow` renders 'Oct 12 – Oct 18'. (round 1) <!-- fp:ef7ed5450486 class:other -->
+- [minor B12] `apps/web/tests/e2e/overview.spec.ts:223` `w42SubmittedFirst` rewrites `time.week.submitted_at` in the shared e2e database while other specs may be running against it. If workers run in parallel, other Overview and Time tests can see the January timestamps. A crash before the `finally` block also leaves them in place. Run this spec serially, or seed a separate week just for this test. (round 1) <!-- fp:8fefee56f504 class:other -->
