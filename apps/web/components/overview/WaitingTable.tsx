@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { foldWaiting, OVERVIEW_RELEASES, type OverviewGroupHead, type OverviewWaiting } from "@amax/core";
+import { foldWaiting, OVERVIEW_RELEASES, waitingCount, type OverviewGroupHead, type OverviewWaiting } from "@amax/core";
 import { openChat, PinButton } from "@amax/ui";
 import { useSnoozed } from "./useSnoozed";
 import { DecisionRow, selectable, SummarySection } from "./WaitingGroup";
@@ -23,7 +23,9 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
   const alerts = shown.filter((i) => !selectable(i));
   // Review: both headers count everything waiting in their section, not only what fits in the six.
   const waitingDecisions = all.filter(selectable).length;
-  const activeAlerts = all.length - waitingDecisions;
+  // 164 final pass: a folded "N more" alert counts as the N it stands for.
+  const total = all.reduce((n, i) => n + waitingCount(i), 0);
+  const activeAlerts = total - waitingDecisions;
   const releases = given.filter((i) => i.group === "release").slice(0, OVERVIEW_RELEASES);
   const head = groups.find((g) => g.group === "release");
   const [picked, setPicked] = useState<string[]>([]);
@@ -48,7 +50,7 @@ export function WaitingTable({ items: given, groups = [], now, viewerId }: { ite
         </SummarySection>
       )}
       {/* Review round 1: the six are decisions and alerts together, so the note about the rest sits under both. */}
-      {all.length > SHOWN && <p className="os-foot os-more">Oldest {SHOWN} of {all.length} shown. Ask amax for the rest, or open <Link href="/suggestions">Suggestions</Link>.</p>}
+      {all.length > SHOWN && <p className="os-foot os-more">Oldest {SHOWN} of {total} shown. Ask amax for the rest, or open <Link href="/suggestions">Suggestions</Link>.</p>}
       {releases.length > 0 && (
         <SummarySection id="os-releases" title="Recently completed releases" count={releases.length} end={<>
           {head?.href && <Link className="os-viewall" href={head.href}>View all<span className="sr"> completed releases</span></Link>}

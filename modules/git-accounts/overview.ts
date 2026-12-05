@@ -1,7 +1,8 @@
-import type { OverviewPart, OverviewWaiting } from "@amax/core";
+import { foldTitle, type OverviewPart, type OverviewWaiting } from "@amax/core";
 import { can, type Viewer } from "@amax/auth";
 import { CONNECT } from "./server/context";
-import { peopleWithoutGitHub, type Missing } from "./server/missing";
+import { missingFor, type Missing } from "./server/missing";
+import { read } from "./server/context";
 import { githubAppStatus, myGitAccounts } from "./server/read";
 
 /** 164 AC-5: how many people are named before the rest become one alert. */
@@ -38,10 +39,12 @@ const membersKey = (ms: Missing[]) => {
   return (h >>> 0).toString(36);
 };
 
+const MORE = { one: "1 more person hasn't connected GitHub", many: "{n} more people haven't connected GitHub" };
+
 const rest = (n: number, all: Missing[]): OverviewWaiting => ({
-  id: `git-accounts.missing-more:${membersKey(all)}`, group: "alert", title: `${n} more ${n === 1 ? "person hasn't" : "people haven't"} connected GitHub`, detail: "Ask amax lists them",
-  // Review round 2: the summary re-counts the rest after snoozes (foldWaiting).
-  fold: { key: FOLD, keep: NAMED, more: { total: all.length, one: "1 more person hasn't connected GitHub", many: "{n} more people haven't connected GitHub" } },
+  // Review round 2: the summary re-counts the rest after snoozes (foldWaiting); final pass: one wording, MORE.
+  id: `git-accounts.missing-more:${membersKey(all)}`, group: "alert", title: foldTitle(MORE, n), detail: "Ask amax lists them",
+  fold: { key: FOLD, keep: NAMED, more: { total: all.length, ...MORE } },
   context: "Git accounts", raisedBy: "amax", agent: true, since: new Date().toISOString(), action: "Ask amax · Who hasn't connected", prompt: "Who hasn't connected GitHub?",
   pin: { label: "People without GitHub", tool: "list_people_without_github", args: {} }, snoozeDays: 30,
 });
@@ -52,7 +55,10 @@ const rest = (n: number, all: Missing[]): OverviewWaiting => ({
  * Review round 3: every person is sent, so however many are snoozed the next ones are there to name.
  */
 async function others(v: Viewer): Promise<OverviewWaiting[]> {
-  const missing = await peopleWithoutGitHub(v);
+  // The caller checked the app is ready. Final pass: when amax can't tell (a module off), there are no alerts about others.
+  const answer = await read(v, (tx) => missingFor(tx, v));
+  if (!answer.ran) return [];
+  const missing = answer.people;
   return [...missing.map(named), ...(missing.length > NAMED ? [rest(missing.length - NAMED, missing)] : [])];
 }
 

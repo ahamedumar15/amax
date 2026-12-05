@@ -3,7 +3,11 @@ import { sql } from "drizzle-orm";
 import { hasDb } from "@amax/db/testdb";
 import { EVENTS } from "../contracts";
 import { remindCard } from "../server/remind";
-import { peopleWithoutGitHub } from "../server/missing";
+import { peopleWithoutGitHub, type Missing } from "../server/missing";
+import { configureSecrets, localKms, putSecret, revokeSecret } from "@amax/core/secrets";
+import { contextFor } from "@amax/core/server";
+import { forgetAppCheck } from "../server/app";
+import { T } from "./setup";
 import { peopleDatabase } from "./people-164";
 
 // 164 AC-6: Remind to connect, through chat's confirm, only for someone whose alert the sender sees.
@@ -11,7 +15,7 @@ describe.skipIf(!hasDb)("164 remind someone to connect GitHub (Postgres)", () =>
   let db: Awaited<ReturnType<typeof peopleDatabase>>;
   beforeAll(async () => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-16T08:00:00Z") }); db = await peopleDatabase(); }, 180_000);
   afterAll(() => { vi.useRealTimers(); return db?.drop(); });
-  const idOf = async (who: string, name: string) => (await peopleWithoutGitHub(await db.as(who))).find((m) => m.name === name)!.personId;
+  const idOf = async (who: string, name: string) => ((await peopleWithoutGitHub(await db.as(who))) as Missing[]).find((m) => m.name === name)!.personId;
   const remind = async (who: string, personId: string) => db.registry.call(await db.as(who), "remind_connect_github", { personId, message: "Please connect today" }, { source: "mcp" });
 
   it("AC6 a PM reminds someone on their project: the card names them, the event reaches them, and it is audited", async () => {
@@ -41,5 +45,34 @@ describe.skipIf(!hasDb)("164 remind someone to connect GitHub (Postgres)", () =>
     ["kasun", "Sarah Chen", "an Engineer", /permission|not allowed|forbidden/i],
   ])("AC6 %s can't remind %s (%s)", async (who, name, _why, error) => {
     await expect(remind(who, await idOf("maya", name))).rejects.toThrow(error);
+  });
+
+  // Final pass (119 AC-2): while the GitHub app isn't ready nobody is asked to connect: not by the list, the card or a
+  // reminder sent straight to the service.
+  const job = contextFor.job(T, "test");
+  const app = async (value: string) => {
+    forgetAppCheck(T);
+    await revokeSecret(job, { connector: "github-oauth", reason: "replaced" }).catch(() => {});
+    await db.t.owner`delete from secrets.version where credential_id in (select id from secrets.credential where connector = 'github-oauth')`;
+    await db.t.owner`delete from secrets.credential where connector = 'github-oauth'`;
+    await putSecret(job, { connector: "github-oauth", value });
+  };
+  it.each([
+    ["incomplete", async () => app("only-the-secret-00000000000000")],
+    ["unreadable", async () => { configureSecrets({ kms: localKms(new Uint8Array(32)) }); forgetAppCheck(T); }],
+    ["removed", async () => { await revokeSecret(job, { connector: "github-oauth", reason: "unused" }); forgetAppCheck(T); }],
+  ])("AC6 with the GitHub app %s, the list, the card and the reminder all say it isn't ready", async (_state, breakIt) => {
+    const kasun = await idOf("nimal", "Kasun Dias");
+    const nimal = await db.as("nimal");
+    await breakIt();
+    try {
+      const list = await db.registry.call(nimal, "list_people_without_github", {}, { source: "mcp" });
+      expect((list as { unavailable: string }).unavailable).toMatch(/GitHub app isn't ready/);
+      await expect(remindCard(nimal, { personId: kasun })).rejects.toThrow(/GitHub app isn't ready/);
+      await expect(remind("nimal", kasun)).rejects.toThrow(/GitHub app isn't ready/);
+    } finally {
+      configureSecrets({ kms: db.kms });
+      await app("app-id:app-secret-fake-0000000000");
+    }
   });
 });

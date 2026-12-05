@@ -22,7 +22,16 @@ export type OverviewWaiting = { id: string; group: OverviewGroup; title: string;
  * snoozing one brings the next forward. The fold's one `more` item stands for the rest: of `total` named items in all,
  * those neither shown nor snoozed, titled `one` or `many` ("{n}" is how many); with none left it isn't shown.
  */
-export type OverviewFold = { key: string; keep: number; more?: { total: number; one: string; many: string } };
+export type OverviewFold = { key: string; keep: number; more?: { total: number; one: string; many: string; rest?: number } };
+
+/** A fold's `more` title for n left over: `one` or `many`, "{n}" filled in. */
+export const foldTitle = (more: { one: string; many: string }, n: number) => (n === 1 ? more.one : more.many).replace("{n}", String(n));
+
+/**
+ * Final pass: how many things an item stands for. A fold's `more` item stands for the rest it counts (set by
+ * foldWaiting), so section counts and "Oldest 6 of N" count people, not cards.
+ */
+export const waitingCount = (i: OverviewWaiting) => i.fold?.more?.rest ?? 1;
 
 /** 164 review round 2: the summary's items with snoozed ones hidden and each fold applied (see OverviewFold). */
 export function foldWaiting(items: OverviewWaiting[], hidden: (id: string) => boolean): OverviewWaiting[] {
@@ -40,7 +49,7 @@ export function foldWaiting(items: OverviewWaiting[], hidden: (id: string) => bo
     if (!more) return [i];
     const key = i.fold!.key;
     const rest = more.total - Math.min(named.get(key) ?? 0, i.fold!.keep) - (snoozed.get(key) ?? 0);
-    return rest > 0 ? [{ ...i, title: (rest === 1 ? more.one : more.many).replace("{n}", String(rest)) }] : [];
+    return rest > 0 ? [{ ...i, title: foldTitle(more, rest), fold: { ...i.fold!, more: { ...more, rest } } }] : [];
   });
 }
 

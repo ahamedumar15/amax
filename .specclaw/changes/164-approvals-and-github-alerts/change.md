@@ -31,7 +31,8 @@ What changes on screen, and where to see it: [`164-approvals-and-github-alerts`]
    <week> timesheet", with its period (Mon–Sun), hours, the share logged by agents and its status, waiting since it was
    submitted. A timesheet the viewer may not approve is not shown. The same weeks are scanned as today (the newest
    eight weeks holding one the viewer may approve).
-2. **AC-2** (SCRUM-14) Each approval row is pinned to that person-week (`get_timesheet` by its `weekId`); Review opens
+2. **AC-2** (SCRUM-14) Each approval row is pinned to that person-week (`get_person_week` by its `weekId`, a record
+   pin labelled from the week; review round 2); Review opens
    chat with it pinned and "Review <person>'s <week> timesheet" filled in.
 3. **AC-3** (SCRUM-14, FR-5.6) Approve selected covers only decisions and approvals, as today: choosing two
    per-person rows opens chat with both pinned and "Approve these 2 items"; chat approves only after the confirm.
@@ -52,7 +53,7 @@ What changes on screen, and where to see it: [`164-approvals-and-github-alerts`]
 The Overall summary's sections (163) already render approval rows and alert cards, with Ask amax, Not now and pins, so
 the screen needs no new component: each task changes what a producer sends, and T4 checks the screen against the mock.
 
-- [x] `T1` — Timesheet approvals one row per person and week: the time producer turns each submitted week the viewer may approve into its own approval row ("<person>, <week> timesheet", period Mon–Sun, hours, agent share, Submitted), waiting since submission, pinned to `get_timesheet` by `weekId`, Review prompt naming the person; same eight-week scan; Approve selected unchanged (AC-1, AC-2, AC-3)
+- [x] `T1` — Timesheet approvals one row per person and week: the time producer turns each submitted week the viewer may approve into its own approval row ("<person>, <week> timesheet", period Mon–Sun, hours, agent share, Submitted), waiting since submission, pinned to `get_person_week` by `weekId` (review round 2; was `get_timesheet`), Review prompt naming the person; same eight-week scan; Approve selected unchanged (AC-1, AC-2, AC-3)
     Files: modules/time/server/overview.ts, modules/time/tests/overview-approvals-164.test.ts
 - [x] `T2` — GitHub alerts for others: a read of active people with a user account and no GitHub login (not the viewer), scoped to an Admin (everyone) or a project's manager (people allocated this month to projects they manage, through delivery's `managedProjectIds` and allocations' `listAllocations`); a `list_people_without_github` read tool (pin "view"); the overview sends at most two named alerts (longest without, pinned to `get_person`, "Ask amax · Remind to connect", Not now 30 days) and one "N more people" alert pinned to the list; only while the GitHub app is ready (AC-4, AC-5, AC-7)
     Files: modules/git-accounts/server/missing.ts, modules/git-accounts/overview.ts, modules/git-accounts/mcp.ts, modules/git-accounts/module.ts, modules/git-accounts/package.json, modules/git-accounts/tests/others-164.test.ts

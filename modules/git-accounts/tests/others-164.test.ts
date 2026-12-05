@@ -84,16 +84,20 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
   // there, the alerts about others go quietly, and the viewer's own nudge is untouched.
   const every = discoverModules(join(repoRoot, "modules"), []);
   afterEach(() => setInstalledModules(every));
+  // Final pass: when amax can't tell, the list says why instead of answering "nobody".
   it.each([
-    ["hr", "maya", 0],
-    ["hr", "nimal", 0],
-    ["delivery", "nimal", 0],
-    ["allocations", "nimal", 0],
-    ["delivery", "maya", 3],
-  ])("AC4 with %s switched off, %s gets %i alerts about others and keeps their own", async (off, who, n) => {
+    ["hr", "maya", 0, /HR isn't installed/],
+    ["hr", "nimal", 0, /HR isn't installed/],
+    ["delivery", "nimal", 0, /Delivery and Allocations/],
+    ["allocations", "nimal", 0, /Delivery and Allocations/],
+    ["delivery", "maya", 3, null],
+  ])("AC4 with %s switched off, %s gets %i alerts about others and keeps their own", async (off, who, n, why) => {
     setInstalledModules(every.filter((m) => m !== off));
     const waiting = foldWaiting((await gitAccountsOverview(await db.as(who))).waiting ?? [], () => false);
     expect([waiting.filter((w) => w.id !== "git-accounts.connect-github").length, waiting.some((w) => w.id === "git-accounts.connect-github")]).toEqual([n, true]);
+    const list = await registry.call(await db.as(who), "list_people_without_github", {}, { source: "mcp" });
+    if (why) expect((list as { unavailable: string }).unavailable).toMatch(why);
+    else expect(Array.isArray(list)).toBe(true);
   });
 
   it("AC4 a managed project that isn't active names nobody, and no alert reads 'undefined'", async () => {
