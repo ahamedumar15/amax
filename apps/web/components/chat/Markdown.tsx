@@ -6,9 +6,11 @@ import { inApp } from "../../lib/in-app";
 const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/;
 
 // 159 AC-3: a link only to an amax page; any other href (a scheme, "//host", a relative path) stays as the text written.
+// 165: the href is rebuilt behind a constant "/" rather than passed through as written, so no scheme can lead it.
 function link(part: string, key: string): ReactNode {
   const m = part.match(LINK);
-  return m && inApp(m[2]) ? <a key={key} href={m[2]}>{m[1]}</a> : part;
+  if (!m || !inApp(m[2])) return part;
+  return <a key={key} href={`/${m[2].slice(1)}`}>{m[1]}</a>;
 }
 
 const OVER_SRC = String.raw`\b(?:10[1-9]|1[1-9]\d|[2-9]\d\d)%|(?<!(?:no longer|not|isn't|aren't|nobody is|no one is) )\bover(?:-allocated| allocated)?\b|\b\d+(?:\.\d+)? FTE short\b`;

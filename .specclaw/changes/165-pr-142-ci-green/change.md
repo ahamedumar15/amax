@@ -32,9 +32,11 @@ No screen change: chat's in-app links look and behave the same. The deployed moc
 
 ## Tasks
 
-- [ ] `T1` — Chat's markdown link builds its href from the parsed in-app path, so CodeQL sees it sanitised; 159's rule and test unchanged (AC-2)
+- [x] `T1` — Chat's markdown link builds its href from the parsed in-app path, so CodeQL sees it sanitised; 159's rule and test unchanged (AC-2)
   Files: apps/web/components/chat/Markdown.tsx, apps/web/tests/chat-markdown.test.ts
-- [ ] `T2` — `FS_OK` allows 158's template build script, the missing semicolon in others-164, then core and git-accounts tests, typecheck and the review gate for 157–165 (AC-1, AC-3, AC-4)
+- [x] `T2` — `FS_OK` allows 158's template build script, the missing semicolon in others-164, then core and git-accounts tests, typecheck and the review gate for 157–165 (AC-1, AC-3, AC-4)
   Files: packages/core/tests/ac5-adapters.test.ts, modules/git-accounts/tests/others-164.test.ts
 
 ## Verify
+
+Quality: 824 → 824 duplicated lines (165 adds none; the pairs are older code)

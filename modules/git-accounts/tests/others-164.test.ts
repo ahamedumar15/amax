@@ -24,7 +24,7 @@ describe.skipIf(!hasDb)("164 GitHub alerts for others (Postgres)", () => {
   const alerts = async (who: string) => foldWaiting(await sent(who), () => false);
   // Review round 3: the summary's order, as gatherOverview sorts it (nudges first, oldest first), with the viewer's own nudge mixed in.
   const summary = async (who: string) => ((await gitAccountsOverview(await db.as(who))).waiting ?? [])
-    .sort((a, b) => Number(Boolean(b.snoozeDays)) - Number(Boolean(a.snoozeDays)) || a.since.localeCompare(b.since))
+    .sort((a, b) => Number(Boolean(b.snoozeDays)) - Number(Boolean(a.snoozeDays)) || a.since.localeCompare(b.since));
   const listed = async (who: string) => ((await registry.call(await db.as(who), "list_people_without_github", {}, { source: "mcp" })) as { name: string }[]).map((p) => p.name);
 
   it.each([
