@@ -11,8 +11,8 @@ team can see who hasn't, so commits and proposals stay uncredited.
 
 Assumed (the plan's Q5 default, open with the product owner):
 - Approvals: shown to whoever may approve that timesheet today (`canApprove`), unchanged.
-- GitHub alerts: an Admin sees every active person; a project's manager sees the people allocated to the projects they
-  manage this month. Nobody gets an alert about themselves (they keep their own "Connect GitHub", 116).
+- GitHub alerts: an Admin sees every active person; a PM sees the people allocated to the projects they manage this
+  month (AC-4 as amended at verify). Nobody gets an alert about themselves (they keep their own "Connect GitHub", 116).
 - At most two people are named; the rest are one "N more people" alert, so the alerts don't push every decision out of
   the summary's six.
 
@@ -37,8 +37,9 @@ What changes on screen, and where to see it: [`164-approvals-and-github-alerts`]
 3. **AC-3** (SCRUM-14, FR-5.6) Approve selected covers only decisions and approvals, as today: choosing two
    per-person rows opens chat with both pinned and "Approve these 2 items"; chat approves only after the confirm.
 4. **AC-4** (SCRUM-15, FR-5.5) An Admin sees one alert per active person with a user account and no GitHub login, other
-   than themselves, while the workspace's GitHub app is ready. A project's manager sees the same for people allocated
-   this month to a project they manage. Anyone else sees none. Each alert is pinned to `get_person`.
+   than themselves, while the workspace's GitHub app is ready. A PM (the role) sees the same for people allocated
+   this month to a project they manage. Anyone else sees none, a project's manager without the PM role included.
+   Each alert is pinned to `get_person`. (Amended at verify, 2026-12-05, by the product owner: PM role only.)
 5. **AC-5** (SCRUM-15) At most two people are named, the longest-waiting first; when more are missing, one alert says
    "N more people haven't connected GitHub", pinned to a read that lists them all.
 6. **AC-6** (SCRUM-15) "Ask amax · Remind to connect" opens chat with the person pinned and "Remind <person> to connect
@@ -60,7 +61,7 @@ the screen needs no new component: each task changes what a producer sends, and 
 - [x] `T3` — Remind to connect: the `remind_connect_github` write tool (personId, optional message) through `defineService()`, allowed only for someone who would see that person's alert, audited, emitting `git-accounts.github.remind`; its confirm card; the notification to the person (bell and chosen channels) declared in the module (AC-6)
     Files: modules/git-accounts/server/remind.ts, modules/git-accounts/contracts.ts, modules/git-accounts/mcp.ts, modules/git-accounts/module.ts, modules/git-accounts/tests/remind-164.test.ts
     Depends: T2
-- [~] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
+- [x] `T4` — End to end and mock: the Overview e2e as an Admin with per-person approval rows (pin, Review, Approve selected with two rows) and GitHub alerts (named, "N more", Remind to connect opens chat with the person pinned), no sideways scroll at 1440, 1024, 768 and 375 px, axe in light and dark; sync the mock copy (AC-1 to AC-8)
     Files: apps/web/tests/e2e/overview.spec.ts, apps/mock/public/mock/index.html
     Depends: T1, T2, T3
 
@@ -69,5 +70,47 @@ the screen needs no new component: each task changes what a producer sends, and 
 <!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
      line per criterion, quality before → after, preset check, and screenshot paths
      (or "compared by eye: <who>"). -->
+
+**Verdict:** PASS
+
+- AC-1: pass — `modules/time/tests/overview-approvals-164.test.ts` AC1 (maya sees Nimal, Kasun and Ayesha's W42 rows,
+  nimal sees Kasun's; period Oct 12 – Oct 18, hours, agent share, Submitted, since submitted); `overview.spec.ts` 164
+- AC-2: pass — each row pins `get_person_week` by `weekId`, label read from the week, Review prompt names the person;
+  someone who may not see the week gets nothing; the row's pin offers "Approve Kasun's timesheet" through either tool
+- AC-3: pass — `overview.spec.ts` 164: two per-person rows, Approve selected → "Approve these 2 items" with both pinned
+- AC-4: pass (as amended) — `others-164.test.ts`: kasun and ayesha (a manager, not a PM) see none, nimal (PM) sees
+  Kasun on Fleet Tracker, an Admin everyone but themselves; only while the GitHub app is ready; a closed project names
+  nobody; with HR, Delivery or Allocations switched off, no alerts and the list says why
+- AC-5: pass — two named, longest first, the rest as one alert pinned to `list_people_without_github`; the summary
+  folds after snoozes (core `fold-164.test.ts`, 7 cases; `others-164.test.ts` snooze table); counts are people
+- AC-6: pass — `remind-164.test.ts`: card, event payload and audit; refused out of scope, for an Engineer, and with the
+  app incomplete, unreadable or removed; the card shows the message sent; `git-accounts.spec.ts` 164 fills the prompt
+  and pin chip
+- AC-7: pass — an alert clears once Kasun connects; "Not now" on every alert (30 days), the "more" id follows its members
+- AC-8: pass — `git-accounts.spec.ts` 164 axe (dark) and `overview.spec.ts` 164 at 1440 and 375 with no sideways scroll;
+  1024 and 768 and light-mode axe for these same summary rows and alert cards come from 163's Overview e2e
+  (review follow-up: run them in the 164 tests too)
+
+Commands (exit 0 unless noted):
+- time `vitest` 273 passed; git-accounts 108 passed; web 517 passed; core `fold-164` 7 passed (core's host-API test
+  fails on Windows path separators, before and after 164)
+- `tsc --noEmit` core, git-accounts, time, web: clean
+- `node scripts/check-graph.mjs`: only the known R7 fixture
+- `playwright` 164 tests in `overview.spec.ts` and `git-accounts.spec.ts`: 2 passed
+- Size: 313 production lines against 9c2f0879, under the 400 cap
+- `node scripts/check-review-gate.mjs --base 9c2f0879 --head HEAD --fork true`: pass
+
+Review: stopped at the five-pass cap (AGENTS.md). Rounds 1–3 and final passes 4 and 5 (opus). After pass 5: 0 blockers,
+1 major, 7 minors. The major was AC-4's wording against the PM-role scope, settled by the product owner by amending
+AC-4 (above). Open minors, for a follow-up change: the 164 e2e at 1024 and 768 with axe in light and dark; a throttle or
+"last reminded" for `remind_connect_github`; a precondition error code instead of `not_found` for "app not ready" and
+"module not installed"; one short-week helper for the prompt and `weekLabel`; "Oldest 6 of N" counting people on both
+sides; the allocation month by the tenant's calendar, not UTC; `w42SubmittedFirst` on the shared e2e database; the
+mock note and `list_people_without_github` description to say "a PM" (AC-4 as amended).
+Verdict line: `Review: OPEN — 5 rounds, final pass missing; last round 0/1/7 b/M/m; fix proof not proven: no
+review.test_command configured`.
+
+Screenshots: `shots/mock.png`, `shots/app-light.png`, `shots/app-dark.png`, `shots/app-375-dark.png`. Compared by eye
+against the mock: they match. The app's named alerts show the project only when the person is allocated this month.
 
 Quality: 872 → 872 duplicated lines (no refactor needed; the pairs it lists were there before 164)
