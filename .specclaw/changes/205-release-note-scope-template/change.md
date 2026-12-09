@@ -97,9 +97,36 @@ per-workspace templates.
 - [x] `T7` — Mock: check the 205 section against the built screen and keep the deployed mock copy balanced (AC-10)
   Files: .specclaw/mock/index.html
   Depends: T1
-- [~] `T8` — Verify fix: route focus runs only when the path changes, so a development double-run can't add tabindex to an unhydrated heading (amendment at verify)
+- [x] `T8` — Verify fix: route focus runs only when the path changes, so a development double-run can't add tabindex to an unhydrated heading (amendment at verify)
   Files: apps/web/components/shell/useRouteFocus.ts
 
 ## Verify
+
+**Verdict:** PASS
+Review: CLEAN — 4 rounds, final pass e045dca6cd, models opus/opus; last round 0/0/0 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix (`base_branch` 73be46e6, 158's head, for the runs; config restored after). Passes that ran: 4 of 5 (1, 2, 3, 4 final). Round 1 found 4 majors (sync time, never-synced projects, a no-sync note dropping its proposals, the unattributed pin), round 2 found 2 (the pin as a view tool, tests of the real sync paths); both were fixed. Four minors are in follow-ups.
+
+- AC-1: pass. `release-note-scope-205.test.ts`: Release 2's note has none of Release 1's proposals, and a withdrawn proposal in the release isn't in it. The rule that a released proposal can't join another release is unchanged (158 tests green).
+- AC-2: pass. The reading and `get_release_note` return `unattributed` (verified, in no release, not withdrawn), and the note doesn't list them. The release page shows the "Verified, not in any release" card: each row has a proposal pin, and the card's pin resolves as a view through the new read tool `list_unattributed_proposals`. The test runs that tool from the pin. An "Ask amax" intent asks to add them to a release.
+- AC-3: pass. A table test with no proposals and with a proposal added by hand: the note shows "No development records are synced for this project" and still lists the proposals added by hand. A project with a linked repo that never synced (LNK, linked through `link_project_repo` and deployed) counts as not synced and shows no stale warning. The page and chat say the same.
+- AC-4: pass. A table of 5 hand-set timing cases, plus the real sync paths (`sync_proposal`, `markSynced`, and a push with a changed and an unchanged proposal). Each one warns before a deployment and stops warning after the next sync, with `lastSyncAt` at or after the deployment. The page shows "Synced before the last deployment" with the sync time in the entity's zone. The note doesn't carry it.
+- AC-5: pass. Rendered PROD and UAT notes: the sections are in order; no "Reviewed", Issue type, Priority, Resolved, Known issues or Patch notes; no `{…}` tag left; no blank cell; a missing run reads "Not recorded". The 158 tests are updated for "3. New features" and the run column.
+- AC-6: pass. Migration 0030 adds `url` with its check. `upsert_environment` sets and clears it (`EnvUrl`), audited with `url` in before and after. The card names the URL change alone or after another change (wording table). `list_environments` and `get_environment` return it. The URL section shows only when an environment serving the note has a URL.
+- AC-7: pass. One release's UAT and PROD notes list the same proposals. Each has only its own category's deployment rows and URL. 158's offer tests are unchanged and green.
+- AC-8: pass. The export's audit `after.proposals` lists id, key and `meta.sha` (null when never synced). `get_release_note`'s `fields.sources` is the same list.
+- AC-9: pass. Unit tests cover AC-1 to AC-8 (above). The release-note e2e is extended to expect the unattributed card, but it was not run on this host (see Commands). The graph and release-note tests are green.
+- AC-10: pass. The 205 section is in the mock (`shots/mock.png`). Gaps between the mock and the code: the card has no "Verified" date column, and the warning's wording is slightly longer in the app.
+- Amendment at verify (hydration, T8): pass. With a full page load of a release page in `next dev`, the console shows 0 hydration errors. A client-side move still focuses and announces the `<h1>`.
+
+Commands (exit codes):
+
+- Delivery `release-note-scope-205`, `release-note-158`, `release-note-days-158` (Postgres): 0 (50/50).
+- `npx tsc --noEmit` in delivery and web: 0. `pnpm lint`: 0.
+- `node scripts/check-module-standard.mjs --root .`: ok (23 modules). `node scripts/check-graph.mjs --root .`: 1 problem, which is the deliberate R7 fixture in `packages/testing/boundaries`, not 205's code.
+- `specclaw-verify size` (base 73be46e6): 0, 287 production lines (over half the cap).
+- `specclaw-preset-check .`: 1. Repo-wide comment and file-length rules, the same as for 158 and 165.
+- `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run; 824 duplicated lines repo-wide, none in 205's files.
+- Not run: `release-note.spec.ts` (signed-in e2e). On this host it needs the user's :3000 dev server stopped, so CI runs it. Also not run: the full `turbo run test`, which has known host-only failures (`releases.test.ts` backslash paths, load timeouts that pass alone).
+
+Screenshots: `shots/app.png`, `shots/mock.png`.
 
 Quality: 824 → 824 duplicated lines (repo-wide; no pair touches 205's files, so no refactor ran)
