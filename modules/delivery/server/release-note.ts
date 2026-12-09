@@ -7,6 +7,7 @@ import { clockOf } from "./clock";
 import { categoryLabel, dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
 import { staleSync, syncStateOf, syncTimeLabel, unattributedOf } from "./release-note-scope";
+import { prNumber } from "./pull-request";
 
 // 158: a release note for PROD or UAT, filled from the release. One reading for the page's control, the
 // get_release_note tool and the download route, so all three give the same answer (AGENTS.md rule 3).
@@ -73,8 +74,7 @@ export const noteProposals = (r: Pick<Release, "proposals">) => r.proposals.filt
 export const noteSources = (r: Pick<Release, "proposals">) => noteProposals(r).map((p) => ({ id: p.id, key: p.key, sha: p.sha }));
 
 // 206 AC-6: a fix's pull request by its number ("#212"), read from the link the sync stored; none is "Not recorded".
-// Review round 1: the number after /pull/ (GitHub), /pullrequest/ (Azure DevOps) or /merge_requests/ (GitLab), whatever follows it.
-export const prLabel = (pr: string | null) => (pr ? `#${pr.match(/\/(?:pull|pullrequest|merge_requests)\/(\d+)/)?.[1] ?? pr.match(/(\d+)\/?$/)?.[1] ?? pr}` : "Not recorded");
+export const prLabel = (pr: string | null) => (pr ? prNumber(pr) : "Not recorded");
 
 /**
  * The template's fields (158 AC-3, 205 AC-5, 206 AC-6: fixes apart from features, and the later sections numbered

@@ -20,9 +20,15 @@ const refuse = (message: string): never => { throw invalid(message); };
  * an edit changes nothing, so it never stops later syncs from following the repo; asked alone, it's refused (`sameType`).
  */
 export const typeChange = (asked: string | undefined, current: unknown) => (asked !== undefined && asked !== current ? asked : undefined);
-export const sameType = (a: { key: string; type?: string; title?: unknown; description?: unknown; estimateHours?: unknown; ownerUserId?: unknown }, current: unknown) =>
-  a.type !== undefined && typeChange(a.type, current) === undefined && [a.title, a.description, a.estimateHours, a.ownerUserId].every((x) => x === undefined)
-    ? `${a.key} is already a ${a.type}` : null;
+type TypeEdit = { key: string; type?: string; title?: unknown; description?: unknown; estimateHours?: unknown; ownerUserId?: unknown };
+/**
+ * 206 AC-4 and review round 2: the one type rule the service and its card share. Released work keeps the type it shipped
+ * as, but only a real change is refused: the type it already has is left out, and refused only when it's the whole edit.
+ */
+export const typeRefusal = (a: TypeEdit, p: { type: unknown; phase: unknown }) =>
+  typeChange(a.type, p.type) !== undefined && p.phase === "released" ? `${a.key} is released; shipped history doesn't change`
+    : a.type !== undefined && typeChange(a.type, p.type) === undefined && [a.title, a.description, a.estimateHours, a.ownerUserId].every((x) => x === undefined)
+      ? `${a.key} is already a ${a.type}` : null;
 
 /** The proposal row, locked, after the viewer's scope check on its project. */
 async function lockedProposal(tx: Tx, ctx: ServiceContext, key: string, action: string) {
@@ -64,10 +70,8 @@ export const updateProposal = defineService({
     const content = a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined;
     if (content) guardOpen(p, "be edited");
     else if (withdrawn(p)) refuse(`${a.key} was withdrawn; it can't be edited`);
-    // 206 AC-4: released work keeps the type it shipped as; a release note already said it.
-    if (a.type !== undefined && p.phase === "released") refuse(`${a.key} is released; shipped history doesn't change`);
-    const same = sameType(a, p.type);
-    if (same) refuse(same);
+    const typeWhy = typeRefusal(a, { type: p.type, phase: p.phase });
+    if (typeWhy) refuse(typeWhy);
     const type = typeChange(a.type, p.type);
     const owner = a.ownerUserId ? await namedOwner(tx, a.ownerUserId) : null;
     const why = owner ? await notOnProject(tx, ctx.tenantId, owner.id, p.project_id as string, a.key) : null;

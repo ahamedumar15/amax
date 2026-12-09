@@ -6,6 +6,7 @@ import { eventPin, projectPin, proposalPin, taskPin } from "../pins";
 import { Markdown } from "./Markdown";
 import { proposalDetail, type EventKind, type ProposalDetail } from "../server/proposal-detail";
 import { hasNoOwner, needsOwner, ownerLabel } from "../server/readiness";
+import { prNumber } from "../server/pull-request";
 import { AskButton } from "./AskButton";
 import { timeBand } from "./band";
 import { COLOR, day } from "./parts";
@@ -178,7 +179,7 @@ export async function ProposalPage({ viewer, proposalKey }: { viewer: Viewer; pr
         <div className="card-head"><h2>Description</h2>{pin("description")}</div>
         {/* AC-103: Markdown reads as text. */}
         {p.description ? <Markdown text={p.description} /> : <p className="muted">{p.source === "specclaw" ? "The spec lives in the repo." : "No description yet."}</p>}
-        {(p.meta as { pr?: string | null }).pr && <p><a href={(p.meta as { pr: string }).pr} rel="noreferrer">Pull request {(p.meta as { pr: string }).pr.split("/").at(-1)}</a></p>}
+        {(p.meta as { pr?: string | null }).pr && <p><a href={(p.meta as { pr: string }).pr} rel="noreferrer">Pull request {prNumber((p.meta as { pr: string }).pr)}</a></p>}
       </div>
       <div className="cols even"><Tasks p={p} pin={pin} /><History p={p} pin={pin} /></div>
     </>

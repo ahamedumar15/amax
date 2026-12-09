@@ -165,4 +165,39 @@ describe.skipIf(!hasDb)("206 a proposal is a feature or a fix (Postgres)", () =>
     await run("update_proposal", { key, title: "Renamed", type: "feature" });
     expect((await db.t.owner`select type, type_set_by_person from delivery.proposal where key = ${key}`)[0]).toEqual({ type: "feature", type_set_by_person: false });
   });
+
+  // Review round 2 (B1): a released proposal follows the same rule as an open one. Only a real type change is refused, and
+  // the card's check (propose) and the service refuse the same edits.
+  it.each([
+    ["the same type and a new owner", (k: string) => ({ key: k, type: "feature", ownerUserId: db.sahan.userId }), null],
+    ["the same type and a new title", (k: string) => ({ key: k, type: "feature", title: "Renamed" }), /can't be edited|released/],
+    ["another type", (k: string) => ({ key: k, type: "fix" }), /shipped history doesn't change/],
+    ["another type and a new owner", (k: string) => ({ key: k, type: "fix", ownerUserId: db.sahan.userId }), /shipped history doesn't change/],
+  ])("B1 a released proposal asked for %s: the card and the service agree", async (_n, args, refused) => {
+    const key = await db.proposal("RTK");
+    await db.t.owner`update delivery.proposal set phase = 'released', released_at = now() where key = ${key}`;
+    const a: Record<string, unknown> = args(key);
+    const [offered, written] = await Promise.allSettled([tool("update_proposal").propose!(db.sahan as never, a as never), run("update_proposal", a)]);
+    const why = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? String((r.reason as Error).message) : null);
+    if (!refused) {
+      expect([why(offered), why(written)]).toEqual([null, null]);
+      expect((await db.t.owner`select type, type_set_by_person from delivery.proposal where key = ${key}`)[0]).toEqual({ type: "feature", type_set_by_person: false });
+    } else {
+      expect(why(written)).toMatch(refused);
+      // A title on released work is refused by the content rule at confirm; the card's check is only the type rule.
+      if (a.title === undefined) expect(why(offered)).toMatch(refused);
+      else expect(why(offered)).toBeNull();
+    }
+  });
+
+  // Review round 2 (B1, pre-existing): the proposal page reads a PR's number by the release note's one rule.
+  it.each([
+    ["https://github.com/example/rtk/pull/212/files", "#212"],
+    ["https://dev.azure.com/x/y/_git/z/pullrequest/45?_a=files", "#45"],
+    ["https://github.com/example/rtk/pull/9", "#9"],
+  ])("B1 the proposal page shows %s as Pull request %s", async (pr, label) => {
+    const key = await db.proposal("RTK");
+    await db.t.owner`update delivery.proposal set meta = meta || ${db.t.owner.json({ pr })} where key = ${key}`;
+    expect(await proposalPage(key)).toContain(`>Pull request ${label}</a>`);
+  });
 });

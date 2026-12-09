@@ -6,7 +6,7 @@ import type { ToolCard } from "@amax/core";
 import { getRuntime } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
 import { notOnProject } from "./owner";
-import { sameType, typeChange } from "./lifecycle";
+import { typeChange, typeRefusal } from "./lifecycle";
 import { ownerLabel, ownerShownIn, withdrawnIn } from "./readiness";
 
 type Create = { projectKey: string; title: string; description?: string; estimateHours?: number; ownerUserId?: string };
@@ -39,10 +39,10 @@ async function refuseOffProject(v: Viewer, ownerUserId: string | undefined, proj
 
 export async function proposeUpdate(v: Viewer, a: { key: string; ownerUserId?: string; type?: string }) {
   if (!a.ownerUserId && !a.type) return;
-  const [p] = await withTenant(getRuntime().db, v.tenantId, (tx) => tx.execute(sql`select project_id, type from delivery.proposal where key = ${a.key}`));
-  // 206 review round 1: a type it already has, asked alone, gets no card: confirming it would change nothing.
-  const same = p ? sameType(a, p.type) : null;
-  if (same) throw new ToolError(same, "invalid_input");
+  const [p] = await withTenant(getRuntime().db, v.tenantId, (tx) => tx.execute(sql`select project_id, type, phase from delivery.proposal where key = ${a.key}`));
+  // 206 review rounds 1 and 2: the service's own type rule, so no card offers a type edit the service would refuse.
+  const why = p ? typeRefusal(a, { type: p.type, phase: p.phase }) : null;
+  if (why) throw new ToolError(why, "invalid_input");
   if (p) await refuseOffProject(v, a.ownerUserId, p.project_id as string, a.key);
 }
 
