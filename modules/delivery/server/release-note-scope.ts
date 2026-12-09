@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@amax/db";
+import type { Viewer } from "@amax/auth";
+import { read } from "./queries";
 import { withdrawnIn } from "./readiness";
 
 // 205 (PRD v1.1 FR-01): what a note can say about where its records came from. Read in the note's own transaction.
@@ -11,6 +13,13 @@ export type SyncState = { synced: boolean; lastSyncAt: string | null };
 export const unattributedOf = async (tx: Tx, projectId: unknown): Promise<Unattributed[]> =>
   (await tx.execute(sql`select id, key, title from delivery.proposal where project_id = ${projectId} and release_id is null and phase = 'verified'
     and not ${withdrawnIn("delivery.proposal")} order by key`)).map((p) => ({ id: p.id as string, key: p.key as string, title: p.title as string }));
+
+/** Review round 2: the same list for a project by its key, the read behind the card's pin (a view). Null when the project isn't readable. */
+export const listUnattributed = (v: Viewer, projectKey: string) =>
+  read(v, async (tx) => {
+    const [p] = await tx.execute(sql`select id, key, name from delivery.project where key = ${projectKey}`);
+    return p ? { projectKey: p.key as string, projectName: p.name as string, proposals: await unattributedOf(tx, p.id) } : null;
+  });
 
 /**
  * AC-3, AC-4: a project is synced once a sync has written to it: an applied push, or a proposal a sync wrote (a sync

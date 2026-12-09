@@ -4,7 +4,9 @@ import PizZip from "pizzip";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "@amax/db/testdb";
 import { mcpTools } from "../mcp";
-import { createProject, createRelease, recordDeployment } from "../server/services";
+import { createProject, createRelease, markSynced, recordDeployment } from "../server/services";
+import { pushSpecclaw } from "../server/push";
+import { linkProjectRepo } from "../server/repo-sync";
 import { getProject, getRelease, listEnvironments } from "../server/queries";
 import { releaseNoteFile } from "../server/release-note-file";
 import { releaseScopeOf } from "../server/release-note";
@@ -13,7 +15,7 @@ import { unattributedPin } from "../pins";
 import { ReleaseBody } from "../ui/ReleasePage";
 import { OPEN, releaseDb } from "./release-db";
 
-type Note = { offered: boolean; unattributed: { key: string }[]; synced: boolean; staleSync: boolean; lastSync: string | null; fields: { sources: { id: string; key: string; sha: string | null }[] } };
+type Note = { offered: boolean; unattributed: { key: string }[]; synced: boolean; staleSync: boolean; lastSync: string | null; lastSyncAt: string | null; fields: { sources: { id: string; key: string; sha: string | null }[] } };
 const words = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(" ");
 
 describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a template with no blank fields (Postgres)", () => {
@@ -47,8 +49,8 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     keys.hand = await db.proposal("NSY");
     await ship("NSY", "v1.0.0", []);
     await ship("NSY", "v1.1.0", [keys.hand]);
-    await db.t.owner`update delivery.project set repo_url = 'github.com/example/lnk' where key = 'LNK'`;
-    await createRelease(db.admin(), { ...OPEN, category: "prod", projectKey: "LNK", version: "v1.0.0" });
+    await tool("link_project_repo").run(db.sahan as never, { projectKey: "LNK", repoUrl: "https://github.com/example/lnk", defaultBranch: "main" } as never, "mcp");
+    await ship("LNK", "v1.0.0", []);
   }, 180_000);
   afterAll(() => db?.t.drop());
 
@@ -79,8 +81,42 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     expect(await page("NSY", version)).toContain("No development records are synced for this project");
   });
 
-  it("AC-3 a linked repo that never synced isn't a sync (review round 1)", async () => {
-    expect((await note("LNK", "v1.0.0", "prod")).synced).toBe(false);
+  it("AC-3 a linked repo that never synced isn't a sync, and a deployment doesn't make it stale (review rounds 1, 2)", async () => {
+    expect(await note("LNK", "v1.0.0", "prod")).toMatchObject({ synced: false, staleSync: false });
+    const html = await page("LNK", "v1.0.0");
+    expect(html).toContain("No development records are synced for this project");
+    expect(html).not.toContain("Synced before the last deployment");
+  });
+
+  // Review round 2: every real sync path stamps its time. Each runs before a deployment (stale), then after it (not).
+  const synced = (key: string, n: string) => ({ projectKey: key, projectName: `Project ${key}`, client: "x", key: `${key}-${n}`, title: `Synced ${n}`,
+    phase: "verified", sourceRef: `${n}-synced`, tasks: [], meta: { sha: "def5678" }, committedAt: new Date().toISOString() });
+  const spec = (n: string, title = `Pushed ${n}`) => ({ number: n, dir: `${n}-pushed`, title, lane: "", module: "", phase: "verified", approved: true, claim: null, hard: [], optional: [],
+    tasksDone: 0, tasksTotal: 0, tasks: [], acs: 0, pr: null, verdict: null, done: false, status: "ready", waiting: [], updatedAt: null, releasedAt: null,
+    source: "main@def5678", unreadable: false, duplicate: false, owner: null });
+  let pushes = 0;
+  const push = (key: string, records: unknown[]) => pushSpecclaw(db.sahan, { projectKey: key, repoUrl: `github.com/example/${key.toLowerCase()}`, ref: "main",
+    sha: `def5678${String(++pushes).padStart(2, "0")}`, committedAt: new Date().toISOString(), records: records as never, dryRun: false });
+  it.each([
+    ["sync_proposal", "SPA", async () => { await tool("sync_proposal").run(db.sahan as never, synced("SPA", "001") as never, "mcp"); return ["SPA-001"]; },
+      async () => { await tool("sync_proposal").run(db.sahan as never, { ...synced("SPA", "001"), title: "Synced again" } as never, "mcp"); }],
+    ["markSynced (an unchanged proposal)", "SPB", async () => { await tool("sync_proposal").run(db.sahan as never, synced("SPB", "001") as never, "mcp"); return ["SPB-001"]; },
+      async () => { await markSynced(db.admin(), { projectKey: "SPB", keys: ["SPB-001"], committedAt: new Date().toISOString() }); }],
+    ["a push, one proposal changed and one unchanged", "SPC", async () => {
+      await createProject(db.admin(), { key: "SPC", name: "Project SPC", client: "x", billing: "internal" });
+      await linkProjectRepo(db.admin(), { projectKey: "SPC", repoUrl: "github.com/example/spc", defaultBranch: "main" });
+      await push("SPC", [spec("001"), spec("002")]);
+      return ["SPC-001", "SPC-002"]; },
+      async () => { await push("SPC", [spec("001", "Pushed again"), spec("002")]); }],
+  ])("AC-4 %s stamps when it ran: before the deployment it's stale, after it it isn't (review round 2)", async (_n, key, first, again) => {
+    const proposalKeys = await first();
+    await ship(key, "v1.0.0", proposalKeys);
+    expect((await note(key, "v1.0.0", "prod")).staleSync).toBe(true);
+    await again();
+    const n = await note(key, "v1.0.0", "prod");
+    const deployed = (await getRelease(db.sahan, key, "v1.0.0"))!.history[0].at;
+    expect(n.staleSync).toBe(false);
+    expect(n.lastSyncAt! >= deployed).toBe(true);
   });
 
   it.each([
@@ -123,12 +159,13 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     for (const text of [prod, uat]) expect(text).toContain(keys.two);
   });
 
-  it("AC-2 the unattributed card's pin resolves through get_release_note, which returns that list (review round 1)", async () => {
+  it("AC-2 the unattributed card pins the project's list as a view, read by list_unattributed_proposals (review rounds 1, 2)", async () => {
     const release = (await getRelease(db.sahan, "RTK", "v2.0.0"))!;
     const pin = unattributedPin(release);
     expect(await page("RTK", "v2.0.0")).toContain(pin.label);
-    const read = (await tool(pin.tool).run(db.sahan as never, pin.args as never, "mcp")) as Note;
-    expect(read.unattributed.map((p) => p.key)).toEqual([keys.loose]);
+    expect(tool(pin.tool).pin).toBe("view");
+    const read = (await tool(pin.tool).run(db.sahan as never, pin.args as never, "mcp")) as { proposals: { key: string }[] };
+    expect(read.proposals.map((p) => p.key)).toEqual([keys.loose]);
   });
 
   it.each([

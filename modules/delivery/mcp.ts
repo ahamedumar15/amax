@@ -26,6 +26,7 @@ import { filterReleases, ReleaseFilter } from "./server/release-list";
 import { NoteEnv, releaseNoteOf } from "./server/release-note";
 import { recentlyCompleted } from "./server/completed";
 import { proposeReleaseEdit, releaseEditCard, ReleaseEditDraft } from "./server/release-edit-card";
+import { listUnattributed } from "./server/release-note-scope";
 import { checkReleaseRef, getDeployment, getProposalTask, getEnvironment, getProject, getRelease, proposalMetrics, isRelease, listEnvironments, likelyProposals, listProjects, listProposals, listReleases } from "./server/queries";
 import { createProject, createProposal, ProposalCreateInput, createRelease, updateRelease, moveProposal, recordDeployment, removeEnvironment, setReleaseProposals, tagRelease, upsertEnvironment, EnvUrl, voidDeployment } from "./server/services";
 import { commitTime, repoTime } from "./server/repo-time";
@@ -124,6 +125,9 @@ export const mcpTools: McpToolDef[] = [
     scope: "write", permission: "delivery:release:create", draft: ReleaseDraft, propose: proposeRelease, note: releaseNote, card: releaseCard,
     input: z.object({ projectKey: z.string(), version: z.string(), name: z.string(), category: z.string().describe("Dev, UAT or Prod"), startDate: z.string(), targetDate: z.string(), proposalKeys: Keys.optional(), reassign: Keys.optional() }),
     service: createRelease, run: (v, a, s = "mcp") => createRelease(ctxFor(v, s), { ...a, proposalKeys: a.proposalKeys ?? [], reassign: a.reassign ?? [] }) }),
+  // 205 review round 2: the release page's "Verified, not in any release" card, a project's list, pinned as a view.
+  tool({ ...read, pin: view, name: "list_unattributed_proposals", description: "A project's verified proposals that are in no release, by project key. They are left out of every release note until they're added to a release (set_release_proposals or create_release).",
+    input: z.object({ projectKey: z.string() }), run: (v, a) => listUnattributed(v, a.projectKey) }),
   tool({ ...read, pin: view, name: "list_environments", description: "A project's environments in order, which one is Prod, its URL (or null), and how many deployments each has.", input: z.object({ projectKey: z.string() }),
     run: (v, a) => listEnvironments(v, a.projectKey) }),
   tool({ ...read, pin: { id: "environmentId", of: pinOf.environment }, name: "get_environment", description: "One environment, by environmentId or by project key and name: its position, whether it is Prod, its URL (or null), and how many deployments it has.",

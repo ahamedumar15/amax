@@ -20,8 +20,9 @@ export const metricsPin = (label: string, project?: { key: string; name: string 
   ({ label: project ? `${project.name} ${label.toLowerCase()}` : label, tool: "get_proposal_metrics", args: project ? { projectKey: project.key } : {} });
 export const proposalPin = (p: Proposal): PinRef => ({ label: `${p.key} ${p.title}`, tool: "get_proposal", args: { proposalId: p.id } });
 export const releasePin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
-/** 205 review round 1: the "Verified, not in any release" card resolves through get_release_note, which returns that list (unattributed). */
-export const unattributedPin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version} · verified, not in any release`, tool: "get_release_note", args: { releaseId: r.id, env: "prod" } });
+/** 205 review round 2: the "Verified, not in any release" card is the project's list, a view read by list_unattributed_proposals. */
+export const unattributedPin = (r: Pick<Release, "projectKey" | "projectName">): PinRef =>
+  ({ label: `${r.projectName} · verified, not in any release`, tool: "list_unattributed_proposals", args: { projectKey: r.projectKey } });
 type Note = { release: Release & { createdAt?: string | null }; env: string; offered: boolean; download: string | null } | null;
 const noteLabel = (n: NonNullable<Note>) => `${n.env} release note · ${n.release.projectName} ${n.release.version}`;
 // 159 AC-1, AC-4: a release note answer offers the release's pin, and when the note is offered, its download and the
