@@ -399,13 +399,16 @@ export async function upsertSpecProposal(tx: Tx, input: SyncInput, ctx: ServiceC
 const envByName = async (tx: Tx, projectId: unknown, name: string) =>
   (await tx.execute(sql`select * from delivery.environment where project_id = ${projectId} and lower(name) = lower(${name})`))[0];
 
+/** 205 AC-6: an environment's address, http or https; null clears it. The migration checks the same. */
+export const EnvUrl = z.string().trim().max(500).regex(/^https?:\/\/\S+$/i, "an http or https address").nullable();
+
 // Add, rename, reorder or mark Prod. Marking one Prod unmarks the others; isProd false leaves none.
 export const upsertEnvironment = defineService({
   scoped: true,
   name: "delivery.environment.upsert",
   action: "delivery:release:create",
   resource: "delivery.environment",
-  input: z.object({ projectKey: z.string(), name: z.string().min(1).max(40), rename: z.string().min(1).max(40).optional(), position: z.number().int().min(1).optional(), isProd: z.boolean().optional() }),
+  input: z.object({ projectKey: z.string(), name: z.string().min(1).max(40), rename: z.string().min(1).max(40).optional(), position: z.number().int().min(1).optional(), isProd: z.boolean().optional(), url: EnvUrl.optional() }),
   async run(tx, input, ctx) {
     const project = await projectByKey(tx, input.projectKey);
     scoped(ctx, "delivery:release:create", project.id as string);
@@ -418,10 +421,12 @@ export const upsertEnvironment = defineService({
     if (input.isProd) await tx.execute(sql`update delivery.environment set is_prod = false where project_id = ${project.id}`);
     let row;
     if (before) {
-      [row] = await tx.execute(sql`update delivery.environment set name = ${input.rename ?? before.name}, is_prod = ${input.isProd ?? before.is_prod} where id = ${before.id} returning *`);
+      [row] = await tx.execute(sql`update delivery.environment set name = ${input.rename ?? before.name}, is_prod = ${input.isProd ?? before.is_prod},
+        url = ${input.url === undefined ? before.url : input.url} where id = ${before.id} returning *`);
     } else {
       const [{ n }] = await tx.execute(sql`select coalesce(max(position), 0) + 1 as n from delivery.environment where project_id = ${project.id}`);
-      [row] = await tx.execute(sql`insert into delivery.environment (tenant_id, project_id, name, position, is_prod) values (${ctx.tenantId}, ${project.id}, ${input.rename ?? input.name}, ${n}, ${input.isProd ?? false}) returning *`);
+      [row] = await tx.execute(sql`insert into delivery.environment (tenant_id, project_id, name, position, is_prod, url)
+        values (${ctx.tenantId}, ${project.id}, ${input.rename ?? input.name}, ${n}, ${input.isProd ?? false}, ${input.url ?? null}) returning *`);
     }
     if (input.position) {
       // Move to the requested slot and close the gaps, keeping the others in order.
@@ -433,7 +438,7 @@ export const upsertEnvironment = defineService({
     // Pins name the environment by its id (059), so a rename needs nothing more.
     // Releases this change completed are audited with it: the environment change is why they completed.
     const { events, completed } = await completeReached(tx, project, by(ctx));
-    return { result: { name: row.name as string, ...(completed.length ? { completed } : {}) }, resourceId: row.id as string, before: before ? { name: before.name, isProd: before.is_prod } : null,
+    return { result: { name: row.name as string, ...(completed.length ? { completed } : {}) }, resourceId: row.id as string, before: before ? { name: before.name, isProd: before.is_prod, url: before.url ?? null } : null,
       after: { ...input, completed }, events };
   },
 });

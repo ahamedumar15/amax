@@ -29,34 +29,31 @@ function table(widths, header, rows) {
     + row(header, true) + rows.map((r) => row(r, false)).join("") + `</w:tbl>${para("", { after: 120 })}`;
 }
 
-const ISSUES = [[900, 900, 1900, 650, 650], ["Issue type", "Issue key", "Summary", "Priority", "Status"], [["", "", "", "", ""]]];
+// 205 (PRD v1.1 FR-07): only what amax fills. No "Reviewed" row, issue type, priority, patch notes or blank URL line.
+// A section tag alone in its paragraph ({#x} … {/x}) removes that paragraph, so a left-out section leaves no gap.
+const section = (flag, ...parts) => [para(`{#${flag}}`), ...parts, para(`{/${flag}}`)];
 
 const body = [
   para("{noteTitle}", { style: "Title" }),
   para("{project}", { style: "Subtitle" }),
   para("Version {version} · {date}", { style: "Subtitle", after: 360 }),
 
-  para("Document control", { style: "Heading1" }),
-  table([1100, 2400, 1500], ["", "Name", "Date"], [["Prepared", "{preparedBy}", "{preparedOn}"], ["Reviewed", "", ""]]),
-  table([1300, 1300, 1300, 1100], ["Project", "Version", "Date released", "Environment"], [["{project}", "{version}", "{date}", "{env}"]]),
+  para("1. Release information", { style: "Heading1" }),
+  table([1700, 3300], ["Field", "Value"], [["Project", "{project}"], ["Version", "{version}"], ["Environment", "{env}"], ["Date", "{date}"],
+    ["Prepared by", "{preparedBy}"], ["Prepared on", "{preparedOn}"]]),
 
-  para("1. Versions", { style: "Heading1" }),
-  table([1300, 3700], ["Version", "Summary"], [["{#deployments}{version}", "Deployed to {environment} on {date} by {by}{/deployments}"]]),
+  para("2. Overview", { style: "Heading1" }),
+  para("Proposals in this release: {count}"),
 
-  para("2. {env} URLs", { style: "Heading1" }),
-  para("{env} URL: "),
+  para("3. New features", { style: "Heading1" }),
+  ...section("noSync", para("No development records are synced for this project.")),
+  ...section("noFeatures", para("No proposals in this release.")),
+  ...section("hasFeatures", table([1100, 3900], ["Reference", "Feature"], [["{#features}{key}", "{title}{/features}"]])),
 
-  para("3. Features", { style: "Heading1" }),
-  table([500, 3300, 1200], ["#", "Feature", "Phase"], [["{#features}{n}", "{key}: {title}", "{phase}{/features}"]]),
+  para("4. Deployment information", { style: "Heading1" }),
+  table([1200, 1200, 1400, 1200], ["Environment", "Date", "Deployed by", "Pipeline run"], [["{#deployments}{environment}", "{date}", "{by}", "{run}{/deployments}"]]),
 
-  para("4. Resolved issues", { style: "Heading1" }),
-  table(...ISSUES),
-
-  para("5. Known issues", { style: "Heading1" }),
-  table(...ISSUES),
-
-  para("6. Patch notes", { style: "Heading1" }),
-  para(""),
+  ...section("hasUrls", para("5. Environment URL", { style: "Heading1" }), table([1500, 3500], ["Environment", "URL"], [["{#urls}{environment}", "{url}{/urls}"]])),
 ].join("");
 
 // A4, 2 cm margins; the footer names the note and counts pages.

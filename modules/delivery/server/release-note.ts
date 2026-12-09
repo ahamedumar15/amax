@@ -6,6 +6,7 @@ import { getRelease, read, type ReleaseRef } from "./queries";
 import { clockOf } from "./clock";
 import { categoryLabel, dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
+import { staleSync, syncStateOf, syncTimeLabel, unattributedOf } from "./release-note-scope";
 
 // 158: a release note for PROD or UAT, filled from the release. One reading for the page's control, the
 // get_release_note tool and the download route, so all three give the same answer (AGENTS.md rule 3).
@@ -18,12 +19,16 @@ const NOTE_TITLE: Record<NoteEnv, string> = { prod: "Production Release Note", u
 
 type Release = NonNullable<Awaited<ReturnType<typeof getRelease>>>;
 type Deployment = Pick<Release["history"][number], "environment" | "status" | "at" | "voidedAt" | "recordedBy">;
-type Env = { name: string; isProd: boolean };
+type Env = { name: string; isProd: boolean; url?: string | null };
+/** 205 AC-6, AC-7: the environments that complete a note's category. */
+const servesNote = (envs: Env[], env: NoteEnv) => envs.filter((e) => categoriesOf(e.name, e.isProd).includes(env));
+
+const liveDeployments = <D extends Deployment>(history: D[]) => history.filter((d) => !d.voidedAt && !unsuccessfulDeployment(d.status));
 
 /** The live deployments a note lists, newest first: to the environments that complete its category (release tracking's rule). */
 export function noteDeployments<D extends Deployment>(history: D[], envs: Env[], env: NoteEnv): D[] {
-  const serves = new Set(envs.filter((e) => categoriesOf(e.name, e.isProd).includes(env)).map((e) => e.name));
-  return history.filter((d) => !d.voidedAt && !unsuccessfulDeployment(d.status) && serves.has(d.environment));
+  const serves = new Set(servesNote(envs, env).map((e) => e.name));
+  return liveDeployments(history).filter((d) => serves.has(d.environment));
 }
 
 /**
@@ -52,23 +57,36 @@ export const noteContext = (v: Viewer, r: Pick<Release, "id" | "completedZone">)
   read(v, async (tx) => {
     const [project] = await tx.execute(sql`select p.* from delivery.project p join delivery.release r on r.project_id = p.id where r.id = ${r.id}`);
     if (!project) return null;
-    const envs: Env[] = (await tx.execute(sql`select name, is_prod from delivery.environment where project_id = ${project.id} order by position`))
-      .map((e) => ({ name: e.name as string, isProd: Boolean(e.is_prod) }));
+    const envs: Env[] = (await tx.execute(sql`select name, is_prod, url from delivery.environment where project_id = ${project.id} order by position`))
+      .map((e) => ({ name: e.name as string, isProd: Boolean(e.is_prod), url: (e.url as string | null) ?? null }));
     const [zone, now] = [await zoneOf(tx, project), await clockOf(tx)];
     const releaseZone = r.completedZone ?? zone;
-    return { envs, days: { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) } };
+    const [sync, unattributed] = [await syncStateOf(tx, project), await unattributedOf(tx, project.id)];
+    return { envs, sync, unattributed, zone, days: { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) } };
   });
 type Days = NonNullable<Awaited<ReturnType<typeof noteContext>>>["days"];
 
-/** The template's fields (AC-3). What amax doesn't hold (URLs, issue types, known issues) has no field: it stays blank (B2). */
-export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days) {
+/** 205 AC-1: a note's proposals are the release's, never a withdrawn one. */
+export const noteProposals = (r: Pick<Release, "proposals">) => r.proposals.filter((p) => p.included && !p.withdrawn);
+
+/** AC-8: each proposal in the note and the sync commit it was read at, for the audit line and the tool alike. */
+export const noteSources = (r: Pick<Release, "proposals">) => noteProposals(r).map((p) => ({ id: p.id, key: p.key, sha: p.sha }));
+
+/**
+ * The template's fields (158 AC-3, 205 AC-5). Every one is filled: a missing pipeline run reads "Not recorded", the URL
+ * section is left out when no serving environment has one, and a project with no sync gets one line instead of tables.
+ */
+export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days, synced: boolean) {
   const deployments = noteDeployments(r.history, envs, env);
   const label = (day: string | null | undefined) => dayLabel(day) ?? "";
+  const features = noteProposals(r).map((p) => ({ key: p.key, title: p.title }));
+  const urls = servesNote(envs, env).filter((e) => e.url).map((e) => ({ environment: e.name, url: e.url as string }));
   return {
     noteTitle: NOTE_TITLE[env], project: r.projectName, version: r.version, env: NOTE_LABEL[env], preparedBy: viewer.name, preparedOn: label(days.today),
     date: label(env === "prod" ? r.completedDay : deployments[0] && days.day(deployments[0].at)),
-    features: r.proposals.filter((p) => p.included).map((p, i) => ({ n: String(i + 1), key: p.key, title: p.title, phase: p.phase.replace(/^./, (c) => c.toUpperCase()) })),
-    deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy })),
+    count: String(features.length), noSync: !synced, hasFeatures: synced && features.length > 0, noFeatures: synced && features.length === 0, features,
+    deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy, run: d.run ?? "Not recorded" })),
+    hasUrls: urls.length > 0, urls, sources: noteSources(r),
   };
 }
 export type NoteFields = ReturnType<typeof noteFields>;
@@ -82,6 +100,23 @@ export async function releaseNoteOf(viewer: Viewer, ref: ReleaseRef, env: NoteEn
   const { envs, days } = ctx;
   const reason = noteRefusal(r, envs, env);
   const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version, createdAt: r.createdAt };
-  return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days) : null,
-    download: reason === null ? releaseNoteHref(r.id, env) : null, filename: noteFilename(r.projectName, r.version, env) };
+  return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days, ctx.sync.synced) : null,
+    download: reason === null ? releaseNoteHref(r.id, env) : null, filename: noteFilename(r.projectName, r.version, env), ...noteScope(r, ctx) };
+}
+
+/**
+ * 205 AC-2 to AC-4: what the release page and get_release_note say beside the note: the unattributed proposals, whether
+ * the project syncs at all, and whether its latest sync is older than the release's latest live deployment.
+ */
+export type NoteScope = ReturnType<typeof noteScope>;
+/** The same, for the release page, which reads the release first. Null when the release is gone. */
+export const releaseScopeOf = async (v: Viewer, r: Release) => {
+  const ctx = await noteContext(v, r);
+  return ctx ? noteScope(r, ctx) : null;
+};
+
+export function noteScope(r: Pick<Release, "history">, ctx: Pick<NonNullable<Awaited<ReturnType<typeof noteContext>>>, "sync" | "unattributed" | "zone">) {
+  const latest = liveDeployments(r.history)[0]?.at;
+  const at = ctx.sync.lastSyncAt;
+  return { unattributed: ctx.unattributed, synced: ctx.sync.synced, lastSyncAt: at, lastSync: at ? syncTimeLabel(ctx.zone, at) : null, staleSync: staleSync(ctx.sync, latest) };
 }

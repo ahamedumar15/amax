@@ -278,12 +278,12 @@ export function stageColumns(releases: ReleaseRow[]): string[] {
   return out;
 }
 
-export type EnvironmentRow = { id: string; name: string; position: number; isProd: boolean; deployments: number; createdAt: string | null };
+export type EnvironmentRow = { id: string; name: string; position: number; isProd: boolean; url: string | null; deployments: number; createdAt: string | null };
 
 export const listEnvironments = (v: Viewer, projectKey: string) =>
-  read(v, async (tx) => (await tx.execute(sql`select e.id, e.name, e.position, e.is_prod, e.created_at, (select count(*)::int from delivery.deployment d where d.environment_id = e.id) as deployments
+  read(v, async (tx) => (await tx.execute(sql`select e.id, e.name, e.position, e.is_prod, e.url, e.created_at, (select count(*)::int from delivery.deployment d where d.environment_id = e.id) as deployments
     from delivery.environment e join delivery.project p on p.id = e.project_id where p.key = ${projectKey} order by e.position`))
-    .map((e): EnvironmentRow => ({ id: e.id as string, name: e.name as string, position: Number(e.position), isProd: Boolean(e.is_prod), deployments: Number(e.deployments), createdAt: iso(e.created_at) })));
+    .map((e): EnvironmentRow => ({ id: e.id as string, name: e.name as string, position: Number(e.position), isProd: Boolean(e.is_prod), url: (e.url as string | null) ?? null, deployments: Number(e.deployments), createdAt: iso(e.created_at) })));
 
 export type DeploymentRow = { id: string; environment: string; status: string; at: string; note: string | null; run: string | null; recordedBy: string; voidedAt: string | null; voidReason: string | null };
 
@@ -330,8 +330,10 @@ export const getRelease = (v: Viewer, projectKey: string | undefined, version: s
     const history = (await tx.execute(sql`select d.*, e.name as env from delivery.deployment d join delivery.environment e on e.id = d.environment_id where d.release_id = ${r.id} order by d.at desc`))
       .map((d): DeploymentRow => ({ id: d.id as string, environment: d.env as string, status: d.status as string, at: new Date(d.at as string).toISOString(), note: (d.note as string | null) ?? null, run: (d.pipeline_run as string | null) ?? null,
         recordedBy: d.recorded_by as string, voidedAt: d.voided_at ? new Date(d.voided_at as string).toISOString() : null, voidReason: (d.void_reason as string | null) ?? null }));
-    const proposals = (await tx.execute(sql`select id, key, title, phase, release_id = ${r.id} as included from delivery.proposal where project_id = ${r.pid} order by key`))
-      .map((p) => ({ id: p.id as string, key: p.key as string, title: p.title as string, phase: p.phase as Phase, included: Boolean(p.included) }));
+    const proposals = (await tx.execute(sql`select id, key, title, phase, release_id = ${r.id} as included, ${withdrawnIn("delivery.proposal")} as withdrawn, meta->>'sha' as sha
+      from delivery.proposal where project_id = ${r.pid} order by key`))
+      .map((p) => ({ id: p.id as string, key: p.key as string, title: p.title as string, phase: p.phase as Phase, included: Boolean(p.included),
+        withdrawn: Boolean(p.withdrawn), sha: (p.sha as string | null) ?? null }));
     const statusHistory = (await tx.execute(sql`select id, from_status, to_status, at, source, deployment_id, changed_by from delivery.release_status_history where release_id = ${r.id} order by at`))
       .map((h) => ({ id: h.id as string, from: (h.from_status as string | null) ?? null, to: h.to_status as string, at: iso(h.at), source: h.source as string, deploymentId: (h.deployment_id as string | null) ?? null, by: h.changed_by as string }));
     const named = await namesFor(tx, [...history.map((d) => d.recordedBy), ...statusHistory.map((h) => h.by)]);

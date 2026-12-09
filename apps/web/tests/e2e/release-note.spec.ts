@@ -2,11 +2,13 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./ask";
 import { completedRelease } from "./releases";
 
-test("158 AC-9 a completed release's PROD note downloads as Word from its page", async ({ page }) => {
+test("158 AC-9, 205 AC-9 a completed release's PROD note downloads as Word from its page, beside its unattributed proposals", async ({ page }) => {
   test.setTimeout(120_000);
   const version = `v9.8.${Date.now() % 100000}`;
-  await completedRelease(version);
+  const loose = await completedRelease(version, `E2E loose ${version}`);
   await signIn(page, "maya@lumenlabs.test", `/delivery/releases/CON/${version}`);
+  const unattributed = page.getByRole("list", { name: "Verified proposals in no release" });
+  await expect(unattributed.getByRole("link", { name: new RegExp(`${loose}`) })).toBeVisible();
   const exports = page.getByRole("group", { name: "Export release note" });
   await expect(exports.getByRole("link", { name: "UAT .docx release note download" })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), exports.getByRole("link", { name: "PROD .docx release note download" }).click()]);

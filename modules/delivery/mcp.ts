@@ -27,7 +27,7 @@ import { NoteEnv, releaseNoteOf } from "./server/release-note";
 import { recentlyCompleted } from "./server/completed";
 import { proposeReleaseEdit, releaseEditCard, ReleaseEditDraft } from "./server/release-edit-card";
 import { checkReleaseRef, getDeployment, getProposalTask, getEnvironment, getProject, getRelease, proposalMetrics, isRelease, listEnvironments, likelyProposals, listProjects, listProposals, listReleases } from "./server/queries";
-import { createProject, createProposal, ProposalCreateInput, createRelease, updateRelease, moveProposal, recordDeployment, removeEnvironment, setReleaseProposals, tagRelease, upsertEnvironment, voidDeployment } from "./server/services";
+import { createProject, createProposal, ProposalCreateInput, createRelease, updateRelease, moveProposal, recordDeployment, removeEnvironment, setReleaseProposals, tagRelease, upsertEnvironment, EnvUrl, voidDeployment } from "./server/services";
 import { commitTime, repoTime } from "./server/repo-time";
 import { shippedLeaders } from "./server/leaders";
 import { proposeSetUp, SetUpDraft, SetUpInput, setUpProject } from "./server/set-up-project";
@@ -91,7 +91,7 @@ export const mcpTools: McpToolDef[] = [
     input: releaseRef, run: async (v, a) => { checkReleaseRef(a); return (await listReleases(v)).find((r) => isRelease(r, a)) ?? null; } }),
   // 158 AC-5: the note's fields and download, read as the route reads them. 161: pinned by releaseId, keeping env.
   tool({ ...read, pin: { id: "releaseId", of: pinOf.note, keep: ["env"] }, name: "get_release_note",
-    description: "The PROD or UAT release note of a release (env prod or uat), by releaseId or by project key and version: the fields amax fills into the Word template, and download, the path of the .docx. offered false gives the reason (PROD needs a completed Prod release, UAT a deployment to UAT). URLs, issue types and known issues aren't held by amax: the author fills them in.",
+    description: "The PROD or UAT release note of a release (env prod or uat), by releaseId or by project key and version: the fields amax fills into the Word template, and download, the path of the .docx. offered false gives the reason (PROD needs a completed Prod release, UAT a deployment to UAT). The note lists the release's proposals, never a withdrawn one; fields.sources gives each one's id, key and the sync commit (sha) it was read at, to answer \"why is X in this note?\". unattributed lists the project's verified proposals in no release: they are not in the note; offer to add them to a release. synced false means no development records are synced for the project. staleSync true means the project was synced before the release's last deployment: warn \"Synced before the last deployment\" with lastSync.",
     input: releaseRef.extend({ env: NoteEnv }), offers: noteOffers, run: async (v, a) => { checkReleaseRef(a); return releaseNoteOf(v, a, a.env); } }),
   tool({ name: "create_project", description: "Create a project. Key: 2-10 capitals, e.g. CON.", scope: "write", permission: "delivery:project:create",
     input: z.object({ key: z.string(), name: z.string(), client: z.string(), billing: z.enum(["fixed", "t&m", "retainer", "internal"]) }),
@@ -124,16 +124,16 @@ export const mcpTools: McpToolDef[] = [
     scope: "write", permission: "delivery:release:create", draft: ReleaseDraft, propose: proposeRelease, note: releaseNote, card: releaseCard,
     input: z.object({ projectKey: z.string(), version: z.string(), name: z.string(), category: z.string().describe("Dev, UAT or Prod"), startDate: z.string(), targetDate: z.string(), proposalKeys: Keys.optional(), reassign: Keys.optional() }),
     service: createRelease, run: (v, a, s = "mcp") => createRelease(ctxFor(v, s), { ...a, proposalKeys: a.proposalKeys ?? [], reassign: a.reassign ?? [] }) }),
-  tool({ ...read, pin: view, name: "list_environments", description: "A project's environments in order, which one is Prod, and how many deployments each has.", input: z.object({ projectKey: z.string() }),
+  tool({ ...read, pin: view, name: "list_environments", description: "A project's environments in order, which one is Prod, its URL (or null), and how many deployments each has.", input: z.object({ projectKey: z.string() }),
     run: (v, a) => listEnvironments(v, a.projectKey) }),
-  tool({ ...read, pin: { id: "environmentId", of: pinOf.environment }, name: "get_environment", description: "One environment, by environmentId or by project key and name: its position, whether it is Prod, and how many deployments it has.",
+  tool({ ...read, pin: { id: "environmentId", of: pinOf.environment }, name: "get_environment", description: "One environment, by environmentId or by project key and name: its position, whether it is Prod, its URL (or null), and how many deployments it has.",
     input: z.object({ environmentId: z.string().uuid().optional(), projectKey: z.string().optional(), name: z.string().optional() }), run: (v, a) => getEnvironment(v, a) }),
   tool({ ...read, pin: { id: "deploymentId", of: pinOf.deployment }, name: "get_deployment", description: "One deployment by id (a row of a release's deployment history), including a voided one. A project key or version only narrows.",
     input: z.object({ deploymentId: z.string().uuid(), projectKey: z.string().optional(), version: z.string().optional() }), run: (v, a) => getDeployment(v, a.deploymentId, a) }),
   tool({ ...read, pin: { id: "releaseId", of: pinOf.history }, name: "get_release_history", description: "A release's proposals and full deployment history, including voided records: by releaseId, or by project key and version.",
     input: releaseRef, run: (v, a) => getRelease(v, a.projectKey, a.version, a.releaseId) }),
-  tool({ name: "upsert_environment", description: "Add, rename, reorder or mark an environment as Prod for a project (marking one Prod unmarks the rest).", scope: "write", permission: "delivery:release:create",
-    input: z.object({ projectKey: z.string(), name: z.string(), rename: z.string().optional(), position: z.number().int().min(1).optional(), isProd: z.boolean().optional() }),
+  tool({ name: "upsert_environment", description: "Add, rename, reorder or mark an environment as Prod for a project (marking one Prod unmarks the rest), or set its url (http or https; null clears it). The URL is printed in release notes for that environment. In chat, \"set the Prod URL for ORB to https://…\".", scope: "write", permission: "delivery:release:create",
+    input: z.object({ projectKey: z.string(), name: z.string(), rename: z.string().optional(), position: z.number().int().min(1).optional(), isProd: z.boolean().optional(), url: EnvUrl.optional() }),
     card: environmentCard, service: upsertEnvironment, run: (v, a, s = "mcp") => upsertEnvironment(ctxFor(v, s), a) }),
   tool({ name: "remove_environment", description: "Remove an unused environment from a project.", scope: "write", destructive: true, permission: "delivery:release:create",
     input: z.object({ projectKey: z.string(), name: z.string() }), card: removeEnvironmentCard, service: removeEnvironment, run: (v, a, s = "mcp") => removeEnvironment(ctxFor(v, s), a) }),

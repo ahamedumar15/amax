@@ -73,23 +73,25 @@ per-workspace templates.
 
 ## Tasks
 
-- [ ] `T1` — Release page: a "Verified, not in any release" card (each row pinned to its proposal, an "Ask amax" intent to add them to a release), the "Synced before the last deployment" warning with the sync time, and the "No development records are synced for this project" line, all from the release-note reading (AC-2, AC-3, AC-4)
+- [x] `T1` — Release page: a "Verified, not in any release" card (each row pinned to its proposal, an "Ask amax" intent to add them to a release), the "Synced before the last deployment" warning with the sync time, and the "No development records are synced for this project" line, all from the release-note reading (AC-2, AC-3, AC-4)
   Files: modules/delivery/ui/ReleasePage.tsx, modules/delivery/ui/ReleaseNoteScope.tsx, modules/delivery/ui/delivery.css
   Depends: T3
-- [ ] `T2` — Template: keep cover and footer; sections Release information, Overview ("Proposals in this release: N"), New features (key, title), Deployment information (environment, date, deployed by, pipeline run or "Not recorded"), Environment URL in a conditional block; remove the Reviewed row, Issue type and Priority, the Resolved and Known issues tables, Patch notes and the URL line; a no-sync block that replaces New features with the one line; rebuild release-note.docx and release-note-templates.ts (AC-3, AC-5, AC-6)
+- [x] `T2` — Template: keep cover and footer; sections Release information, Overview ("Proposals in this release: N"), New features (key, title), Deployment information (environment, date, deployed by, pipeline run or "Not recorded"), Environment URL in a conditional block; remove the Reviewed row, Issue type and Priority, the Resolved and Known issues tables, Patch notes and the URL line; a no-sync block that replaces New features with the one line; rebuild release-note.docx and release-note-templates.ts (AC-3, AC-5, AC-6)
   Files: modules/delivery/templates/build.mjs, modules/delivery/templates/release-note.docx, modules/delivery/templates/release-note-templates.ts
-- [ ] `T3` — Release-note reading: note proposals = included and not withdrawn; `unattributed` (the project's verified proposals in no release, not withdrawn); `synced` (whether the project has a linked repo or an applied sync_push), `lastSyncAt` and `staleSync` against the release's latest live deployment; fields gain count, run, URLs filtered by the note's category, and `sources` (id, key, meta.sha); get_release_note's description updated to match (AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8)
+- [x] `T3` — Release-note reading: note proposals = included and not withdrawn; `unattributed` (the project's verified proposals in no release, not withdrawn); `synced` (whether the project has a linked repo or an applied sync_push), `lastSyncAt` and `staleSync` against the release's latest live deployment; fields gain count, run, URLs filtered by the note's category, and `sources` (id, key, meta.sha); get_release_note's description updated to match (AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8)
   Files: modules/delivery/server/release-note.ts, modules/delivery/server/queries.ts, modules/delivery/mcp.ts
-- [ ] `T4` — Environment URL: migration adding a nullable `url` to delivery.environment (http or https, at most 500 characters); `upsert_environment` sets or clears it (input schema, service, confirm card wording); `list_environments` and `get_environment` return it (AC-6)
+- [x] `T4` — Environment URL: migration adding a nullable `url` to delivery.environment (http or https, at most 500 characters); `upsert_environment` sets or clears it (input schema, service, confirm card wording); `list_environments` and `get_environment` return it (AC-6)
   Files: modules/delivery/db/migrations/0030_environment_url.sql, modules/delivery/server/services.ts, modules/delivery/server/write-cards.ts, modules/delivery/server/queries.ts, modules/delivery/mcp.ts
-- [ ] `T5` — Audit traceability: `delivery.release.note.exported` records `proposals` (id, key, sync commit) from the same sources the tool returns (AC-8)
+- [x] `T5` — Audit traceability: `delivery.release.note.exported` records `proposals` (id, key, sync commit) from the same sources the tool returns (AC-8)
   Files: modules/delivery/server/release-note-file.ts
   Depends: T3
-- [ ] `T6` — Tests: unit tests for scope across two releases and a withdrawn proposal, unattributed proposals, no sync, stale sync, the clean template (no removed words, no `{…}`, no blank cell), URL present or left out, a UAT note with no Prod rows or URL and the reverse, the audit line's sources matching the tool's; extend the release-note e2e with the unattributed card; keep check:graph green (AC-1 to AC-9)
+- [x] `T6` — Tests: unit tests for scope across two releases and a withdrawn proposal, unattributed proposals, no sync, stale sync, the clean template (no removed words, no `{…}`, no blank cell), URL present or left out, a UAT note with no Prod rows or URL and the reverse, the audit line's sources matching the tool's; extend the release-note e2e with the unattributed card; keep check:graph green (AC-1 to AC-9)
   Files: modules/delivery/tests/release-note-scope-205.test.ts, modules/delivery/tests/release-note-158.test.ts, modules/delivery/tests/release-fields.ts, apps/web/tests/e2e/release-note.spec.ts
   Depends: T1, T2, T3, T4, T5
-- [ ] `T7` — Mock: check the 205 section against the built screen and keep the deployed mock copy balanced (AC-10)
+- [x] `T7` — Mock: check the 205 section against the built screen and keep the deployed mock copy balanced (AC-10)
   Files: .specclaw/mock/index.html
   Depends: T1
 
 ## Verify
+
+Quality: 824 → 824 duplicated lines (repo-wide; no pair touches 205's files, so no refactor ran)
