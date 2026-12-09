@@ -17,7 +17,7 @@ const refuse = (message: string): never => { throw invalid(message); };
 
 /**
  * 206 review round 1: the type an edit changes to, or undefined when it asks for the type the proposal already has. Such
- * an edit changes nothing, so it never stops later syncs from following the repo; asked alone, it's refused (`sameType`).
+ * an edit changes nothing, so it never stops later syncs from following the repo; asked alone, it's refused (`typeRefusal`).
  */
 export const typeChange = (asked: string | undefined, current: unknown) => (asked !== undefined && asked !== current ? asked : undefined);
 type TypeEdit = { key: string; type?: string; title?: unknown; description?: unknown; estimateHours?: unknown; ownerUserId?: unknown };
@@ -41,12 +41,24 @@ async function lockedProposal(tx: Tx, ctx: ServiceContext, key: string, action: 
 
 const withdrawn = isWithdrawn;
 
-/** A hand-made proposal that's still work: not from a repo, not released, not withdrawn. */
+/** A hand-made proposal that's still work: not from a repo, not released, not withdrawn. Null when it is. */
+const openRefusal = (p: Record<string, unknown>, what: string) =>
+  withdrawn(p) ? `${p.key as string} was withdrawn; it can't ${what}`
+    : p.source !== null ? `${p.key as string} comes from ${p.source as string}; ${what} in the repo's spec, and the sync brings it here`
+      : p.phase === "released" ? `${p.key as string} is released; shipped history doesn't change` : null;
 function guardOpen(p: Record<string, unknown>, what: string) {
-  if (withdrawn(p)) refuse(`${p.key as string} was withdrawn; it can't ${what}`);
-  if (p.source !== null) refuse(`${p.key as string} comes from ${p.source as string}; ${what} in the repo's spec, and the sync brings it here`);
-  if (p.phase === "released") refuse(`${p.key as string} is released; shipped history doesn't change`);
+  const why = openRefusal(p, what);
+  if (why) refuse(why);
 }
+
+/**
+ * 206 review round 3: every refusal `updateProposal` makes before it writes, as one rule its confirm card checks too
+ * (`proposeUpdate`), so the card never offers an edit the service refuses. Content needs an open hand-made proposal;
+ * an owner or type change needs one that isn't withdrawn; then the type rule. The off-project owner check is separate.
+ */
+export const editRefusal = (a: TypeEdit, p: Record<string, unknown>) =>
+  (a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined ? openRefusal(p, "be edited")
+    : withdrawn(p) ? `${a.key} was withdrawn; it can't be edited` : null) ?? typeRefusal(a, { type: p.type, phase: p.phase });
 
 const Edits = z.object({
   key: z.string(),
@@ -67,11 +79,8 @@ export const updateProposal = defineService({
   input: Edits,
   async run(tx, a, ctx) {
     const p = await lockedProposal(tx, ctx, a.key, "delivery:proposal:create");
-    const content = a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined;
-    if (content) guardOpen(p, "be edited");
-    else if (withdrawn(p)) refuse(`${a.key} was withdrawn; it can't be edited`);
-    const typeWhy = typeRefusal(a, { type: p.type, phase: p.phase });
-    if (typeWhy) refuse(typeWhy);
+    const editWhy = editRefusal(a, p);
+    if (editWhy) refuse(editWhy);
     const type = typeChange(a.type, p.type);
     const owner = a.ownerUserId ? await namedOwner(tx, a.ownerUserId) : null;
     const why = owner ? await notOnProject(tx, ctx.tenantId, owner.id, p.project_id as string, a.key) : null;
