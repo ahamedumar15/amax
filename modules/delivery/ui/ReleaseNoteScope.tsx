@@ -6,7 +6,7 @@ import { AskButton } from "./AskButton";
 
 // 205 AC-3, AC-4: what the release note's data can't be trusted for, shown first (rule 6). Both are reads.
 export function NoteDataNotices({ scope }: { scope: NoteScope }) {
-  if (!scope.synced) return <p className="rel-voided" role="note">No development records are synced for this project, so its release notes list no features.</p>;
+  if (!scope.synced) return <p className="rel-voided" role="note">No development records are synced for this project. Its release notes list only proposals added by hand.</p>;
   if (!scope.staleSync) return null;
   return <p className="rel-voided" role="status">Synced before the last deployment: the latest sync was {scope.lastSync}. Release notes may miss recent changes.</p>;
 }

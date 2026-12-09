@@ -299,9 +299,13 @@ export const syncProposal = defineService({
   },
 });
 
-/** 062: moves the stale mark forward (never back) on the matched proposals: the commit their spec was last read at. */
+/**
+ * 062: moves the stale mark forward (never back) on the matched proposals: the commit their spec was last read at.
+ * 205: and stamps when this sync ran (synced_at), the time a release note compares with its last deployment.
+ */
 export const markSyncedRows = (tx: Tx, where: ReturnType<typeof sql>, committedAt: string) =>
-  tx.execute(sql`update delivery.proposal set synced_commit_at = greatest(coalesce(synced_commit_at, ${committedAt}::timestamptz), ${committedAt}::timestamptz) where ${where}`);
+  tx.execute(sql`update delivery.proposal set synced_commit_at = greatest(coalesce(synced_commit_at, ${committedAt}::timestamptz), ${committedAt}::timestamptz),
+    synced_at = now() where ${where}`);
 
 // 062: a self-sync that found a proposal unchanged still read it at this commit, so its mark moves too,
 // as one audited write per sync run.

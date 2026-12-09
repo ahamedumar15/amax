@@ -97,6 +97,8 @@ per-workspace templates.
 - [x] `T7` — Mock: check the 205 section against the built screen and keep the deployed mock copy balanced (AC-10)
   Files: .specclaw/mock/index.html
   Depends: T1
+- [~] `T8` — Verify fix: route focus runs only when the path changes, so a development double-run can't add tabindex to an unhydrated heading (amendment at verify)
+  Files: apps/web/components/shell/useRouteFocus.ts
 
 ## Verify
 

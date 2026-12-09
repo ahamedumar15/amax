@@ -8,6 +8,8 @@ import { createProject, createRelease, recordDeployment } from "../server/servic
 import { getProject, getRelease, listEnvironments } from "../server/queries";
 import { releaseNoteFile } from "../server/release-note-file";
 import { releaseScopeOf } from "../server/release-note";
+import { environmentCard } from "../server/write-cards";
+import { unattributedPin } from "../pins";
 import { ReleaseBody } from "../ui/ReleasePage";
 import { OPEN, releaseDb } from "./release-db";
 
@@ -41,8 +43,12 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     await ship("RTK", "v2.0.0", [keys.two, keys.gone]);
     await db.t.owner`update delivery.proposal set withdrawn_at = now(), withdraw_reason = 'dropped' where key = any(${[keys.gone, keys.loosegone]})`;
     await tool("upsert_environment").run(db.sahan as never, { projectKey: "RTK", name: "Prod", url: "https://rtk.example.test" } as never, "mcp");
-    await createProject(db.admin(), { key: "NSY", name: "Not synced", client: "x", billing: "internal" });
-    await ship("NSY", "v1.0.0", [await db.proposal("NSY")]);
+    for (const key of ["NSY", "LNK"]) await createProject(db.admin(), { key, name: `Project ${key}`, client: "x", billing: "internal" });
+    keys.hand = await db.proposal("NSY");
+    await ship("NSY", "v1.0.0", []);
+    await ship("NSY", "v1.1.0", [keys.hand]);
+    await db.t.owner`update delivery.project set repo_url = 'github.com/example/lnk' where key = 'LNK'`;
+    await createRelease(db.admin(), { ...OPEN, category: "prod", projectKey: "LNK", version: "v1.0.0" });
   }, 180_000);
   afterAll(() => db?.t.drop());
 
@@ -60,21 +66,37 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     expect(words(await docx("RTK", "v2.0.0", "prod"))).not.toContain(keys.loose);
   });
 
-  it("AC-3 a project with no sync gets one line, not blank tables", async () => {
-    const text = words(await docx("NSY", "v1.0.0", "prod"));
+  it.each([
+    ["no proposals: the line, no table", "v1.0.0", "Proposals in this release: 0", false],
+    ["a proposal added by hand: the line, and the proposal listed under the count", "v1.1.0", "Proposals in this release: 1", true],
+  ])("AC-3 a project with no sync says so, never with blank tables or a count the note doesn't list: %s", async (_n, version, count, listed) => {
+    const text = words(await docx("NSY", version, "prod"));
     expect(text).toContain("No development records are synced for this project.");
-    expect(text).not.toContain("Reference");
-    expect((await note("NSY", "v1.0.0", "prod")).synced).toBe(false);
-    expect(await page("NSY", "v1.0.0")).toContain("No development records are synced for this project");
+    expect(text).toContain(count);
+    expect(text.includes("Reference")).toBe(listed);
+    expect(text.includes(keys.hand)).toBe(listed);
+    expect((await note("NSY", version, "prod")).synced).toBe(false);
+    expect(await page("NSY", version)).toContain("No development records are synced for this project");
   });
 
-  it("AC-4 a sync older than the latest deployment warns with the sync time; a later one doesn't", async () => {
-    const stale = await note("RTK", "v2.0.0", "prod");
-    expect(stale).toMatchObject({ staleSync: true, lastSync: expect.stringContaining("2026") });
-    expect(await page("RTK", "v2.0.0")).toContain(`Synced before the last deployment: the latest sync was ${stale.lastSync}`);
-    await db.t.owner`update delivery.proposal set synced_commit_at = '2099-01-01T00:00:00Z' where key = ${keys.two}`;
-    expect((await note("RTK", "v2.0.0", "prod")).staleSync).toBe(false);
-    await db.t.owner`update delivery.proposal set synced_commit_at = '2026-01-01T00:00:00Z' where key = ${keys.two}`;
+  it("AC-3 a linked repo that never synced isn't a sync (review round 1)", async () => {
+    expect((await note("LNK", "v1.0.0", "prod")).synced).toBe(false);
+  });
+
+  it.each([
+    ["an applied push before the deployment", "2026-01-01T00:00:00Z", null, true, "Jan 2026"],
+    ["a file sync after an older push: the later one counts (review round 1)", "2026-01-01T00:00:00Z", "2099-01-01T00:00:00Z", false, "2099"],
+    ["a push after the deployment", "2099-01-01T00:00:00Z", null, false, "2099"],
+    ["a file sync before the deployment, no push", null, "2026-01-01T00:00:00Z", true, "Jan 2026"],
+    ["synced records with no sync time on record: stale, time unknown (review round 1)", null, null, true, "at an unknown time"],
+  ])("AC-4 the latest sync against the latest deployment: %s", async (_n, pushedAt, syncedAt, stale, shown) => {
+    await db.t.owner`delete from delivery.sync_push where project_id = (select id from delivery.project where key = 'RTK')`;
+    if (pushedAt) await db.t.owner`insert into delivery.sync_push (tenant_id, project_id, at, actor_id, actor_kind, repo_url, ref, sha, committed_at, outcome)
+      select tenant_id, id, ${pushedAt}, 'ci', 'service', 'github.com/example/rtk', 'main', 'abc1234', ${pushedAt}, 'applied' from delivery.project where key = 'RTK'`;
+    await db.t.owner`update delivery.proposal set synced_at = ${syncedAt} where key = ${keys.two}`;
+    const n = await note("RTK", "v2.0.0", "prod");
+    expect(n).toMatchObject({ synced: true, staleSync: stale, lastSync: expect.stringContaining(shown) });
+    expect((await page("RTK", "v2.0.0")).includes(`Synced before the last deployment: the latest sync was ${n.lastSync}`)).toBe(stale);
   });
 
   it.each(["prod", "uat"])("AC-5 the %s note has no Reviewed row, issue type, priority, patch notes, tag or blank cell", async (env) => {
@@ -99,6 +121,25 @@ describe.skipIf(!hasDb)("205 a release note lists exactly its release, in a temp
     expect(uat).toMatch(/Pipeline run UAT /);
     expect(uat).not.toMatch(/Pipeline run .*Prod|rtk\.example/);
     for (const text of [prod, uat]) expect(text).toContain(keys.two);
+  });
+
+  it("AC-2 the unattributed card's pin resolves through get_release_note, which returns that list (review round 1)", async () => {
+    const release = (await getRelease(db.sahan, "RTK", "v2.0.0"))!;
+    const pin = unattributedPin(release);
+    expect(await page("RTK", "v2.0.0")).toContain(pin.label);
+    const read = (await tool(pin.tool).run(db.sahan as never, pin.args as never, "mcp")) as Note;
+    expect(read.unattributed.map((p) => p.key)).toEqual([keys.loose]);
+  });
+
+  it.each([
+    ["the URL alone", { name: "Prod", url: "https://a.example.test" }, "Set RTK Prod's URL to https://a.example.test", "Set URL"],
+    ["clearing it", { name: "Prod", url: null }, "Clear RTK Prod's URL", "Clear URL"],
+    ["a move and a URL", { name: "Prod", position: 1, url: "https://a.example.test" }, "Move RTK Prod to position 1, and set RTK Prod's URL to https://a.example.test", "Move"],
+    ["a rename and a URL", { name: "UAT", rename: "Staging", url: "https://s.example.test" }, "Rename RTK UAT to Staging, and set RTK Staging's URL to https://s.example.test", "Rename"],
+  ])("AC-6 the confirm card names a URL change: %s (review round 1)", async (_n, a, headline, button) => {
+    const c = JSON.stringify(await environmentCard(db.sahan, { projectKey: "RTK", ...a }));
+    expect(c).toContain(headline);
+    expect(c).toContain(`"${button}"`);
   });
 
   it("AC-8 the audit line lists the proposals and their sync commits, as get_release_note does", async () => {

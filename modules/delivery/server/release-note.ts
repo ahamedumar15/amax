@@ -74,7 +74,8 @@ export const noteSources = (r: Pick<Release, "proposals">) => noteProposals(r).m
 
 /**
  * The template's fields (158 AC-3, 205 AC-5). Every one is filled: a missing pipeline run reads "Not recorded", the URL
- * section is left out when no serving environment has one, and a project with no sync gets one line instead of tables.
+ * section is left out when no serving environment has one. A project with no sync says so; its release's proposals
+ * (made by hand) are still listed, so the count and the table agree (review round 1).
  */
 export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days, synced: boolean) {
   const deployments = noteDeployments(r.history, envs, env);
@@ -84,7 +85,7 @@ export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv
   return {
     noteTitle: NOTE_TITLE[env], project: r.projectName, version: r.version, env: NOTE_LABEL[env], preparedBy: viewer.name, preparedOn: label(days.today),
     date: label(env === "prod" ? r.completedDay : deployments[0] && days.day(deployments[0].at)),
-    count: String(features.length), noSync: !synced, hasFeatures: synced && features.length > 0, noFeatures: synced && features.length === 0, features,
+    count: String(features.length), noSync: !synced, hasFeatures: features.length > 0, noFeatures: synced && features.length === 0, features,
     deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy, run: d.run ?? "Not recorded" })),
     hasUrls: urls.length > 0, urls, sources: noteSources(r),
   };
@@ -118,5 +119,5 @@ export const releaseScopeOf = async (v: Viewer, r: Release) => {
 export function noteScope(r: Pick<Release, "history">, ctx: Pick<NonNullable<Awaited<ReturnType<typeof noteContext>>>, "sync" | "unattributed" | "zone">) {
   const latest = liveDeployments(r.history)[0]?.at;
   const at = ctx.sync.lastSyncAt;
-  return { unattributed: ctx.unattributed, synced: ctx.sync.synced, lastSyncAt: at, lastSync: at ? syncTimeLabel(ctx.zone, at) : null, staleSync: staleSync(ctx.sync, latest) };
+  return { unattributed: ctx.unattributed, synced: ctx.sync.synced, lastSyncAt: at, lastSync: ctx.sync.synced ? syncTimeLabel(ctx.zone, at) : null, staleSync: staleSync(ctx.sync, latest) };
 }
