@@ -67,6 +67,12 @@ What changes on screen, and where to see it: [`205-release-note-scope-template`]
 10. **AC-10** The mock has a `205-release-note-scope-template` section with fictional data. The deployed mock copy
     stays balanced.
 
+**Amendment at verify (user, 2026-12-09):** loading a release page in development logged a hydration mismatch on its
+`<h1>` (`tabindex="-1"`). The shell's route focus (`apps/web/components/shell/useRouteFocus.ts`) skipped only its
+first run, and React runs effects twice on mount in development. The second run added `tabindex` to a
+server-rendered heading that LoadSafe's Suspense boundary hadn't hydrated yet. The hook now runs only when the path
+has changed. A client-side move still focuses and announces the heading (001, 059 AC-7).
+
 Out of scope: proposal types and the Bug fixes section (story 3), review findings and Known issues (stories 2 and 4),
 agent-drafted wording (FR-06), the accepted draft id and finding ids in the audit line (later FR-09 parts), and
 per-workspace templates.
