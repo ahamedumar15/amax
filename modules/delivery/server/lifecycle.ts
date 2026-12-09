@@ -15,6 +15,15 @@ import { isWithdrawn } from "./readiness";
 const by = (ctx: ServiceContext) => (ctx.onBehalfOf ? `${ctx.actor.id} for ${ctx.onBehalfOf}` : ctx.actor.id);
 const refuse = (message: string): never => { throw invalid(message); };
 
+/**
+ * 206 review round 1: the type an edit changes to, or undefined when it asks for the type the proposal already has. Such
+ * an edit changes nothing, so it never stops later syncs from following the repo; asked alone, it's refused (`sameType`).
+ */
+export const typeChange = (asked: string | undefined, current: unknown) => (asked !== undefined && asked !== current ? asked : undefined);
+export const sameType = (a: { key: string; type?: string; title?: unknown; description?: unknown; estimateHours?: unknown; ownerUserId?: unknown }, current: unknown) =>
+  a.type !== undefined && typeChange(a.type, current) === undefined && [a.title, a.description, a.estimateHours, a.ownerUserId].every((x) => x === undefined)
+    ? `${a.key} is already a ${a.type}` : null;
+
 /** The proposal row, locked, after the viewer's scope check on its project. */
 async function lockedProposal(tx: Tx, ctx: ServiceContext, key: string, action: string) {
   const [p] = await tx.execute(sql`select * from delivery.proposal where key = ${key} for update`);
@@ -57,6 +66,9 @@ export const updateProposal = defineService({
     else if (withdrawn(p)) refuse(`${a.key} was withdrawn; it can't be edited`);
     // 206 AC-4: released work keeps the type it shipped as; a release note already said it.
     if (a.type !== undefined && p.phase === "released") refuse(`${a.key} is released; shipped history doesn't change`);
+    const same = sameType(a, p.type);
+    if (same) refuse(same);
+    const type = typeChange(a.type, p.type);
     const owner = a.ownerUserId ? await namedOwner(tx, a.ownerUserId) : null;
     const why = owner ? await notOnProject(tx, ctx.tenantId, owner.id, p.project_id as string, a.key) : null;
     if (why) refuse(why);
@@ -64,8 +76,8 @@ export const updateProposal = defineService({
       estimateHours: a.estimateHours === undefined ? p.estimate_hours : a.estimateHours, ownerUserId: owner?.id ?? (p.owner_user_id as string | null), ownerName: owner?.name ?? (p.owner_name as string | null) };
     await tx.execute(sql`update delivery.proposal set title = ${next.title}, description = ${next.description}, estimate_hours = ${next.estimateHours},
       owner_user_id = ${next.ownerUserId}, owner_name = ${next.ownerName}, owner_set_by_person = owner_set_by_person or ${owner !== null},
-      type = coalesce(${a.type ?? null}::text, type), type_set_by_person = type_set_by_person or ${a.type !== undefined}, updated_at = now() where id = ${p.id}`);
-    const changed = Object.fromEntries(Object.entries({ title: a.title, description: a.description, estimateHours: a.estimateHours, owner: owner?.name, type: a.type }).filter(([, x]) => x !== undefined));
+      type = coalesce(${type ?? null}::text, type), type_set_by_person = type_set_by_person or ${type !== undefined}, updated_at = now() where id = ${p.id}`);
+    const changed = Object.fromEntries(Object.entries({ title: a.title, description: a.description, estimateHours: a.estimateHours, owner: owner?.name, type }).filter(([, x]) => x !== undefined));
     const before = Object.fromEntries(Object.keys(changed).map((k) => [k, { title: p.title, description: p.description, estimateHours: p.estimate_hours === null ? null : Number(p.estimate_hours), owner: p.owner_name, type: p.type }[k]]));
     return { result: { key: a.key, ...changed }, resourceId: p.id as string, before, after: changed, events: owner ? ownerChanged({ ...p, title: next.title }, owner, by(ctx)) : [] };
   },

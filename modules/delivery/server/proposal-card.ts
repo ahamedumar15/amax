@@ -6,6 +6,7 @@ import type { ToolCard } from "@amax/core";
 import { getRuntime } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
 import { notOnProject } from "./owner";
+import { sameType, typeChange } from "./lifecycle";
 import { ownerLabel, ownerShownIn, withdrawnIn } from "./readiness";
 
 type Create = { projectKey: string; title: string; description?: string; estimateHours?: number; ownerUserId?: string };
@@ -36,9 +37,12 @@ async function refuseOffProject(v: Viewer, ownerUserId: string | undefined, proj
   if (why) throw new ToolError(why, "invalid_input");
 }
 
-export async function proposeUpdate(v: Viewer, a: { key: string; ownerUserId?: string }) {
-  if (!a.ownerUserId) return;
-  const [p] = await withTenant(getRuntime().db, v.tenantId, (tx) => tx.execute(sql`select project_id from delivery.proposal where key = ${a.key}`));
+export async function proposeUpdate(v: Viewer, a: { key: string; ownerUserId?: string; type?: string }) {
+  if (!a.ownerUserId && !a.type) return;
+  const [p] = await withTenant(getRuntime().db, v.tenantId, (tx) => tx.execute(sql`select project_id, type from delivery.proposal where key = ${a.key}`));
+  // 206 review round 1: a type it already has, asked alone, gets no card: confirming it would change nothing.
+  const same = p ? sameType(a, p.type) : null;
+  if (same) throw new ToolError(same, "invalid_input");
   if (p) await refuseOffProject(v, a.ownerUserId, p.project_id as string, a.key);
 }
 
@@ -97,9 +101,9 @@ export async function updateCard(v: Viewer, a: Edit): Promise<ToolCard> {
     ...(a.estimateHours !== undefined ? [{ label: "Estimate", value: a.estimateHours === null ? "none" : `${a.estimateHours} h` }] : []),
     ...(who ? [{ label: "Owner", value: `${was} → ${who}` }] : []),
     // 206 AC-4: the type from and to, and that the repo's Type line won't change it back.
-    ...(a.type !== undefined ? [{ label: "Type", value: `${TYPE_WORD[(p?.type as "feature" | "fix" | undefined) ?? "feature"]} → ${TYPE_WORD[a.type]} · later syncs keep it` }] : []),
+    ...(typeChange(a.type, p?.type) ? [{ label: "Type", value: `${TYPE_WORD[(p?.type as "feature" | "fix" | undefined) ?? "feature"]} → ${TYPE_WORD[a.type!]} · later syncs keep it` }] : []),
   ];
-  const typeOnly = a.type !== undefined && lines.length === 1;
+  const typeOnly = typeChange(a.type, p?.type) !== undefined && lines.length === 1;
   const only = who && lines.length === 1;
   // 081 AC-71: an owner change shows From and To, and who hears of it (never the person confirming).
   const told = a.ownerUserId && a.ownerUserId !== p?.owner_user_id

@@ -15,6 +15,7 @@ import { ProposalPage } from "../ui/ProposalPage";
 import { OPEN, releaseDb } from "./release-db";
 import { readSpecclaw } from "../sync/specclaw";
 import { typeNotes } from "../sync/type-line";
+import { repoTypeStale } from "../sync/import";
 
 /** A repo with one change whose header holds `header`; its Problem section has a Type line that must be ignored. */
 function typedRepo(dir: string, header: string) {
@@ -115,5 +116,53 @@ describe.skipIf(!hasDb)("206 a proposal is a feature or a fix (Postgres)", () =>
     const page = await proposalPage(keys.fix);
     expect(page).toMatch(/<dt>Type<\/dt><dd><b>Fix<\/b> <small class="muted">· the default for a proposal made by hand<\/small>/);
     expect(page).toContain(`data-ask="Make ${keys.fix} a feature"`);
+  });
+
+  // Review round 1 (B1): released work keeps the type it shipped as on every sync path, as update_proposal says.
+  it.each([
+    ["a push", "606-shipped", (k: string) => push([record("606-shipped", "**Type:** fix")]).then(() => k)],
+    ["sync_proposal", "607-shipped", (k: string) => run("sync_proposal", { projectKey: "TYP", projectName: "Typed", client: "x", key: k, title: "Shipped", phase: "verified",
+      sourceRef: "607-shipped", tasks: [], committedAt: new Date().toISOString(), type: "fix" })],
+    ["a push of an unknown type", "608-shipped", (k: string) => push([record("608-shipped", "**Type:** bug")]).then(() => k)],
+  ])("B1 %s doesn't change a released proposal's type", async (_n, dir, sync) => {
+    const key = `TYP-${dir.slice(0, 3)}`;
+    await push([record(dir, "")]);
+    await db.t.owner`update delivery.proposal set phase = 'released', released_at = now() where key = ${key}`;
+    await sync(key);
+    expect(await typeOf(key)).toBe("feature");
+  });
+
+  it.each([
+    ["released", { phase: "released", type: "feature" }, false],
+    ["set by a person", { phase: "verified", type: "feature", type_set_by_person: true }, false],
+    ["open with another type", { phase: "verified", type: "feature" }, true],
+    ["open with the same type", { phase: "verified", type: "fix" }, false],
+  ])("B1 a stored row that is %s is stale for a fix Type line: %s", (_n, cur, stale) => {
+    expect(repoTypeStale(cur, { type: "fix" })).toBe(stale);
+  });
+
+  // Review round 1 (B3): who set the type is found however many history lines came after it.
+  it("B3 the page names who set the type after more than 100 newer history lines", async () => {
+    await run("update_proposal", { key: keys.feature, type: "fix" });
+    for (let i = 0; i < 101; i++) await run("update_proposal", { key: keys.feature, title: `Retitled ${i}` });
+    expect(await proposalPage(keys.feature)).toMatch(/<dt>Type<\/dt><dd><b>Fix<\/b> <small class="muted">· set by [^<]*Sahan/);
+  }, 120_000);
+
+  // Review round 1 (B6): asking for the type it already has changes nothing and doesn't stop syncs following the repo.
+  it.each([
+    ["update_proposal", () => run("update_proposal", { key: "TYP-609", type: "fix" })],
+    ["its card", () => tool("update_proposal").propose!(db.sahan as never, { key: "TYP-609", type: "fix" } as never)],
+  ])("B6 %s refuses the type the proposal already has", async (_n, ask) => {
+    await push([record("609-same", "**Type:** fix")]);
+    await expect(ask()).rejects.toThrow("TYP-609 is already a fix");
+    expect((await db.t.owner`select type_set_by_person from delivery.proposal where key = 'TYP-609'`)[0]).toEqual({ type_set_by_person: false });
+  });
+
+  it("B6 with another edit, the same type is left off the card and doesn't mark the type as set by a person", async () => {
+    const key = await db.proposal("RTK");
+    const card = await tool("update_proposal").card!(db.sahan as never, { key, title: "Renamed", type: "feature" } as never);
+    expect(card.lines.map((l: { label: string }) => l.label)).toEqual(["Title"]);
+    await run("update_proposal", { key, title: "Renamed", type: "feature" });
+    expect((await db.t.owner`select type, type_set_by_person from delivery.proposal where key = ${key}`)[0]).toEqual({ type: "feature", type_set_by_person: false });
   });
 });

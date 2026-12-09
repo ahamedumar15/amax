@@ -78,6 +78,9 @@ What changes on screen, and where to see it: [`206-release-note-bug-fixes`](../.
 - [x] `T6` — E2E and docs: a release with a fix shows the tag and its PROD note has Bug fixes; the plugin README, `SKILL.md` and the delivery README name the Type line; check the 206 mock section against the built screens (AC-8, AC-9)
   Files: apps/web/tests/e2e/releases.ts, apps/web/tests/e2e/release-note.spec.ts, plugins/amax/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, modules/delivery/README.md, .specclaw/mock/index.html
   Depends: T3, T4, T5
+- [~] `T7` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
+  Files: modules/delivery/
+  Depends: T6
 
 ## Verify
 

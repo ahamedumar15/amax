@@ -5,12 +5,24 @@ import { mcpTools } from "../mcp";
 import { createRelease, recordDeployment } from "../server/services";
 import { getRelease } from "../server/queries";
 import { releaseNoteFile } from "../server/release-note-file";
+import { prLabel } from "../server/release-note";
 import { OPEN, releaseDb } from "./release-db";
 
 type Item = { key: string; type: string; pr?: string };
 type Note = { fields: { features: Item[]; fixes: Item[] } };
 const words = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(" ");
 const headings = (xml: string) => [...xml.matchAll(/<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">([^<]+)</g)].map((m) => m[1]);
+
+// Review round 1: the number of a PR link whatever follows it, on each host's link shape.
+it.each([
+  ["https://github.com/example/rtk/pull/212", "#212"],
+  ["https://github.com/example/rtk/pull/212/files", "#212"],
+  ["https://github.com/example/rtk/pull/212#issuecomment-99", "#212"],
+  ["https://dev.azure.com/x/y/_git/z/pullrequest/45?_a=files", "#45"],
+  ["https://gitlab.com/x/y/-/merge_requests/7/diffs", "#7"],
+  ["212", "#212"],
+  [null, "Not recorded"],
+])("206 the note's pull request for %s is %s", (pr, label) => expect(prLabel(pr)).toBe(label));
 
 describe.skipIf(!hasDb)("206 the release note lists new features and bug fixes apart (Postgres)", () => {
   let db: Awaited<ReturnType<typeof releaseDb>>;

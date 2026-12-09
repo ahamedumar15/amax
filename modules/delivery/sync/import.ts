@@ -62,7 +62,7 @@ const timesOf = (v: unknown) => (v === undefined ? undefined : phaseTimesOnly(re
 
 /** 206 AC-3, AC-5: the repo's type differs from the stored one and no person set it, so the sync must write. */
 export const repoTypeStale = (cur: Record<string, unknown>, d: { type?: string }) =>
-  d.type !== undefined && cur.type_set_by_person !== true && cur.type !== d.type;
+  d.type !== undefined && cur.type_set_by_person !== true && cur.phase !== "released" && cur.type !== d.type;
 
 type Dated = Task & { doneBy?: string | null };
 const differs = (a: unknown, b: string) => !a || Date.parse(String(a)) !== Date.parse(b);

@@ -122,9 +122,12 @@ async function historyOf(tx: Tx, id: string, v: Viewer, projectId: string, only?
   // Closed tasks come from the task rows: who closed each is on the row ("user:…", or "agent:… for user:…").
   const closed = await tx.execute(sql`select id, ref, title, done_at as at, done_by from delivery.task where proposal_id = ${id} and done and done_at is not null
       and ${one(only, "task", sql`id::text = ${ref}`)}`);
+  // 206 review round 1: who set the type, the newest such edit read on its own, so 100 newer lines can't hide it.
+  const [typed] = only ? [] : await tx.execute(sql`select actor, on_behalf_of from core.audit_event where resource = 'delivery.proposal' and resource_id = ${id}
+      and action = 'delivery.proposal.update' and after->>'type' is not null order by occurred_at desc, seq desc limit 1`);
   const ids = new Set<string>();
   const add = (s: unknown) => { for (const m of String(s ?? "").matchAll(/(?:user|sp):([0-9a-f-]{36})/g)) ids.add(m[1]); };
-  for (const a of audits) { add(a.actor); add(a.on_behalf_of); }
+  for (const a of [...audits, ...(typed ? [typed] : [])]) { add(a.actor); add(a.on_behalf_of); }
   for (const t of time) { add(t.actor); add(t.onBehalfOf); add(`user:${t.userId}`); }
   for (const m of moves) add((m.payload as { by: string }).by);
   for (const t of closed) add(t.done_by);
@@ -144,7 +147,6 @@ async function historyOf(tx: Tx, id: string, v: Viewer, projectId: string, only?
     }),
   ];
   lines.push(...(await repoLines(tx, id, only)));
-  const typed = audits.find((a) => a.action === "delivery.proposal.update" && (a.after as Record<string, unknown> | null)?.type !== undefined);
   const typeSetBy = typed ? who(typed.actor as string, typed.on_behalf_of as string | null, names) : null;
   return { events: lines.sort((a, b) => b.at.localeCompare(a.at)), timeNote, typeSetBy };
 }

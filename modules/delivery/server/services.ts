@@ -378,7 +378,8 @@ export async function upsertSpecProposal(tx: Tx, input: SyncInput, ctx: ServiceC
         owner_name = case when ${personSet} then delivery.proposal.owner_name else excluded.owner_name end,
         owner_user_id = case when ${personSet} then delivery.proposal.owner_user_id else excluded.owner_user_id end,
         -- 206 AC-5: a type a person set stands, whatever the Type line says; an unknown one (an older plugin) stays too.
-        type = case when delivery.proposal.type_set_by_person or ${type}::text is null then delivery.proposal.type else excluded.type end,
+        -- Review round 1: released work keeps the type it shipped as, as it keeps its phase (lifecycle.ts says the same).
+        type = case when delivery.proposal.type_set_by_person or delivery.proposal.phase = 'released' or ${type}::text is null then delivery.proposal.type else excluded.type end,
         phase = case when delivery.proposal.phase = 'released' then 'released' else excluded.phase end, tasks_done = excluded.tasks_done, tasks_total = excluded.tasks_total,
         source_ref = excluded.source_ref, released_at = coalesce(delivery.proposal.released_at, excluded.released_at), meta = excluded.meta, updated_at = now()
         where delivery.proposal.source = excluded.source
