@@ -22,6 +22,8 @@ it.each([
   ["https://gitlab.com/x/y/-/merge_requests/7/diffs", "#7"],
   ["212", "#212"],
   ["https://example.test/review/abc", "https://example.test/review/abc"],
+  ["https://example.test/builds/build42", "https://example.test/builds/build42"],
+  ["https://example.test/release-2026", "https://example.test/release-2026"],
   [null, "Not recorded"],
 ])("206 the note's pull request for %s is %s", (pr, label) => expect(prLabel(pr)).toBe(label));
 

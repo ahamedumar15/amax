@@ -13,7 +13,10 @@ import { getProject, getRelease, listEnvironments } from "../server/queries";
 import { ReleaseBody } from "../ui/ReleasePage";
 import { ProposalPage } from "../ui/ProposalPage";
 import { ProjectPage } from "../ui/ProjectPage";
-import { OPEN, releaseDb } from "./release-db";
+import { sql } from "drizzle-orm";
+import { withTenant } from "@amax/db";
+import { viewerForUser } from "@amax/auth";
+import { OPEN, T, releaseDb } from "./release-db";
 import { readSpecclaw } from "../sync/specclaw";
 import { typeNotes } from "../sync/type-line";
 import { repoTypeStale } from "../sync/import";
@@ -194,6 +197,24 @@ describe.skipIf(!hasDb)("206 a proposal is a feature or a fix (Postgres)", () =>
     }
   });
 
+  // Final pass (NX2): someone off the project learns nothing of the proposal's state from the card's check.
+  it.each([
+    ["released", released, { type: "fix" }],
+    ["withdrawn", withdrawnNow, { title: "Renamed" }],
+    ["a feature asked to be a feature", async () => undefined, { type: "feature" }],
+  ])("NX2 the card refuses someone off the project for scope, not because the proposal is %s", async (_n, state, edit) => {
+    const key = await db.proposal("RTK");
+    await state(key);
+    const liam = await withTenant(db.app, T, async (tx) =>
+      viewerForUser(tx, T, (await tx.execute(sql`select id from auth.user where email = 'liam@lumenlabs.test'`))[0].id as string));
+    const [offered, written] = await Promise.allSettled([tool("update_proposal").propose!(liam as never, { key, ...edit } as never), tool("update_proposal").run(liam as never, { key, ...edit } as never, "mcp")]);
+    const why = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? String((r.reason as Error).message) : null);
+    for (const r of [offered, written]) {
+      expect(why(r)).toMatch(/^forbidden: delivery:proposal:create/);
+      expect(why(r)).not.toMatch(/released|withdrawn|already|comes from/);
+    }
+  });
+
   // Review round 2 (B1, pre-existing): the proposal page reads a PR's number by the release note's one rule.
   it.each([
     ["https://github.com/example/rtk/pull/212/files", "#212"],
@@ -201,6 +222,7 @@ describe.skipIf(!hasDb)("206 a proposal is a feature or a fix (Postgres)", () =>
     ["https://github.com/example/rtk/pull/9", "#9"],
     ["https://gitlab.com/x/y/-/merge_requests/7/diffs", "#7"],
     ["https://example.test/review/abc", "https://example.test/review/abc"],
+    ["https://example.test/builds/build42", "https://example.test/builds/build42"],
   ])("B1 the proposal and project pages show %s as %s", async (pr, label) => {
     const key = await db.proposal("RTK");
     await db.t.owner`update delivery.proposal set meta = meta || ${db.t.owner.json({ pr })} where key = ${key}`;

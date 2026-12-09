@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { agentFirstRefusal, agentFirstSql } from "./agent-first";
 import { withTenant } from "@amax/db";
-import { can, type Viewer } from "@amax/auth";
+import { assertCan, can, type Viewer } from "@amax/auth";
 import type { ToolCard } from "@amax/core";
 import { getRuntime } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
@@ -39,7 +39,9 @@ async function refuseOffProject(v: Viewer, ownerUserId: string | undefined, proj
 
 export async function proposeUpdate(v: Viewer, a: { key: string; ownerUserId?: string; type?: string; title?: string; description?: string | null; estimateHours?: number | null }) {
   const [p] = await withTenant(getRuntime().db, v.tenantId, (tx) => tx.execute(sql`select * from delivery.proposal where key = ${a.key}`));
-  // 206 review rounds 1 to 3: the service's own refusals, so no card offers an edit the service would refuse.
+  // 206 review rounds 1 to 3: the service's own refusals, so no card offers an edit the service would refuse. Final pass:
+  // after the service's own scope check, so a refusal never tells someone off the project what state the proposal is in.
+  if (p) assertCan(v, "delivery:proposal:create", { projectId: p.project_id as string });
   const why = p ? editRefusal(a, p) : null;
   if (why) throw new ToolError(why, "invalid_input");
   if (p) await refuseOffProject(v, a.ownerUserId, p.project_id as string, a.key);
