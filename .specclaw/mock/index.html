@@ -4836,6 +4836,46 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 205 Release note: this release's proposals, clean template ================= -->
+<section data-change="205-release-note-scope-template" id="205-release-note-scope-template" data-roles="admin leadership pm engineer" data-title="Release note scope and template" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Release note: exactly this release, no blank fields</h1>
+  <p class="lede">205 (PRD v1.1 story 1): the note lists only the release's live proposals, in a template amax can fill completely. Fictional data (Orbit Notes).</p>
+  <h2 style="margin-top:20px">1. Release page · ORB v0.13.0 (Completed)</h2>
+  <div class="card" role="status" style="border-left:5px solid #F59E0B">
+    <p style="margin:0"><b>Synced before the last deployment.</b> Last sync Dec 4, 2026 14:10; deployed to Prod Dec 6, 2026. The note may miss recent changes. <span class="muted" style="font-size:12px">+ pin</span></p>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Verified, not in any release</h2><span class="chip">2</span><span class="muted" style="font-size:12px;margin-left:auto">+ pin</span></div>
+    <table class="tbl"><thead><tr><th>Proposal</th><th>Verified</th><th></th></tr></thead><tbody>
+      <tr><td><b>ORB-054</b> Export to Markdown</td><td>Nov 28</td><td><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>ORB-056</b> Faster sync on mobile</td><td>Dec 2</td><td><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+    </tbody></table>
+    <p style="margin:8px 0 0"><button class="btn sm" type="button">Ask amax to add them to a release</button> <span class="muted" style="font-size:12.5px">They aren't in this release's note.</span></p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Another project · DUN v1.2.0</h2></div>
+    <p class="muted" style="margin:0">No development records are synced for this project.</p></div>
+
+  <h2 style="margin-top:20px">2. The exported note: Orbit Notes_PROD Release Note_v0.13.0.docx</h2>
+  <table class="tbl" style="max-width:760px"><thead><tr><th>Section</th><th>Filled with</th></tr></thead><tbody>
+    <tr><td>Cover · footer</td><td>Production Release Note · Orbit Notes · v0.13.0 · Dec 6, 2026 (unchanged)</td></tr>
+    <tr><td>1. Release information</td><td>Orbit Notes · v0.13.0 · PROD · Dec 6, 2026 · prepared by Maya Fernando (fictional) on Dec 9, 2026</td></tr>
+    <tr><td>2. Overview</td><td>Proposals in this release: 3</td></tr>
+    <tr><td>3. New features</td><td>ORB-053 Shared tags · ORB-055 Note history · ORB-057 Dark mode editor <small class="muted">(ORB-049, in v0.12.0, isn't here; withdrawn ORB-058 isn't either)</small></td></tr>
+    <tr><td>4. Deployment information</td><td>Prod · Dec 6, 2026 · Ravi Perera (fictional) · run #418</td></tr>
+    <tr><td>5. Environment URL</td><td>Prod: https://orbit.example.test <small class="muted">(left out when no URL is recorded)</small></td></tr>
+    <tr><td class="muted"><s>Reviewed row · Issue type · Priority · Resolved/Known issues tables · Patch notes · blank URL line</s></td><td class="muted">Removed</td></tr>
+  </tbody></table>
+  <p class="muted" style="font-size:12.5px">The UAT note has the same three proposals, with only UAT deployments, the UAT date and the UAT URL.</p>
+
+  <h2 style="margin-top:20px">3. In chat</h2>
+  <div class="card"><div class="card-head"><h2>amax chat</h2><span class="chip">Orbit Notes · Prod</span></div>
+    <p style="margin:0"><b>You:</b> Set the Prod URL for ORB to https://orbit.example.test</p>
+    <p style="margin:6px 0 0"><b>amax:</b> Set Prod's URL to https://orbit.example.test? <button class="btn sm primary" type="button">Confirm</button></p>
+    <p style="margin:10px 0 0"><b>You:</b> Why is ORB-055 in the v0.13.0 note?</p>
+    <p style="margin:6px 0 0"><b>amax:</b> ORB-055 Note history is in release v0.13.0. It was read at sync commit 3f9c2a1. Two verified proposals aren't in any release: ORB-054 and ORB-056. The last sync was before the Prod deployment.</p>
+  </div>
+</section>
+
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
   <style>[id="160-top-contributor-tabs"] .seg [aria-selected="true"]{background:var(--card);color:#5B44D6;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
