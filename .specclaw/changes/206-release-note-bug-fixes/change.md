@@ -61,8 +61,23 @@ What changes on screen, and where to see it: [`206-release-note-bug-fixes`](../.
 
 ## Tasks
 
-<!-- Added by plan, UI first, then backend, then integration, in tasks.md's task-line
-     format: checkbox, `Tn`, em dash, title; then indented Files: and optional Depends: lines. -->
+- [ ] `T1` — Proposal type on screen: migration 0032 (`type`, `type_set_by_person`), reads return the type and who set it, the release page's Proposals card tags fixes "Fix", the proposal page shows a Type row with its source and an "Ask amax" intent, and the read tools' descriptions name the type (AC-1, AC-7)
+  Files: modules/delivery/db/migrations/0032_proposal_type.sql, modules/delivery/server/queries.ts, modules/delivery/ui/ReleasePage.tsx, modules/delivery/ui/ProposalPage.tsx, modules/delivery/mcp.ts, modules/delivery/tests/proposal-type-206.test.ts
+- [ ] `T2` — Reader: the header's `**Type:**` line by tokens (any case, markup stripped, only before the first `##` heading); missing or unknown reads as feature, and an unknown value is reported with its change (AC-2)
+  Files: modules/delivery/sync/type-line.ts, modules/delivery/sync/specclaw.ts, modules/delivery/tests/proposal-type-206.test.ts
+  Depends: T1
+- [ ] `T3` — Every sync path carries the type and leaves a person-set type alone: push payload and fingerprint, `upsertSpecProposal`, the repo import, the `sync_proposal` tool, the CI script's output, and the rebuilt plugin bundle (AC-3, AC-5)
+  Files: modules/delivery/server/push.ts, modules/delivery/server/services.ts, modules/delivery/sync/import.ts, modules/delivery/mcp.ts, scripts/specclaw-sync-ci.mjs, plugins/amax/scripts/src/read-specclaw.ts, plugins/amax/scripts/read-specclaw.mjs, modules/delivery/tests/proposal-type-206.test.ts, packages/testing/tests/specclaw-sync-ci.test.ts
+  Depends: T2
+- [ ] `T4` — Chat: `update_proposal` takes `type` for hand-made and spec proposals (not released or withdrawn), audited before and after, sets `type_set_by_person`; the confirm card names the type change (AC-4, AC-5)
+  Files: modules/delivery/server/lifecycle.ts, modules/delivery/server/proposal-card.ts, modules/delivery/mcp.ts, modules/delivery/tests/proposal-type-206.test.ts
+  Depends: T1
+- [ ] `T5` — Release note: "4. Bug fixes" (Reference, Fix, Pull request) from the release's live fixes, New features only features, the section left out with no fixes and the later sections numbered to match; `get_release_note` gives each its type; rebuild the template (AC-6, AC-7)
+  Files: modules/delivery/templates/build.mjs, modules/delivery/templates/release-note.docx, modules/delivery/templates/release-note-templates.ts, modules/delivery/server/release-note.ts, modules/delivery/mcp.ts, modules/delivery/tests/release-note-bugfixes-206.test.ts, modules/delivery/tests/release-note-158.test.ts, modules/delivery/tests/release-note-scope-205.test.ts
+  Depends: T1
+- [ ] `T6` — E2E and docs: a release with a fix shows the tag and its PROD note has Bug fixes; the plugin README, `SKILL.md` and the delivery README name the Type line; check the 206 mock section against the built screens (AC-8, AC-9)
+  Files: apps/web/tests/e2e/releases.ts, apps/web/tests/e2e/release-note.spec.ts, plugins/amax/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, modules/delivery/README.md, .specclaw/mock/index.html
+  Depends: T3, T4, T5
 
 ## Verify
 

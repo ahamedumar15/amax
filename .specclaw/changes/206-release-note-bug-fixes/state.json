@@ -1,0 +1,9 @@
+{
+  "change": "206-release-note-bug-fixes",
+  "phase": "tasks",
+  "branch": "",
+  "phases": {
+    "proposal": {"status":"approved","at":"2026-12-09T12:56:44Z"},
+    "tasks": {"status":"done","at":"2026-12-09T12:58:52Z"}
+  }
+}
