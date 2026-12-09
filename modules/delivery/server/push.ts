@@ -3,8 +3,8 @@ import { z } from "zod";
 import { setTenant, textArray, type Tx } from "@amax/db";
 import { assertCan, can, viewerOf, type Viewer } from "@amax/auth";
 import { appendAudit, defineService, ForbiddenError, getRuntime, type Emitted, type ServiceContext, type Source } from "@amax/core/server";
-import { PHASES, type Phase } from "../contracts";
-import { desired, fingerprint, storedSpecRows, type Task, repoDatesStale } from "../sync/import";
+import { PHASES, PROPOSAL_TYPES, type Phase } from "../contracts";
+import { desired, fingerprint, storedSpecRows, type Task, repoDatesStale, repoTypeStale } from "../sync/import";
 import { normaliseRepo, RepoUrl } from "../sync/repo-url";
 import { forUserOf } from "./activity";
 import { ctxFor } from "./context";
@@ -42,6 +42,8 @@ export const SpecRecordInput = z.object({
   waiting: z.array(text(8)).max(50), updatedAt: text(40).nullable(), releasedAt: text(40).nullable(), source: text(300), unreadable: z.boolean(),
   duplicate: z.boolean().default(false),
   owner: z.string().max(320).nullable().default(null), author: z.string().max(320).nullable().optional(),
+  // 206 AC-3: the change's Type line. Absent from an older plugin, so the stored type stays as it is.
+  type: z.enum(PROPOSAL_TYPES).optional(),
   // 094 AC-1, AC-3: the repo's dates. Absent from an older plugin (or in the future), so amax keeps the ones it has.
   createdAt: repoTime, phaseTimes: repoPhaseTimes,
   // 104 AC-2: the change's commits, for hours; absent from an older plugin, which drafts nothing.
@@ -140,7 +142,7 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
     if (why) { skip(key, why); continue; }
     // 091 AC-7: unchanged files, but the owner the repo names may resolve differently now (a git identity linked since).
     const ownerEmail = ownerEmailOf(r);
-    if (cur && unchanged(cur, d) && !repoDatesStale(cur, d) && !(await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmail))) { counts.unchanged++; same.push(key); continue; }
+    if (cur && unchanged(cur, d) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d) && !(await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmail))) { counts.unchanged++; same.push(key); continue; }
     try {
       const out = await upsertSpecProposal(tx, { projectKey: p.projectKey, project: { name: project.name as string, client: project.client as string }, source: "specclaw", sourceRef: r.dir, committedAt: p.committedAt, ...d, ownerEmail }, ctx, project);
       await appendAudit(tx, ctx, { action: "delivery.proposal.sync", resource: "delivery.proposal", resourceId: out.resourceId, before: out.before, after: out.after });

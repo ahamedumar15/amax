@@ -47,13 +47,18 @@ const body = [
 
   para("3. New features", { style: "Heading1" }),
   ...section("noSync", para("No development records are synced for this project.")),
-  ...section("noFeatures", para("No proposals in this release.")),
+  ...section("noFeatures", para("{noFeaturesText}")),
   ...section("hasFeatures", table([1100, 3900], ["Reference", "Feature"], [["{#features}{key}", "{title}{/features}"]])),
 
-  para("4. Deployment information", { style: "Heading1" }),
+  // 206 (PRD v1.1 FR-05.1): fixes apart from features, and only when the release has any; the sections after it are
+  // numbered by the note's fields, so leaving it out leaves no gap in the numbering.
+  ...section("hasFixes", para("4. Bug fixes", { style: "Heading1" }),
+    table([1100, 2900, 1000], ["Reference", "Fix", "Pull request"], [["{#fixes}{key}", "{title}", "{pr}{/fixes}"]])),
+
+  para("{deploySection}. Deployment information", { style: "Heading1" }),
   table([1200, 1200, 1400, 1200], ["Environment", "Date", "Deployed by", "Pipeline run"], [["{#deployments}{environment}", "{date}", "{by}", "{run}{/deployments}"]]),
 
-  ...section("hasUrls", para("5. Environment URL", { style: "Heading1" }), table([1500, 3500], ["Environment", "URL"], [["{#urls}{environment}", "{url}{/urls}"]])),
+  ...section("hasUrls", para("{urlSection}. Environment URL", { style: "Heading1" }), table([1500, 3500], ["Environment", "URL"], [["{#urls}{environment}", "{url}{/urls}"]])),
 ].join("");
 
 // A4, 2 cm margins; the footer names the note and counts pages.

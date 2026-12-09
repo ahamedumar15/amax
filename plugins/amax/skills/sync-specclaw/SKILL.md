@@ -24,7 +24,8 @@ preview is clean (step 4). `--project KEY` overrides `amax.project` in `.speccla
 
    If it fails, show its one-line error and stop. The usual cause is uncommitted `.specclaw` edits or
    no project key. The file holds `projectKey`, `repoUrl` (the normalised name, never credentials), `ref`,
-   `sha`, `committedAt` and `records`.
+   `sha`, `committedAt`, `records` and `notes`. Each record's `type` is its change's `**Type:**` header line
+   (`feature` or `fix`; a missing line is `feature`).
 
 2. **Preview.** Call the amax MCP tool `sync_specclaw` with every field from the file and
    `dryRun: true`. If `records` has more than 200 entries, send it in batches of 200, in order.
@@ -36,6 +37,7 @@ preview is clean (step 4). `--project KEY` overrides `amax.project` in `.speccla
    preview: <created> created · <updated> updated · <withdrawn> withdrawn · <unchanged> unchanged · <skipped> skipped · <ignored> not this branch's
      hours: <drafted> timesheet drafts · <unlinked> commits by unlinked authors · <unverified> commits by someone else   (only when any is above 0)
      skipped <each skipped line>
+     note <each line in the file's notes>   (a Type value that isn't feature or fix; that change syncs as a feature)
    ```
 
    If `outcome` is `refused`, show the `reason` and stop. A missing or wrong repo link is fixed by the

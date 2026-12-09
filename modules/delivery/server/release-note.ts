@@ -72,20 +72,28 @@ export const noteProposals = (r: Pick<Release, "proposals">) => r.proposals.filt
 /** AC-8: each proposal in the note and the sync commit it was read at, for the audit line and the tool alike. */
 export const noteSources = (r: Pick<Release, "proposals">) => noteProposals(r).map((p) => ({ id: p.id, key: p.key, sha: p.sha }));
 
+// 206 AC-6: a fix's pull request by its number ("#212"), read from the link the sync stored; none is "Not recorded".
+const prLabel = (pr: string | null) => (pr ? `#${pr.match(/(\d+)\/?$/)?.[1] ?? pr}` : "Not recorded");
+
 /**
- * The template's fields (158 AC-3, 205 AC-5). Every one is filled: a missing pipeline run reads "Not recorded", the URL
+ * The template's fields (158 AC-3, 205 AC-5, 206 AC-6: fixes apart from features, and the later sections numbered
+ * after whichever are there). Every one is filled: a missing pipeline run reads "Not recorded", the URL
  * section is left out when no serving environment has one. A project with no sync says so; its release's proposals
  * (made by hand) are still listed, so the count and the table agree (review round 1).
  */
 export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days, synced: boolean) {
   const deployments = noteDeployments(r.history, envs, env);
   const label = (day: string | null | undefined) => dayLabel(day) ?? "";
-  const features = noteProposals(r).map((p) => ({ key: p.key, title: p.title }));
+  const listed = noteProposals(r);
+  const features = listed.filter((p) => p.type !== "fix").map((p) => ({ key: p.key, title: p.title, type: "feature" as const }));
+  const fixes = listed.filter((p) => p.type === "fix").map((p) => ({ key: p.key, title: p.title, pr: prLabel(p.pr), type: "fix" as const }));
   const urls = servesNote(envs, env).filter((e) => e.url).map((e) => ({ environment: e.name, url: e.url as string }));
   return {
     noteTitle: NOTE_TITLE[env], project: r.projectName, version: r.version, env: NOTE_LABEL[env], preparedBy: viewer.name, preparedOn: label(days.today),
     date: label(env === "prod" ? r.completedDay : deployments[0] && days.day(deployments[0].at)),
-    count: String(features.length), noSync: !synced, hasFeatures: features.length > 0, noFeatures: synced && features.length === 0, features,
+    count: String(listed.length), noSync: !synced, hasFeatures: features.length > 0, noFeatures: synced && features.length === 0, features,
+    noFeaturesText: listed.length === 0 ? "No proposals in this release." : "No new features in this release.",
+    hasFixes: fixes.length > 0, fixes, deploySection: String(fixes.length ? 5 : 4), urlSection: String(fixes.length ? 6 : 5),
     deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy, run: d.run ?? "Not recorded" })),
     hasUrls: urls.length > 0, urls, sources: noteSources(r),
   };

@@ -28,6 +28,20 @@ function ownerFromHeader(change) {
   return null;
 }
 
+// modules/delivery/sync/type-line.ts
+var TYPES = ["feature", "fix"];
+var AROUND2 = /^[`"'*_,;:.!?()[\]<>]+|[`"'*_,;:.!?()[\]<>]+$/g;
+function typeFromHeader(change) {
+  const header = change.split(/^## /m)[0];
+  const at = header.indexOf("**Type:**");
+  if (at < 0) return { type: "feature", unknown: null };
+  const word = header.slice(at + "**Type:**".length).split("\n")[0].split("\xB7")[0].trim().split(/\s+/)[0] ?? "";
+  const value = word.replace(AROUND2, "").toLowerCase();
+  if (TYPES.includes(value)) return { type: value, unknown: null };
+  return { type: "feature", unknown: value || "(empty)" };
+}
+var typeNotes = (records) => records.filter((r) => r.typeUnknown).map((r) => `${r.dir}: Type "${r.typeUnknown}" isn't feature or fix, so it syncs as a feature`);
+
 // modules/delivery/sync/instant.ts
 var ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
 function instant(v) {
@@ -96,7 +110,8 @@ function parse(root, dir, archived, ref) {
     createdAt: createdOf(change, phases),
     phaseTimes: phaseTimesOf(phases),
     // 091 AC-7, 094 AC-5: the email on the header's Owner line, read by tokens (owner-line.ts).
-    owner: ownerFromHeader(change)
+    owner: ownerFromHeader(change),
+    ...(({ type, unknown }) => ({ type, typeUnknown: unknown }))(typeFromHeader(change))
   };
 }
 var REACHED = { proposal: "approved", tasks: "done", verify: "done", pr: "raised", archived: "done" };
@@ -280,6 +295,7 @@ function payload(cwd, flag) {
   if (git2(root, "status", "--porcelain", "--", ".specclaw")) throw new Error(".specclaw has uncommitted changes: commit them, then sync");
   const ref = git2(root, "rev-parse", "--abbrev-ref", "HEAD");
   const sha = git2(root, "rev-parse", "HEAD");
+  const records = authorsOf(root, sha, readSpecclaw({ dir: root, ref: `${ref}@${sha}` }));
   return {
     // Only the repo's normalised name is sent: a remote URL can carry a token, and amax never needs it.
     projectKey,
@@ -287,7 +303,9 @@ function payload(cwd, flag) {
     ref,
     sha,
     committedAt: git2(root, "show", "-s", "--format=%cI", "HEAD"),
-    records: authorsOf(root, sha, readSpecclaw({ dir: root, ref: `${ref}@${sha}` }))
+    records,
+    // 206 AC-2: a Type value the reader didn't recognise, said before the push (amax ignores this field).
+    notes: typeNotes(records)
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -306,5 +324,6 @@ export {
   normaliseRepo,
   payload,
   projectOf,
-  readSpecclaw
+  readSpecclaw,
+  typeNotes
 };

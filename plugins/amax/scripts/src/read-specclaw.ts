@@ -8,8 +8,9 @@ import { pathToFileURL } from "node:url";
 import { normaliseRepo } from "../../../../modules/delivery/sync/repo-name";
 import { readSpecclaw } from "../../../../modules/delivery/sync/specclaw";
 import { authorsOf, isShallow } from "../../../../modules/delivery/sync/authors";
+import { typeNotes } from "../../../../modules/delivery/sync/type-line";
 
-export { authorsOf, isShallow, normaliseRepo, readSpecclaw };
+export { authorsOf, isShallow, normaliseRepo, readSpecclaw, typeNotes };
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
@@ -29,11 +30,14 @@ export function payload(cwd: string, flag?: string) {
   if (git(root, "status", "--porcelain", "--", ".specclaw")) throw new Error(".specclaw has uncommitted changes: commit them, then sync");
   const ref = git(root, "rev-parse", "--abbrev-ref", "HEAD");
   const sha = git(root, "rev-parse", "HEAD");
+  const records = authorsOf(root, sha, readSpecclaw({ dir: root, ref: `${ref}@${sha}` }));
   return {
     // Only the repo's normalised name is sent: a remote URL can carry a token, and amax never needs it.
     projectKey, repoUrl: normaliseRepo(git(root, "remote", "get-url", "origin")), ref, sha,
     committedAt: git(root, "show", "-s", "--format=%cI", "HEAD"),
-    records: authorsOf(root, sha, readSpecclaw({ dir: root, ref: `${ref}@${sha}` })),
+    records,
+    // 206 AC-2: a Type value the reader didn't recognise, said before the push (amax ignores this field).
+    notes: typeNotes(records),
   };
 }
 

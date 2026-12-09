@@ -3,7 +3,7 @@ import { z } from "zod";
 import { textArray, uuidArray, type Tx } from "@amax/db";
 import { assertCan, viewerOf } from "@amax/auth";
 import { appendAudit, defineService, type Emitted, type ServiceContext } from "@amax/core/server";
-import { EVENTS, PHASES, releaseHref, type Phase, type ProposalPhaseChanged, type ProposalRekeyed, type ReleaseDeployed } from "../contracts";
+import { EVENTS, PHASES, PROPOSAL_TYPES, releaseHref, type Phase, type ProposalPhaseChanged, type ProposalRekeyed, type ReleaseDeployed } from "../contracts";
 import { ensureEnvironments } from "./project-create";
 import { TaskInput, writeTasks } from "./tasks";
 import { notOnProject, ownerChanged, ownerFor, ownerFromRepo, ownerFrozen } from "./owner";
@@ -275,6 +275,8 @@ export const SyncInput = z.object({
     ownerEmail: z.string().max(320).nullable().optional(),
     // 094 AC-1: when the repo says the change was written; null or absent keeps amax's own created date.
     createdAt: repoTime,
+    // 206 AC-3: the change's Type line; absent (an older plugin) keeps the stored type, and a new row is a feature.
+    type: z.enum(PROPOSAL_TYPES).optional(),
   });
 export type SyncInput = z.infer<typeof SyncInput>;
 
@@ -366,14 +368,17 @@ export async function upsertSpecProposal(tx: Tx, input: SyncInput, ctx: ServiceC
     // 092 AC-1: decided on the row as locked (`found` above is read `for update`), so an owner a person sets while this
     // sync runs stands, and the audit's before matches it. 094 AC-6: the one rule, ownerFrozen (owner.ts), on that row.
     const personSet = sql`${ownerFrozen(before, input.ownerEmail)}`;
-    const [row] = await tx.execute(sql`insert into delivery.proposal (tenant_id, project_id, key, title, phase, tasks_done, tasks_total, agent, source, source_ref, released_at, meta, owner_user_id, owner_name, created_at, updated_at)
+    const type = input.type ?? null;
+    const [row] = await tx.execute(sql`insert into delivery.proposal (tenant_id, project_id, key, title, phase, tasks_done, tasks_total, agent, source, source_ref, released_at, meta, owner_user_id, owner_name, type, created_at, updated_at)
       values (${ctx.tenantId}, ${project.id}, ${input.key}, ${input.title}, ${input.phase}, ${input.tasksDone}, ${input.tasksTotal}, 'specclaw', ${input.source}, ${input.sourceRef},
-              ${knownTime(repoInstant(input.releasedAt))}, ${meta}::jsonb, ${owner?.id ?? null}, ${owner?.name ?? null}, coalesce(${createdAt}::timestamptz, now()), now())
+              ${knownTime(repoInstant(input.releasedAt))}, ${meta}::jsonb, ${owner?.id ?? null}, ${owner?.name ?? null}, coalesce(${type}::text, 'feature'), coalesce(${createdAt}::timestamptz, now()), now())
       on conflict (tenant_id, key) do update set title = excluded.title,
         -- 094 AC-1: a spec proposal is always made by a sync, so the repo's created date replaces the sync's.
         created_at = coalesce(${createdAt}::timestamptz, delivery.proposal.created_at),
         owner_name = case when ${personSet} then delivery.proposal.owner_name else excluded.owner_name end,
         owner_user_id = case when ${personSet} then delivery.proposal.owner_user_id else excluded.owner_user_id end,
+        -- 206 AC-5: a type a person set stands, whatever the Type line says; an unknown one (an older plugin) stays too.
+        type = case when delivery.proposal.type_set_by_person or ${type}::text is null then delivery.proposal.type else excluded.type end,
         phase = case when delivery.proposal.phase = 'released' then 'released' else excluded.phase end, tasks_done = excluded.tasks_done, tasks_total = excluded.tasks_total,
         source_ref = excluded.source_ref, released_at = coalesce(delivery.proposal.released_at, excluded.released_at), meta = excluded.meta, updated_at = now()
         where delivery.proposal.source = excluded.source
@@ -390,8 +395,8 @@ export async function upsertSpecProposal(tx: Tx, input: SyncInput, ctx: ServiceC
       result: { key: input.key, created: !before, phaseChanged: events.some((e) => e.name === EVENTS.proposalPhaseChanged) },
       resourceId: row.id as string,
       // 091 review round 1: the owner too, so a sync that changes or clears it is on record (rule 4).
-      before: before ? { phase: before.phase, tasksDone: before.tasks_done, title: before.title, owner: (before.owner_name as string | null) ?? null, ownerUserId: (before.owner_user_id as string | null) ?? null, createdAt: isoOf(before.created_at), taskDates: datesBefore } : null,
-      after: { phase: row.phase, tasksDone: input.tasksDone, title: input.title, sha: input.meta.sha, owner: (row.owner_name as string | null) ?? null, ownerUserId: (row.owner_user_id as string | null) ?? null, createdAt: isoOf(row.created_at), taskDates: datesAfter, ...(rekeyed ? { rekeyed } : {}) },
+      before: before ? { phase: before.phase, tasksDone: before.tasks_done, title: before.title, owner: (before.owner_name as string | null) ?? null, ownerUserId: (before.owner_user_id as string | null) ?? null, type: before.type, createdAt: isoOf(before.created_at), taskDates: datesBefore } : null,
+      after: { phase: row.phase, tasksDone: input.tasksDone, title: input.title, sha: input.meta.sha, owner: (row.owner_name as string | null) ?? null, ownerUserId: (row.owner_user_id as string | null) ?? null, type: row.type, createdAt: isoOf(row.created_at), taskDates: datesAfter, ...(rekeyed ? { rekeyed } : {}) },
       events,
     };
 }

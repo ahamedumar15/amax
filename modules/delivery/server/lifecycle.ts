@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Tx } from "@amax/db";
 import { assertCan, viewerOf } from "@amax/auth";
 import { defineService, type ServiceContext } from "@amax/core/server";
-import { EVENTS, type ProposalWithdrawn } from "../contracts";
+import { EVENTS, PROPOSAL_TYPES, type ProposalWithdrawn } from "../contracts";
 import { namedOwner, notOnProject, ownerChanged } from "./owner";
 import { countTasks } from "./tasks";
 import { invalid, notFound } from "./refusal";
@@ -39,7 +39,10 @@ const Edits = z.object({
   description: z.string().trim().max(4000).nullable().optional(),
   estimateHours: z.number().nonnegative().max(10_000).nullable().optional(),
   ownerUserId: z.string().uuid().optional(),
-}).refine((a) => a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined || a.ownerUserId !== undefined, "say what to change: title, description, estimate or owner");
+  // 206 AC-4: feature or fix, for any proposal (a spec one too); a sync then keeps it.
+  type: z.enum(PROPOSAL_TYPES).optional(),
+}).refine((a) => a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined || a.ownerUserId !== undefined || a.type !== undefined,
+  "say what to change: title, description, estimate, owner or type");
 
 export const updateProposal = defineService({
   scoped: true,
@@ -52,15 +55,18 @@ export const updateProposal = defineService({
     const content = a.title !== undefined || a.description !== undefined || a.estimateHours !== undefined;
     if (content) guardOpen(p, "be edited");
     else if (withdrawn(p)) refuse(`${a.key} was withdrawn; it can't be edited`);
+    // 206 AC-4: released work keeps the type it shipped as; a release note already said it.
+    if (a.type !== undefined && p.phase === "released") refuse(`${a.key} is released; shipped history doesn't change`);
     const owner = a.ownerUserId ? await namedOwner(tx, a.ownerUserId) : null;
     const why = owner ? await notOnProject(tx, ctx.tenantId, owner.id, p.project_id as string, a.key) : null;
     if (why) refuse(why);
     const next = { title: a.title ?? (p.title as string), description: a.description === undefined ? (p.description as string | null) : a.description,
       estimateHours: a.estimateHours === undefined ? p.estimate_hours : a.estimateHours, ownerUserId: owner?.id ?? (p.owner_user_id as string | null), ownerName: owner?.name ?? (p.owner_name as string | null) };
     await tx.execute(sql`update delivery.proposal set title = ${next.title}, description = ${next.description}, estimate_hours = ${next.estimateHours},
-      owner_user_id = ${next.ownerUserId}, owner_name = ${next.ownerName}, owner_set_by_person = owner_set_by_person or ${owner !== null}, updated_at = now() where id = ${p.id}`);
-    const changed = Object.fromEntries(Object.entries({ title: a.title, description: a.description, estimateHours: a.estimateHours, owner: owner?.name }).filter(([, x]) => x !== undefined));
-    const before = Object.fromEntries(Object.keys(changed).map((k) => [k, { title: p.title, description: p.description, estimateHours: p.estimate_hours === null ? null : Number(p.estimate_hours), owner: p.owner_name }[k]]));
+      owner_user_id = ${next.ownerUserId}, owner_name = ${next.ownerName}, owner_set_by_person = owner_set_by_person or ${owner !== null},
+      type = coalesce(${a.type ?? null}::text, type), type_set_by_person = type_set_by_person or ${a.type !== undefined}, updated_at = now() where id = ${p.id}`);
+    const changed = Object.fromEntries(Object.entries({ title: a.title, description: a.description, estimateHours: a.estimateHours, owner: owner?.name, type: a.type }).filter(([, x]) => x !== undefined));
+    const before = Object.fromEntries(Object.keys(changed).map((k) => [k, { title: p.title, description: p.description, estimateHours: p.estimate_hours === null ? null : Number(p.estimate_hours), owner: p.owner_name, type: p.type }[k]]));
     return { result: { key: a.key, ...changed }, resourceId: p.id as string, before, after: changed, events: owner ? ownerChanged({ ...p, title: next.title }, owner, by(ctx)) : [] };
   },
 });

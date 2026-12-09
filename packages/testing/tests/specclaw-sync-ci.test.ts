@@ -14,13 +14,13 @@ let readSpecclaw: (dir: string) => { dir: string }[];
 const ENV = { AMAX_URL: "https://amax.example/", AMAX_SYNC_API_KEY: "key-123", AMAX_SYNC_ACT_FOR: "6f1c2c1e-0000-4000-8000-000000000001" };
 const ok = (over: object = {}) => ({ outcome: "applied", created: 1, updated: 0, withdrawn: 0, unchanged: 0, ignored: 0, skipped: [], needsReview: false, ...over });
 
-function repo(mainDirs: string[], branch?: { name: string; dirs: string[] }) {
+function repo(mainDirs: string[], branch?: { name: string; dirs: string[] }, headers: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "specclaw-ci-"));
   const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
   const write = (dirs: string[]) => {
     mkdirSync(join(root, ".specclaw"), { recursive: true });
     writeFileSync(join(root, ".specclaw/config.yaml"), "amax:\n  project: FLT\n");
-    for (const d of dirs) { mkdirSync(join(root, ".specclaw/changes", d), { recursive: true }); writeFileSync(join(root, ".specclaw/changes", d, "change.md"), `# ${d}\n\n**Change:** ${d}\n\n\n`); }
+    for (const d of dirs) { mkdirSync(join(root, ".specclaw/changes", d), { recursive: true }); writeFileSync(join(root, ".specclaw/changes", d, "change.md"), `# ${d}\n\n**Change:** ${d}${headers[d] ? ` · ${headers[d]}` : ""}\n\n\n`); }
     git("add", "-A");
     git("commit", "-qm", "fixture");
   };
@@ -57,6 +57,17 @@ const collect = (): Out & { out: object } => {
 beforeAll(async () => {
   ({ run } = await import(pathToFileURL(join(repoRoot, "scripts/specclaw-sync-ci.mjs")).href));
   ({ readSpecclaw } = await import(pathToFileURL(join(repoRoot, "plugins/amax/scripts/read-specclaw.mjs")).href));
+});
+
+describe("206 CI carries each change's type", () => {
+  it("AC-3 a Type: fix change pushes as a fix, one with no Type line as a feature, and an unknown value is a warning", async () => {
+    const { calls, fetchImpl } = fakeAmax(() => ({ body: { result: ok() } }));
+    const o = collect();
+    const root = repo(["101-export", "102-crash", "103-odd"], undefined, { "102-crash": "**Type:** fix", "103-odd": "**Type:** bug" });
+    expect(await run({ env: ENV, root, fetchImpl, out: o.out })).toBe(0);
+    expect((calls[0].args.records as { dir: string; type: string }[]).map((r) => [r.dir, r.type])).toEqual([["101-export", "feature"], ["102-crash", "fix"], ["103-odd", "feature"]]);
+    expect(o.warnings).toEqual(['103-odd: Type "bug" isn\'t feature or fix, so it syncs as a feature']);
+  });
 });
 
 describe("089 CI specclaw sync through sync_specclaw", () => {

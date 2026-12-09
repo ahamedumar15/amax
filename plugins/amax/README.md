@@ -57,6 +57,10 @@ What amax accepts:
   it was read at.
 - **Owner:** a proposal's owner is the person the repo names: an `**Owner:** <email>` line in the change's header, else
   whoever added its `change.md`, matched to someone on the project in amax. Never just whoever pushed.
+- **Type (206):** a proposal is a feature or a fix, from a `**Type:** feature` or `**Type:** fix` line in the change's
+  header (any case, markup around the word ignored). A missing line is a feature, and so is any other value, which the
+  sync names in a note. A type a person sets in amax (chat's `update_proposal`) stands: later syncs keep it. Release
+  notes list fixes under Bug fixes and everything else under New features.
 - **Duplicates:** two change folders with the same number are both skipped ("two changes numbered 074: …") and
   the push is flagged for a person. Renumber one of them; CI refuses a PR that adds a reused number.
 - **Hours (104):** the reader also sends each change's commits (those whose subject names it, `specclaw(<NNN-slug>)`

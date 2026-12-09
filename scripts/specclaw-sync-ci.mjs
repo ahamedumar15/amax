@@ -8,7 +8,7 @@ import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { authorsOf, isShallow, payload, readSpecclaw } from "../plugins/amax/scripts/read-specclaw.mjs";
+import { authorsOf, isShallow, payload, readSpecclaw, typeNotes } from "../plugins/amax/scripts/read-specclaw.mjs";
 
 export const MAX_PUSH = 200;
 const SECRETS = ["AMAX_URL", "AMAX_SYNC_API_KEY", "AMAX_SYNC_ACT_FOR"];
@@ -109,9 +109,11 @@ export async function run({ env = process.env, root = process.cwd(), fetchImpl =
   out.line(`specclaw sync → ${env.AMAX_URL.replace(/\/+$/, "")}/api/v1/tools/sync_specclaw`);
   let failed = 0;
   const attempt = async (fn) => { try { await fn(); } catch (e) { failed++; out.error(e.message); } };
-  const { records, ...base } = main;
+  const { records, notes, ...base } = main;
+  for (const n of notes) out.warn(n);
   await attempt(() => pushRef(env, fetchImpl, base, records, true, out));
   for (const b of branches(root, records, out)) {
+    for (const n of typeNotes(b.records)) out.warn(`${b.ref}: ${n}`);
     await attempt(() => pushRef(env, fetchImpl, { projectKey: main.projectKey, repoUrl: main.repoUrl, ref: b.ref, sha: b.sha, committedAt: b.committedAt }, b.records, false, out));
     rmSync(b.dir, { recursive: true, force: true });
   }

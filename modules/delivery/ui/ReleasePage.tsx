@@ -49,7 +49,7 @@ export function ReleaseBody({ viewer, release, envs, scope }: { viewer: Viewer; 
         <div className="card pinnable">
           <div className="card-head"><h2>Proposals</h2><PinButton inline pin={pin("proposals")} /></div>
           <ul className="rel-props" aria-label="Proposals in this release">
-            {included.map((p) => <li key={p.key} className="pinnable"><a href={proposalHref(p.key)}><b>{p.key}</b><span>{p.title}</span></a><PhaseChip phase={p.phase} /><PinButton pin={proposalPin(p)} /></li>)}
+            {included.map((p) => <li key={p.key} className="pinnable"><a href={proposalHref(p.key)}><b>{p.key}</b><span>{p.title}</span></a>{p.type === "fix" && <span className="chip">Fix</span>}<PhaseChip phase={p.phase} /><PinButton pin={proposalPin(p)} /></li>)}
             {included.length === 0 && <li className="muted">No proposals yet.</li>}
           </ul>
           {canEdit && open && <div className="actions">
