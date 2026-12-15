@@ -107,6 +107,14 @@ test("207 AC-3 to AC-7 the badge is empty with only schedules on, then counts a 
     await stalled.press("Escape");
     await expect(tip).toBeHidden();
     await expect(stalled).toBeFocused();
+    // From a link in the list, Escape gives focus back to the badge, since the link is hidden with the list.
+    await stalled.blur();
+    await stalled.focus();
+    await expect(tip).toBeVisible();
+    await tip.getByRole("link").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(tip).toBeHidden();
+    await expect(stalled).toBeFocused();
     await stalled.blur();
     await stalled.hover();
     await tip.hover();

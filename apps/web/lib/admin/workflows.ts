@@ -6,6 +6,7 @@ import { SHOWN_LABEL, SHOWN_STATUSES } from "@amax/core";
 import { listStalledJobs, schedulerStatus } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
 import { getRun, LATEST_RUNS, runServices, listRuns, listSchedules, setEntityZone, setScheduleEnabled, WORKFLOWS_ADMIN, type ScheduleView } from "@amax/workflows/server";
+import { readScheduler, schedulerNote } from "../scheduler";
 import { ctxFor, notFound, read, tool, write, type AdminDeps } from "./tool";
 
 const ownerOf = (actsFor: string | null) => (actsFor?.startsWith("user:") ? actsFor.slice(5) : null);
@@ -52,25 +53,23 @@ async function entityId(d: AdminDeps, v: Viewer, ref: string) {
   return byName[0].id as string;
 }
 
-const NOT_RUNNING = "The scheduler isn't running, so the run moves once it is back.";
-const WAKES = new Set(["retry", "resume"]);
 const VERB = { pause: ["Pause", "Paused"], resume: ["Resume", "Resumed"], cancel: ["Cancel", "Cancelled"], retry: ["Retry", "Retried"] } as const;
 
 // 207 AC-8: the confirm card names the run, the status it shows, what a retry keeps, and that a stopped scheduler delays it.
 async function controlCard(d: AdminDeps, v: Viewer, a: { runId: string; action: keyof typeof VERB }) {
-  const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), schedulerStatus(d.db())]);
+  const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), readScheduler(d.db())]);
   if (!run) throw notFound(`run ${a.runId}`);
   const [verb, past] = VERB[a.action];
   const kept = run.steps.filter((s) => s.kind === "step" && s.status === "done").length;
-  const waits = WAKES.has(a.action) && !scheduler.running;
+  const note = schedulerNote(a.action, run.engine, scheduler);
   return {
     title: `${verb} the ${SHOWN_LABEL[run.shown].toLowerCase()} ${run.title} run`,
     lines: [
       { label: "Run", value: `${run.title}, ${run.id.slice(0, 8)}` }, { label: "Status", value: SHOWN_LABEL[run.shown] },
       ...(a.action === "retry" ? [{ label: "Completed steps", value: `${kept}, not run again` }] : []),
-      ...(waits ? [{ label: "Scheduler", value: NOT_RUNNING }] : []),
+      ...(note ? [{ label: "Scheduler", value: note }] : []),
     ],
-    look: { confirm: `${verb} run`, done: `${past} ${run.title}.${waits ? ` ${NOT_RUNNING}` : ""}`, ...(a.action === "cancel" ? { tone: "danger" as const } : {}) },
+    look: { confirm: `${verb} run`, done: `${past} ${run.title}.${note ? ` ${note}` : ""}`, ...(a.action === "cancel" ? { tone: "danger" as const } : {}) },
   };
 }
 
@@ -87,10 +86,14 @@ export const workflowTools = (d: AdminDeps) => [
   tool({ ...write(WORKFLOWS_ADMIN), name: "control_workflow_run", description: "Pause, resume, cancel or retry a workflow run. Retry works on a failed or stalled run and never re-runs its completed steps.",
     card: (v, a) => controlCard(d, v, a),
     input: z.object({ runId: z.uuid(), action: z.enum(["pause", "resume", "cancel", "retry"]) }),
-    service: Object.values(runServices), run: async (v, a, s) => { await (await d.engine()).control(ctxFor(v, s), a.runId, a.action);
-      const waits = WAKES.has(a.action) && !(await schedulerStatus(d.db())).running;
-      return { runId: a.runId, action: a.action, ...(waits ? { note: NOT_RUNNING } : {}) }; } }),
-  tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "get_scheduler_status", description: "Whether amax's scheduler is running (a tick started in the last 10 minutes) and when it last ticked. While it isn't, no scheduled job or waiting run moves.", input: z.object({}),
+    service: Object.values(runServices), run: async (v, a, s) => {
+      // Everything the answer needs is read before the write: once it commits, nothing can make it look failed.
+      const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), readScheduler(d.db())]);
+      if (!run) throw notFound(`run ${a.runId}`);
+      await (await d.engine()).control(ctxFor(v, s), a.runId, a.action);
+      const note = schedulerNote(a.action, run.engine, scheduler);
+      return { runId: a.runId, action: a.action, ...(note ? { note } : {}) }; } }),
+  tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "get_scheduler_status", description: "Whether amax's scheduler is running (a tick started in the last 10 minutes) and when it last ticked. While it isn't, scheduled jobs and runs that wait for it don't move.", input: z.object({}),
     run: () => schedulerStatus(d.db()) }),
   tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "list_stalled_jobs", description: "Module jobs whose worker stopped over 10 minutes ago: name, attempts, last error and when each was due. jobId narrows it to one.", input: z.object({ jobId: z.uuid().optional() }),
     run: (v, a) => withTenant(d.db(), v.tenantId, (tx) => listStalledJobs(tx, a.jobId)) }),

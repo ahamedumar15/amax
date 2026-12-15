@@ -105,6 +105,9 @@ sessions (Q1), and worker health for runs already launched on Temporal, which Te
 - [x] `T6` — Integration, E2E and docs: a run whose worker is dropped mid-step goes Running, then Stalled, then is retried to completion; the Overview e2e covers the badge empty, running and stalled; the workflows README describes Stalled, the threshold and the tick record; check the 207 mock section against the built screens (AC-12, AC-11)
   Files: packages/workflows/tests/stalled-207.test.ts, apps/web/tests/e2e/overview.spec.ts, packages/workflows/README.md, .specclaw/mock/index.html
   Depends: T2, T3, T4, T5
+- [ ] `T7` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
+  Files: packages/, modules/delivery/, apps/web/
+  Depends: T6
 
 ## Verify
 

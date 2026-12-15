@@ -1,0 +1,7 @@
+# Follow-ups
+
+Deferred by the review loop: minors and pre-existing findings.
+
+- [x] [minor AGENTS core rule 8 (WCAG 2.2 AA)] `apps/web/components/overview/RunningBadge.tsx:41` The list now contains focusable run links, but Escape still hides it with visibility:hidden even when focus is on one of those links, so keyboard focus is lost. This contradicts the component's own comment that Escape hides the list without moving focus. When the active element is inside .run-tip, move focus to the badge's link before dismissing, and cover it in the e2e test, which only presses Escape on the badge itself. (round 1) <!-- fp:3f7a10736798 class:other -->
+- [minor B11] `.crunchflow/audit.jsonl:1` The .crunchflow/ files are local state from an unrelated tool: a .gitignore and two escape-hatch log lines about a temporary e2e setup script. Nothing in this change or the repo's docs and config uses them. Delete .crunchflow/audit.jsonl and .crunchflow/.gitignore from the change. (round 1) <!-- fp:d211bff059ed class:other -->
+- [x] [minor B1] `apps/web/lib/admin/status.ts:63` [design] The Settings hub's Scheduler card still derives its health only from failed runs, missing zones and paused schedules. It ignores the new stalled status and the scheduler tick, so it can contradict the page it links to. Fix: include stalled runs and a stopped or unknown scheduler in this card's chip and attention text. (round 1) <!-- fp:44c5fa92235d class:other -->

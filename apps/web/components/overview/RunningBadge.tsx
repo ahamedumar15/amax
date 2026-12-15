@@ -29,7 +29,8 @@ export function RunningBadge({ running, canOpen = false }: { running: ListedRun[
 
 /**
  * One count and its list, shown on hover or focus. 159 (WCAG 1.4.13): the pointer can move onto the list, and Escape,
- * heard on the whole page, hides it without moving focus until the pointer or focus leaves. The list counts as showing
+ * heard on the whole page, hides it until the pointer or focus leaves. Focus stays where it is, or goes back to the badge
+ * from a link in the list, which is about to be hidden. The list counts as showing
  * whenever the badge is hovered or holds focus (the same rule as the CSS).
  */
 function Count({ kind, runs, canOpen }: { kind: keyof typeof KINDS; runs: ListedRun[]; canOpen: boolean }) {
@@ -38,7 +39,9 @@ function Count({ kind, runs, canOpen }: { kind: keyof typeof KINDS; runs: Listed
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = ref.current;
-      if (e.key === "Escape" && el && (el.matches(":hover") || el.contains(document.activeElement))) setDismissed(true);
+      if (e.key !== "Escape" || !el || !(el.matches(":hover") || el.contains(document.activeElement))) return;
+      if (el.querySelector(".run-tip")?.contains(document.activeElement)) el.querySelector<HTMLElement>(".chip")?.focus();
+      setDismissed(true);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

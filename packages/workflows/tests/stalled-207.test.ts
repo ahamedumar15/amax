@@ -100,6 +100,27 @@ describe.skipIf(!hasDb)("207 running and stalled runs", () => {
     expect([count(`a:${kept}`), count(`b:${kept}`), (await run(dropped)).shown]).toEqual([0, 1, "cancelled"]);
   }, 60_000);
 
+  it("AC-8 a retry that meets a worker's uncommitted claim waits for it, is refused, and leaves the new lease alone", async () => {
+    const id = await start();
+    await h.t.owner`update workflows.run set locked_until = now() - interval '11 minutes', lease = gen_random_uuid() where id = ${id}`;
+    const { lease, outcome } = await h.t.owner.begin(async (worker) => {
+      const [claimed] = await worker`select * from workflows.claim_runs(300, 1)`;
+      expect(claimed?.id).toBe(id);
+      const outcome = h.engine.control(admin, id, "retry").then(() => "retried", (e: Error) => e.message);
+      // Only commit once the retry is really waiting on the claimed row.
+      for (let i = 0; ; i++) {
+        const [{ n }] = await h.t.owner`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+        if (n > 0) break;
+        if (i > 250) throw new Error("the retry never waited for the claim");
+        await pause(20);
+      }
+      return { lease: claimed.lease as string, outcome: [outcome] };
+    });
+    expect(await outcome[0]).toMatch(/can't retry a running run/);
+    const [now] = await h.t.owner`select lease, locked_until > now() as held from workflows.run where id = ${id}`;
+    expect(now).toEqual({ lease, held: true });
+  }, 20_000);
+
   it("AC-9 code in a step knows its run, and code outside one doesn't", async () => {
     const out = await executeStep(async () => currentRunId(), resolveStep({}), { tenantId: TENANT, runId: "r-1", step: "s", attempt: 1, actsFor: null });
     expect([out.ok && out.result, currentRunId()]).toEqual(["r-1", null]);

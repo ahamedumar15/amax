@@ -6,7 +6,38 @@ import { recordTick } from "@amax/core/server";
 import type { RunView } from "@amax/workflows/server";
 import { RunsCard } from "../../components/workflows/RunsCard";
 import { StalledJobsCard } from "../../components/workflows/StalledJobsCard";
+import { schedulerArea, settingsStatus } from "../../lib/admin/status";
+import { readScheduler, schedulerNote, type SchedulerState } from "../../lib/scheduler";
 import { adminDb, T } from "./fixture";
+
+const UP: SchedulerState = { running: true, lastTickAt: "2026-12-15T10:00:00Z" };
+const DOWN: SchedulerState = { running: false, lastTickAt: null };
+
+describe("207 review round 1: what is said about the scheduler", () => {
+  it.each([
+    ["retry", "postgres", DOWN, /isn't running/], ["resume", "postgres", DOWN, /isn't running/], ["retry", "postgres", "unavailable", /Couldn't check/],
+    ["retry", "postgres", UP, null], ["pause", "postgres", DOWN, null], ["cancel", "postgres", "unavailable", null],
+    ["retry", "temporal", DOWN, null], ["resume", "temporal", DOWN, null], ["retry", "temporal", "unavailable", null],
+  ] as const)("%s on %s, scheduler %j", (action, engine, state, says) => {
+    const note = schedulerNote(action, engine, state);
+    if (says) expect(note).toMatch(says);
+    else expect(note).toBeNull();
+  });
+
+  const calm = { total: 3, off: 0, noZone: 0, failed: 0, stalledRuns: 0, stalledJobs: 0, state: UP };
+  it.each([
+    ["all well", {}, "good", "All on", undefined],
+    ["stopped, over a failed run", { state: DOWN, failed: 1 }, "bad", "Not running", "the scheduler isn't running"],
+    ["unreadable", { state: "unavailable" as const }, "bad", "Status unavailable", "amax couldn't check whether the scheduler is running"],
+    ["a stalled run, over a failed one", { stalledRuns: 1, failed: 2 }, "bad", "1 stalled", "1 workflow run stalled"],
+    ["stalled runs and a job", { stalledRuns: 2, stalledJobs: 1 }, "bad", "3 stalled", "2 workflow runs and 1 module job stalled"],
+    ["failed", { failed: 2 }, "bad", "2 failed", "2 workflow runs failed"],
+    ["paused", { off: 1 }, "warn", "1 paused", undefined],
+  ])("the Settings hub card: %s", (_n, over, tone, text, attention) => {
+    const area = schedulerArea({ ...calm, ...over });
+    expect([area.chip, area.attention]).toEqual([{ tone, text }, attention]);
+  });
+});
 
 describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", () => {
   let db: Awaited<ReturnType<typeof adminDb>>;
@@ -53,5 +84,26 @@ describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", ()
     await db.t.owner`update core.scheduler_tick set ticked_at = now() - interval '11 minutes'`;
     expect(await call("control_workflow_run", { runId: id, action: "retry" })).toMatchObject({ note: expect.stringContaining("scheduler isn't running") });
     expect((await call<RunView>("get_workflow_run", { runId: id })).shown).toBe("running");
+  });
+
+  it("AC-6, AC-7 the Settings hub's card agrees with the screen it opens", async () => {
+    const card = async () => (await settingsStatus({ db: () => db.app, workflows: () => db.workflows, engine: async () => db.engine, tools: () => db.registry }, await db.as("maya"))).find((a) => a.id === "scheduler")!.chip.text;
+    await db.t.owner`update core.scheduler_tick set ticked_at = now() - interval '11 minutes'`;
+    expect(await card()).toBe("Not running");
+    await recordTick(db.app);
+    expect(await card()).toBe("1 stalled");
+  });
+
+  it("AC-7, AC-8 a status that can't be read is unavailable, and never makes an applied retry look failed", async () => {
+    await db.t.owner`update workflows.run set status = 'failed' where id = ${id}`;
+    await db.t.owner`revoke select on core.scheduler_tick from amax_app`;
+    try {
+      expect(await readScheduler(db.app)).toBe("unavailable");
+      expect(await call("control_workflow_run", { runId: id, action: "retry" })).toMatchObject({ runId: id, note: expect.stringContaining("Couldn't check") });
+      expect((await call<RunView>("get_workflow_run", { runId: id })).shown).toBe("running");
+    } finally {
+      await db.t.owner`grant select on core.scheduler_tick to amax_app`;
+    }
+    expect(await readScheduler(null)).toBe("unavailable");
   });
 });

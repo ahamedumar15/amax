@@ -34,7 +34,7 @@ export default async function WorkflowsSettingsPage({ searchParams }: { searchPa
     listSchedules(db, registry, viewer.tenantId),
     listRuns(db, registry, viewer.tenantId, see, { screen: true }),
     withTenant(db, viewer.tenantId, (tx) => listStalledJobs(tx)),
-    readScheduler(),
+    readScheduler(db),
     typeof wanted === "string" && UUID.test(wanted) ? getRun(db, registry, viewer.tenantId, wanted, see) : null,
   ]);
   const active = runs.filter((r) => ["queued", "running", "waiting"].includes(r.shown));

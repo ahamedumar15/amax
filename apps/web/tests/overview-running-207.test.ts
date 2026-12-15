@@ -49,10 +49,11 @@ describe("207 the Overview's running and stalled counts", () => {
     expect(card(null, true)).not.toContain("See the run");
   });
 
-  it("AC-7 the notice shows only when the scheduler has stopped", () => {
+  it("AC-7 the notice shows when the scheduler has stopped or couldn't be checked, and not while it runs", () => {
     const notice = (status: Parameters<typeof SchedulerNotice>[0]["status"]) => renderToStaticMarkup(createElement(SchedulerNotice, { status }));
     expect(notice({ running: true, lastTickAt: "2026-12-15T10:00:00Z" })).toBe("");
-    expect(notice(null)).toBe("");
+    expect(notice(null)).toBe(""); // a viewer it isn't checked for
+    expect(notice("unavailable")).toMatch(/Scheduler status unavailable\.<\/b>.*get_scheduler_status/);
     expect(notice({ running: false, lastTickAt: "2026-12-15T09:33:00Z" })).toMatch(/Scheduler not running\.<\/b> The last tick was at [^<]*9:33/);
     expect(notice({ running: false, lastTickAt: null })).toContain("No tick has been recorded yet.");
   });

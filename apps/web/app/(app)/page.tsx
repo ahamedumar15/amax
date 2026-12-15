@@ -14,6 +14,7 @@ import { WaitingTable } from "../../components/overview/WaitingTable";
 import { agentActivity, runningAgents, type AgentActivity } from "../../lib/agent-activity";
 import { gatherOverview, type OverviewData } from "../../lib/overview";
 import { installed } from "../../lib/registry";
+import { getDb } from "../../lib/server";
 import { getViewer } from "../../lib/viewer";
 import "./overview.css";
 
@@ -41,7 +42,7 @@ async function OverviewBody({ searchParams }: Params) {
   const query = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const admin = viewer ? can(viewer, WORKFLOWS_ADMIN) : false;
   const [activity, data, running, scheduler] = viewer
-    ? await Promise.all([agentActivity(viewer, installed), gatherOverview(viewer, query), runningAgents(viewer, AGENT_JOBS_READ, listRunningAgents), admin ? readScheduler() : null])
+    ? await Promise.all([agentActivity(viewer, installed), gatherOverview(viewer, query), runningAgents(viewer, AGENT_JOBS_READ, listRunningAgents), admin ? readScheduler(getDb()) : null])
     : [NO_ACTIVITY, EMPTY, [], null];
   const side = data.panels.filter((p) => p.slot === "aside");
   const main = data.panels.filter((p) => p.slot === "main");
