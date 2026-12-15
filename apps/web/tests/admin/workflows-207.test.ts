@@ -90,11 +90,10 @@ describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", ()
     expect((await call<RunView>("get_workflow_run", { runId: id })).shown).toBe("running");
   });
 
-  it("AC-8 no confirm card offers what the service refuses: a stalled run that never launched on Temporal can't be retried", async () => {
+  it("AC-8 the service refuses what chat does (208): a stalled run that never launched on Temporal can't be retried", async () => {
     const tool = db.registry.all.find((t) => t.name === "control_workflow_run")!;
     const [r] = await db.t.owner`insert into workflows.run (tenant_id, workflow, engine, status, started_by, locked_until) values (${T}, 'core.audit-check', 'temporal', 'running', 'test', now() - interval '1 hour') returning id`;
     const card = async (action: string) => tool.card!((await db.as("maya")) as never, { runId: r.id, action } as never);
-    await expect(card("retry")).rejects.toThrow(/hasn't launched on Temporal yet/);
     await expect(call("control_workflow_run", { runId: r.id, action: "retry" })).rejects.toThrow(/hasn't launched on Temporal yet/);
     expect((await card("cancel"))?.title).toContain("Cancel the stalled");
     await db.t.owner`delete from workflows.run where id = ${r.id}`;

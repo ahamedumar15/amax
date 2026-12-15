@@ -55,12 +55,18 @@ async function entityId(d: AdminDeps, v: Viewer, ref: string) {
 
 const VERB = { pause: ["Pause", "Paused"], resume: ["Resume", "Resumed"], cancel: ["Cancel", "Cancelled"], retry: ["Retry", "Retried"] } as const;
 
+// 208: refuses what the service would, before chat makes a card. The refusals can't be in controlCard: chat ignores an
+// error there and shows a generic card. A missing run is invalid_input too, the code chat passes on as a reason.
+async function refuseControl(d: AdminDeps, v: Viewer, a: { runId: string; action: keyof typeof VERB }) {
+  const run = await getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v));
+  const refusal = run ? runRefusal(a.action, run) : `run ${a.runId} not found`;
+  if (refusal) throw new ToolError(refusal, "invalid_input");
+}
+
 // 207 AC-8: the confirm card names the run, the status it shows, what a retry keeps, and that a stopped scheduler delays it.
 async function controlCard(d: AdminDeps, v: Viewer, a: { runId: string; action: keyof typeof VERB }) {
   const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), readScheduler(d.db())]);
   if (!run) throw notFound(`run ${a.runId}`);
-  const refusal = runRefusal(a.action, run);
-  if (refusal) throw new ToolError(refusal, "invalid_input");
   const [verb, past] = VERB[a.action];
   const kept = run.steps.filter((s) => s.kind === "step" && s.status === "done").length;
   const note = schedulerNote(a.action, run, scheduler);
@@ -86,7 +92,7 @@ export const workflowTools = (d: AdminDeps) => [
   tool({ ...read(WORKFLOWS_ADMIN), pin: { id: "runId", of: (r: { id: string; title: string } | null) => (r ? { id: r.id, label: `${r.title} run ${r.id.slice(0, 8)}` } : null) }, name: "get_workflow_run", description: "One workflow run with its steps, cost and status (shown is the one to tell people; stalled means its worker stopped); classified fields masked.", input: z.object({ runId: z.uuid() }),
     run: async (v, a) => pricedFor(v, (await getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v))) ?? await Promise.reject(notFound(`run ${a.runId}`))) }),
   tool({ ...write(WORKFLOWS_ADMIN), name: "control_workflow_run", description: "Pause, resume, cancel or retry a workflow run. Retry works on a failed run, or a stalled one on amax's own engine (engine: postgres), and never re-runs its completed steps.",
-    card: (v, a) => controlCard(d, v, a),
+    propose: (v, a) => refuseControl(d, v, a), card: (v, a) => controlCard(d, v, a),
     input: z.object({ runId: z.uuid(), action: z.enum(["pause", "resume", "cancel", "retry"]) }),
     service: Object.values(runServices), run: async (v, a, s) => {
       // Everything the answer needs is read before the write: once it commits, nothing can make it look failed.

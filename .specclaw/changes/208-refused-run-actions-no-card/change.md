@@ -34,13 +34,15 @@ refusal that comes after the confirm.
 
 ## Tasks
 
-- [ ] `T1` — Refuse before the card: `control_workflow_run` gains a `propose` check that loads the run and refuses with `runRefusal`'s reason, or a plain "not found" for a missing or other tenant's run, both as a `ToolError` `invalid_input` so chat makes no card and the turn carries on; `card` only words the card and no longer refuses; a table test through chat's `proposeWrite` covers every refused case, the unknown runs and the allowed actions' cards, and 207's test that calls `card` for a refusal moves to it (AC-1, AC-2, AC-3, AC-4)
+- [x] `T1` — Refuse before the card: `control_workflow_run` gains a `propose` check that loads the run and refuses with `runRefusal`'s reason, or a plain "not found" for a missing or other tenant's run, both as a `ToolError` `invalid_input` so chat makes no card and the turn carries on; `card` only words the card and no longer refuses; a table test through chat's `proposeWrite` covers every refused case, the unknown runs and the allowed actions' cards, and 207's test that calls `card` for a refusal moves to it (AC-1, AC-2, AC-3, AC-4)
   Files: apps/web/lib/admin/workflows.ts, apps/web/tests/admin/workflows-208.test.ts, apps/web/tests/admin/workflows-207.test.ts
-- [ ] `T2` — Check it in the app and close the review: in real chat, retry a completed run (refused, no card) and a stalled run (207's card), against the mock section; tick 207's open major in its `follow-ups.md`; fix what the specclaw-review rounds find, with a test for each (all ACs)
+- [~] `T2` — Check it in the app and close the review: in real chat, retry a completed run (refused, no card) and a stalled run (207's card), against the mock section; tick 207's open major in its `follow-ups.md`; fix what the specclaw-review rounds find, with a test for each (all ACs)
   Files: apps/web/lib/admin/workflows.ts, apps/web/tests/admin/workflows-208.test.ts, .specclaw/changes/207-running-means-executing/follow-ups.md
   Depends: T1
 
 ## Verify
+
+Quality: 811 → 811 duplicated lines repo-wide, none in the changed files; lizard (complexity) not_run.
 
 <!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
      line per criterion, quality before → after, preset check, and screenshot paths
