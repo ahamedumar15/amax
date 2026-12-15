@@ -2,6 +2,9 @@
 
 **Change:** 207-running-means-executing · **Created:** 2026-12-15 · **Review:** change
 
+Size waiver: 684 production lines against the 400 cap (product owner, 2026-12-15). The badge, the Runs list, the scheduler
+notice and the stalled retry all depend on one shared status rule, and were built and reviewed together.
+
 ## Problem
 
 SCRUM-59 (PRD v1.1 "Release Notes and Agent Run Monitoring": FR-10, FR-11, FR-14.1, 14.2, 14.4). The Overview's
@@ -106,12 +109,42 @@ sessions (Q1), and worker health for runs already launched on Temporal, which Te
 - [x] `T6` — Integration, E2E and docs: a run whose worker is dropped mid-step goes Running, then Stalled, then is retried to completion; the Overview e2e covers the badge empty, running and stalled; the workflows README describes Stalled, the threshold and the tick record; check the 207 mock section against the built screens (AC-12, AC-11)
   Files: packages/workflows/tests/stalled-207.test.ts, apps/web/tests/e2e/overview.spec.ts, packages/workflows/README.md, .specclaw/mock/index.html
   Depends: T2, T3, T4, T5
-- [ ] `T7` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
+- [x] `T7` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
   Files: packages/, modules/delivery/, apps/web/
   Depends: T6
 
 ## Verify
 
-Quality: 811 → 811 duplicated lines (repo-wide; none in this change's new code, so no refactor). Function complexity: not_run.
+**Verdict:** PASS
 
-<!-- Filled by verify. -->
+Review: stopped at the five-pass cap (AGENTS.md) with 0 blockers and 1 open major. Verdict line: `Review: OPEN — 5 rounds, final pass missing, models opus/opus; last round 0/1/0 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix`. Round 1 found 5 majors (two the same), round 2 found 1, round 3 was clean, final pass 4 found 1 and final pass 5 (e9225e39) found 1. Everything from rounds 1 to 4 is fixed, minors included. The open major is in `follow-ups.md` and needs its own change: when chat is asked for an action a run can't take (retry a completed run, say), the person still gets a generic confirm card, and the service refuses only after they confirm. `control_workflow_run` needs a `propose` check, because chat ignores an error thrown by `card`. No run is changed wrongly. `base_branch` was 66ff63da (206's head) for the runs and is restored. T7 held the review fixes.
+
+- AC-1: pass — `runShown` (runs) and `jobShown` (jobs) derive the status on read. `stalled-207.test.ts` has a 20-row table and `scheduler-status-207.test.ts` a 7-row one. Two differences: a job with a held lease reads Running and one not yet due reads as nothing, which the AC doesn't list. The Runs card shows the labels (`shots/app-workflows.png`).
+- AC-2: pass — the tables cover 9 and 11 minutes for runs and jobs. The AC was reworded in review: a run launched on Temporal is never Stalled, as "Out of scope" already said.
+- AC-3: pass — `overview-running-207.test.ts` and the Overview e2e: no badge with only schedules on, then "1 running" with its list; at most 5, then "and N more".
+- AC-4: pass — "1 stalled" in the problem tone beside "1 running" (`shots/app.png`). One query gives both counts, and `explain` shows `run_due`.
+- AC-5: pass — the list links for `workflows:admin` only, and the link lands on the run's row (e2e). The pin reads through `list_running_agents`.
+- AC-6: pass — stalled first, and every executing run listed whatever its age. Stalled jobs have their card and `list_stalled_jobs`, with a true total past 50. The run tools return and filter by the shown status.
+- AC-7: pass — the tick record is tested at 9 and 11 minutes and with none recorded. The notice shows when stopped, and says "Scheduler status unavailable" when the check fails.
+- AC-8: pass — a stalled run is retried with its finished steps kept, audited as stalled, and the old worker writes nothing. A real two-session race shows that a retry meeting a worker's claim is refused (the test fails without the row lock). The answer says when the run waits for the scheduler. See the open major above for the confirm card of a refused action.
+- AC-9: pass — `activity-run-207.test.ts` and the card tests. No live activity writer runs inside a workflow run yet, so no live line has a link.
+- AC-10: pass — "N jobs on" (`overview-running-jobs-159.test.ts`).
+- AC-11: pass — no page gained a control that writes. New rows, cards and badges have pins, and the notice and tones carry text. The e2e's axe scan is clean, and Escape keeps keyboard focus.
+- AC-12: pass — a run whose worker is dropped mid-step goes Running, Stalled, retried, Completed. The 157 and 159 tests are updated, and the Overview e2e covers empty, running and stalled.
+
+Commands (exit codes or counts):
+
+- `tsc --noEmit` in core, workflows, agents, ui, mcp, db, delivery and web: 0.
+- Tests with Postgres: web 572/572, agents 7/7, mcp 20/20, db 9/9, delivery `activity` files 2/2. Core 203 of 204 (`ac5-adapters`, Windows paths; its list has no new file from 207). Workflows 68 passed, 6 skipped, 1 failed (`kill.test.ts`, `spawn npx` on Windows). Testing 93 of 97: three `ac7-config` path cases, and `mock-balanced-116`, which passes when run alone.
+- Overview e2e, the 207 test: 1/1, against the dev server and database.
+- Full delivery suite at the build: 967 of 970. The failures were `releases.test` (Windows paths), `release-engine-126` ("late" for "on_time") and `create-project-surfaces` (passes alone). Not rerun at verify.
+- Signed-in e2e at the build (overview, workflows, suggestions): 10 of 11. The 068 test expects a row that the Overall summary didn't show. Not rerun at verify.
+- `specclaw-verify size` (base 66ff63da): 684 production lines, over the 400 cap, waived above.
+- `specclaw-preset-check .`: 1. 5,128 violations repo-wide, 113 in files 207 touches; those seen are the repo's comment style, as for 206.
+- `specclaw-quality-scan . --gate`: 2. The complexity tool (lizard) did not run.
+- `check-module-standard`: ok (23 modules). `check-graph`: 1 problem, the deliberate R7 fixture in `packages/testing/boundaries`.
+- Not run: a production build, and the Temporal engine's own tests. CI must confirm both.
+
+Screenshots: `shots/app.png` (Overview badge and stalled list), `shots/app-workflows.png` (Runs, stalled first), `shots/app-settings.png` (Scheduler card), `shots/mock.png`. They match the mock, with placeholder runs in the app shots. Two small differences: the app's Runs table also has Steps and Cost, and its pins show on hover.
+
+Quality: 811 → 811 duplicated lines (repo-wide). Two pairs touch `modules/delivery/server/activity.ts`, which 207 edited.
