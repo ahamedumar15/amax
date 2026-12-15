@@ -17,9 +17,12 @@ describe("207 review round 1: what is said about the scheduler", () => {
   it.each([
     ["retry", "postgres", DOWN, /isn't running/], ["resume", "postgres", DOWN, /isn't running/], ["retry", "postgres", "unavailable", /Couldn't check/],
     ["retry", "postgres", UP, null], ["pause", "postgres", DOWN, null], ["cancel", "postgres", "unavailable", null],
-    ["retry", "temporal", DOWN, null], ["resume", "temporal", DOWN, null], ["retry", "temporal", "unavailable", null],
-  ] as const)("%s on %s, scheduler %j", (action, engine, state, says) => {
-    const note = schedulerNote(action, engine, state);
+    ["retry", "temporal", DOWN, null], ["resume", "temporal", DOWN, null], ["resume", "temporal", "unavailable", null],
+    // Round 2: a Temporal run that was never launched is launched by a tick when resumed; a retry launches it at once.
+    ["resume", "temporal, not launched", DOWN, /isn't running/], ["resume", "temporal, not launched", "unavailable", /Couldn't check/], ["resume", "temporal, not launched", UP, null],
+    ["retry", "temporal, not launched", DOWN, null], ["pause", "temporal, not launched", DOWN, null], ["cancel", "temporal, not launched", DOWN, null],
+  ] as const)("%s on %s, scheduler %j", (action, on, state, says) => {
+    const note = schedulerNote(action, { engine: on.split(",")[0], launchedAt: on === "temporal" ? "2026-12-15T09:00:00Z" : null }, state);
     if (says) expect(note).toMatch(says);
     else expect(note).toBeNull();
   });
@@ -84,6 +87,19 @@ describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", ()
     await db.t.owner`update core.scheduler_tick set ticked_at = now() - interval '11 minutes'`;
     expect(await call("control_workflow_run", { runId: id, action: "retry" })).toMatchObject({ note: expect.stringContaining("scheduler isn't running") });
     expect((await call<RunView>("get_workflow_run", { runId: id })).shown).toBe("running");
+  });
+
+  it("AC-8 the confirm card for resuming a Temporal run says it waits for the scheduler only when it was never launched", async () => {
+    const tool = db.registry.all.find((t) => t.name === "control_workflow_run")!;
+    await db.t.owner`update core.scheduler_tick set ticked_at = now() - interval '11 minutes'`;
+    const doneFor = async (launched: string | null) => {
+      const [r] = await db.t.owner`insert into workflows.run (tenant_id, workflow, engine, status, started_by, launched_at) values (${T}, 'core.audit-check', 'temporal', 'paused', 'test', ${launched}) returning id`;
+      const card = await tool.card!((await db.as("maya")) as never, { runId: r.id, action: "resume" } as never);
+      await db.t.owner`delete from workflows.run where id = ${r.id}`;
+      return card?.look?.done;
+    };
+    expect(await doneFor(null)).toContain("The scheduler isn't running");
+    expect(await doneFor(new Date().toISOString())).not.toContain("scheduler");
   });
 
   it("AC-6, AC-7 the Settings hub's card agrees with the screen it opens", async () => {

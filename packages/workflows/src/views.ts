@@ -10,7 +10,7 @@ export type Masked = { masked: true; class: Sensitivity };
 export type CanSee = (cls: Sensitivity, actsFor: string | null) => boolean;
 
 export type StepView = { name: string; kind: "step" | "sleep" | "wait"; status: string; attempts: number; result: Json | Masked; error: string | Masked | null; toolCalls: ToolCall[] | Masked; costUsd: number; fireAt: string | null; waitEvent: string | null; finishedAt: string | null };
-export type RunView = { id: string; workflow: string; title: string; engine: string; status: RunStatus; shown: ShownStatus; stalledSince: string | null; actsFor: string | null; startedBy: string; input: Json | Masked; output: Json | Masked; error: string | Masked | null; costUsd: number; createdAt: string; finishedAt: string | null; wakeAt: string | null; steps: StepView[] };
+export type RunView = { id: string; workflow: string; title: string; engine: string; status: RunStatus; shown: ShownStatus; stalledSince: string | null; actsFor: string | null; startedBy: string; input: Json | Masked; output: Json | Masked; error: string | Masked | null; costUsd: number; createdAt: string; finishedAt: string | null; wakeAt: string | null; launchedAt: string | null; steps: StepView[] };
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 
@@ -85,7 +85,7 @@ export async function listRuns(db: Db, registry: WorkflowRegistry, tenantId: str
         id: r.id as string, workflow: r.workflow as string, title: def?.title ?? (r.workflow as string), engine: r.engine as string, status: r.status as RunStatus,
         shown: r.shown as ShownStatus, stalledSince: r.shown === "stalled" ? iso(r.locked_until ?? r.wake_at) : null, actsFor, startedBy: r.started_by as string,
         input: maskValue(r.input as Json, def?.sensitive?.input ?? {}, canSee), output: maskValue(r.output as Json, def?.sensitive?.output ?? {}, canSee),
-        error: r.error && hidden ? { masked: true, class: hidden } : ((r.error as string | null) ?? null), costUsd: Number(r.cost_usd), createdAt: iso(r.created_at)!, finishedAt: iso(r.finished_at), wakeAt: iso(r.wake_at),
+        error: r.error && hidden ? { masked: true, class: hidden } : ((r.error as string | null) ?? null), costUsd: Number(r.cost_usd), createdAt: iso(r.created_at)!, finishedAt: iso(r.finished_at), wakeAt: iso(r.wake_at), launchedAt: iso(r.launched_at),
         steps: steps.filter((s) => s.run_id === r.id).map((s) => stepView(s, canSee)),
       };
     });

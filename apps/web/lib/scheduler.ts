@@ -15,11 +15,16 @@ export async function readScheduler(db: Db | null | undefined): Promise<Schedule
 }
 
 /**
- * 207 AC-8: what the confirm card and the answer say about the scheduler, or null when there is nothing to say. Only a
- * retried or resumed Postgres-engine run waits for a tick: Temporal's own worker moves its runs.
+ * Whether the run only moves at the scheduler's next tick after this action. On Postgres a tick picks up every retried or
+ * resumed run. On Temporal a retry launches the run at once and a resume signals it, but a run that was never launched
+ * has nothing to signal, so a tick launches it.
  */
-export function schedulerNote(action: string, engine: string, state: SchedulerState): string | null {
-  if (engine !== "postgres" || (action !== "retry" && action !== "resume")) return null;
+const waitsForTick = (action: string, run: { engine: string; launchedAt: string | null }) =>
+  run.engine === "postgres" ? action === "retry" || action === "resume" : action === "resume" && !run.launchedAt;
+
+/** 207 AC-8: what the confirm card and the answer say about the scheduler, or null when there is nothing to say. */
+export function schedulerNote(action: string, run: { engine: string; launchedAt: string | null }, state: SchedulerState): string | null {
+  if (!waitsForTick(action, run)) return null;
   if (state === "unavailable") return "Couldn't check whether the scheduler is running. The run moves only while it is.";
   return state.running ? null : "The scheduler isn't running, so the run moves once it is back.";
 }

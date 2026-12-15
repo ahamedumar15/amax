@@ -61,7 +61,7 @@ async function controlCard(d: AdminDeps, v: Viewer, a: { runId: string; action: 
   if (!run) throw notFound(`run ${a.runId}`);
   const [verb, past] = VERB[a.action];
   const kept = run.steps.filter((s) => s.kind === "step" && s.status === "done").length;
-  const note = schedulerNote(a.action, run.engine, scheduler);
+  const note = schedulerNote(a.action, run, scheduler);
   return {
     title: `${verb} the ${SHOWN_LABEL[run.shown].toLowerCase()} ${run.title} run`,
     lines: [
@@ -91,7 +91,7 @@ export const workflowTools = (d: AdminDeps) => [
       const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), readScheduler(d.db())]);
       if (!run) throw notFound(`run ${a.runId}`);
       await (await d.engine()).control(ctxFor(v, s), a.runId, a.action);
-      const note = schedulerNote(a.action, run.engine, scheduler);
+      const note = schedulerNote(a.action, run, scheduler);
       return { runId: a.runId, action: a.action, ...(note ? { note } : {}) }; } }),
   tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "get_scheduler_status", description: "Whether amax's scheduler is running (a tick started in the last 10 minutes) and when it last ticked. While it isn't, scheduled jobs and runs that wait for it don't move.", input: z.object({}),
     run: () => schedulerStatus(d.db()) }),
