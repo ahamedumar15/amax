@@ -4924,6 +4924,64 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 207 Running means executing; stalled runs flagged ================= -->
+<section data-change="207-running-means-executing" id="207-running-means-executing" data-roles="admin leadership pm engineer" data-title="Running and stalled runs" data-nav="no" data-icon="spark" data-parent="001-amax-foundation">
+  <h1>"Running" means a run is executing</h1>
+  <p class="lede">207 (SCRUM-59): the badge counts runs, not schedules. A run whose worker stopped shows as Stalled, and amax says when its scheduler isn't running. Fictional data (Lumen Labs).</p>
+
+  <h2 style="margin-top:20px">1. Overview · Agent activity</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card"><div class="card-head"><h2>Agent activity</h2><span class="muted" style="font-size:12px">+ pin</span></div>
+      <p><b>Claude for Nimal</b> drafted 2 h on ORB-061 for the timesheet <span class="muted">12 min</span></p>
+      <p class="muted" style="font-size:12.5px">4 schedules are on, but nothing is executing: no badge.</p></div>
+    <div class="card"><div class="card-head"><h2>Agent activity</h2><a class="chip agent" href="#207-running-means-executing" aria-describedby="m207run">1 running</a><span class="muted" style="font-size:12px">+ pin</span></div>
+      <div id="m207run" role="tooltip" style="border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:320px"><b>Running now</b>
+        <ul style="margin:6px 0 0;padding-left:18px"><li><a href="#207-running-means-executing">Project risk scan</a> · started 10:02 · for Maya Fernando</li></ul></div>
+      <p style="margin-top:12px"><b>amax</b> flagged a late release on Orbit Notes · <a href="#207-running-means-executing">See the run</a> <span class="muted">3 min</span></p>
+      <p class="muted" style="font-size:12.5px">Viewers without workflow admin see the same list without links.</p></div>
+    <div class="card"><div class="card-head"><h2>Agent activity</h2><a class="chip agent" href="#207-running-means-executing">1 running</a><a class="chip bad" href="#207-running-means-executing" aria-describedby="m207stall">1 stalled</a><span class="muted" style="font-size:12px">+ pin</span></div>
+      <div id="m207stall" role="tooltip" style="border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:320px"><b>Stalled</b>
+        <ul style="margin:6px 0 0;padding-left:18px"><li><a href="#207-running-means-executing">Inbox scan</a> · started 09:31 · for Ravi Perera</li></ul></div></div>
+  </div>
+
+  <h2 style="margin-top:20px">2. Settings › Workflows</h2>
+  <div class="card" role="status" style="border-left:5px solid #DC2626">
+    <p style="margin:0"><b>Scheduler not running.</b> The last tick was at 09:33, 29 minutes ago. Scheduled jobs and waiting runs won't move until it is back. <span class="muted" style="font-size:12px">+ pin</span></p>
+    <p class="muted" style="margin:6px 0 0;font-size:12.5px">Workflow admins also see this on the Overview.</p>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Runs</h2><span class="muted" style="font-size:12.5px">Stalled first, then the latest 50</span><span class="muted" style="font-size:12px;margin-left:auto">+ pin</span></div>
+    <div class="scroll-x"><table class="tbl"><thead><tr><th>Run</th><th>Status</th><th>Acts for</th><th class="num">Ask</th></tr></thead><tbody>
+      <tr><td><b>Inbox scan</b><small>Started 09:31</small></td><td><span class="chip bad">Stalled</span><small>No worker since 09:36</small></td><td>Ravi Perera</td><td class="num"><button class="btn sm" type="button">Ask to retry</button> <button class="btn sm" type="button">Ask to cancel</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Project risk scan</b></td><td><span class="chip info">Running</span></td><td>Maya Fernando</td><td class="num"><button class="btn sm" type="button">Ask to pause</button> <button class="btn sm" type="button">Ask to cancel</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Access sync</b></td><td><span class="chip">Queued</span></td><td>amax</td><td class="num"><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Breach reminders</b></td><td><span class="chip agent">Waiting</span></td><td>amax</td><td class="num"><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Weekly briefing</b></td><td><span class="chip warn">Paused</span></td><td>Maya Fernando</td><td class="num"><button class="btn sm" type="button">Ask to resume</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Skills match</b></td><td><span class="chip good">Completed</span></td><td>amax</td><td class="num"><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Certification expiry</b></td><td><span class="chip bad">Failed</span></td><td>amax</td><td class="num"><button class="btn sm" type="button">Ask to retry</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>Ticket triage</b></td><td><span class="chip draft">Cancelled</span></td><td>amax</td><td class="num"><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Stalled module jobs</h2><span class="chip bad">1</span><span class="muted" style="font-size:12px;margin-left:auto">+ pin</span></div>
+    <table class="tbl"><thead><tr><th>Job</th><th>Status</th><th>Attempts</th><th>Last error</th><th>Due</th></tr></thead><tbody>
+      <tr><td><b>notifications.digest</b></td><td><span class="chip bad">Stalled</span></td><td>2</td><td>None recorded</td><td>09:30 <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+    </tbody></table>
+    <p class="muted" style="margin:8px 0 0;font-size:12.5px">The card is left out when no job is stalled.</p>
+  </div>
+
+  <h2 style="margin-top:20px">3. Suggestions · Agent jobs</h2>
+  <div class="card" style="max-width:620px"><div class="card-head"><h2>Agent jobs</h2><span class="muted" style="font-size:12.5px">4 jobs on</span><span class="muted" style="font-size:12px;margin-left:auto">+ pin</span></div>
+    <p class="muted" style="margin:0;font-size:12.5px">The count of switched-on schedules lives here now.</p></div>
+
+  <h2 style="margin-top:20px">4. In chat</h2>
+  <div class="card"><div class="card-head"><h2>amax chat</h2><span class="chip">Inbox scan run</span></div>
+    <p style="margin:0"><b>You:</b> Retry this run of Inbox scan</p>
+    <p style="margin:6px 0 0"><b>amax:</b> Retry the stalled Inbox scan run? Its 2 finished steps won't run again. <button class="btn sm primary" type="button">Confirm</button></p>
+    <p style="margin:6px 0 0"><b>amax:</b> Done. The scheduler isn't running, so the run starts once it is back.</p>
+  </div>
+</section>
+
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
   <style>[id="160-top-contributor-tabs"] .seg [aria-selected="true"]{background:var(--card);color:#5B44D6;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
