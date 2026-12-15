@@ -36,14 +36,29 @@ refusal that comes after the confirm.
 
 - [x] `T1` — Refuse before the card: `control_workflow_run` gains a `propose` check that loads the run and refuses with `runRefusal`'s reason, or a plain "not found" for a missing or other tenant's run, both as a `ToolError` `invalid_input` so chat makes no card and the turn carries on; `card` only words the card and no longer refuses; a table test through chat's `proposeWrite` covers every refused case, the unknown runs and the allowed actions' cards, and 207's test that calls `card` for a refusal moves to it (AC-1, AC-2, AC-3, AC-4)
   Files: apps/web/lib/admin/workflows.ts, apps/web/tests/admin/workflows-208.test.ts, apps/web/tests/admin/workflows-207.test.ts
-- [~] `T2` — Check it in the app and close the review: in real chat, retry a completed run (refused, no card) and a stalled run (207's card), against the mock section; tick 207's open major in its `follow-ups.md`; fix what the specclaw-review rounds find, with a test for each (all ACs)
+- [x] `T2` — Check it in the app and close the review: in real chat, retry a completed run (refused, no card) and a stalled run (207's card), against the mock section; tick 207's open major in its `follow-ups.md`; fix what the specclaw-review rounds find, with a test for each (all ACs)
   Files: apps/web/lib/admin/workflows.ts, apps/web/tests/admin/workflows-208.test.ts, .specclaw/changes/207-running-means-executing/follow-ups.md
   Depends: T1
 
 ## Verify
 
-Quality: 811 → 811 duplicated lines repo-wide, none in the changed files; lizard (complexity) not_run.
+**Verdict:** PASS
 
-<!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
-     line per criterion, quality before → after, preset check, and screenshot paths
-     (or "compared by eye: <who>"). -->
+Review: CLEAN — 2 rounds, final pass 802e28acca, models opus/opus; last round 0/0/0 b/M/m. `base_branch` was a94ac9a9 (207's head) for the runs and the size check, and is restored.
+
+- AC-1: pass — `workflows-208.test.ts` sends seven impossible actions through chat's `proposeWrite`: no card, the run unchanged, and the reason given. All seven failed before the fix. In the app, amax told to retry a completed run "anyway" said why not and made no card (`shots/app-refused.png`).
+- AC-2: pass — a missing run and another tenant's run both give "run … not found", with no card and no error thrown.
+- AC-3: pass — the five allowed actions keep 207's card with its title and status. In the app a stalled run still gets "Retry the stalled Release status check run" (`shots/app-allowed.png`). 207's tests still cover the kept steps and the scheduler note.
+- AC-4: pass — `propose` and the service both call `runRefusal`. A run that completes after its card was made is refused by the service.
+
+Screenshots: `shots/app-refused.png`, `shots/app-allowed.png`, `shots/mock.png`, compared and matching in what they say and offer. The app's wording of a refusal is the model's own. The app shots were taken at the build; the code is the same.
+
+Commands (exit codes or counts):
+
+- `tsc --noEmit` in web and chat: 0.
+- Tests with Postgres: web 586/586, chat 75/75. 207's tests for this screen and its tools are among them.
+- `specclaw-verify size`: 0, 12 production lines (cap 400).
+- `check-graph --root <repo>`: 2, one problem, the deliberate R7 fixture in `packages/testing/boundaries`. Without `--root` it finds 0 modules on this machine and says ok, so that result means nothing here.
+- `specclaw-preset-check .`: 1, 5,131 repo-wide (5,128 at 207), 16 in the touched files: comments and file length, the repo's own style.
+- `specclaw-quality-scan . --gate`: 2, because lizard (complexity) is not_run. Quality: 811 → 811 duplicated lines, none in the touched files.
+- Not run: the production build and the e2e suite. CI must confirm them.

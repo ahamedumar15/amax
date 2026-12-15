@@ -13,7 +13,7 @@
 | Design | - | - |
 | Tasks | ✅ Done |  |
 | Build | ✅ Done |  |
-| Verify | - | - |
+| Verify | ✅ Done |  |
 
 ## Task Progress
 
