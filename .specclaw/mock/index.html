@@ -4982,6 +4982,29 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 208 Chat refuses a run action up front ================= -->
+<section data-change="208-refused-run-actions-no-card" id="208-refused-run-actions-no-card" data-roles="admin" data-title="Run actions chat refuses" data-nav="no" data-icon="spark" data-parent="001-amax-foundation">
+  <h1>Chat says no before the confirm card</h1>
+  <p class="lede">208 (SCRUM-59 follow-up): asked for an action a run can't take, amax says why and shows no confirm card. Fictional data (Lumen Labs).</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card"><div class="card-head"><h2>Today</h2><span class="chip">Skills match run</span></div>
+      <p style="margin:0"><b>You:</b> Retry this run of Skills match</p>
+      <p style="margin:6px 0 0"><b>amax:</b> Confirm it on the card.</p>
+      <div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin-top:8px"><b>Control workflow run</b>
+        <p style="margin:8px 0 0"><button class="btn sm primary" type="button">Confirm</button> <button class="btn sm" type="button">Cancel</button></p></div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">The refusal comes only after Confirm.</p></div>
+    <div class="card"><div class="card-head"><h2>After 208: refused</h2><span class="chip">Skills match run</span></div>
+      <p style="margin:0"><b>You:</b> Retry this run of Skills match</p>
+      <p style="margin:6px 0 0"><b>amax:</b> I can't retry this run, because it has already completed. Only failed or stalled runs can be retried.</p>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">No card, and nothing is written.</p></div>
+    <div class="card"><div class="card-head"><h2>After 208: allowed, no change</h2><span class="chip">Inbox scan run</span></div>
+      <p style="margin:0"><b>You:</b> Retry this run of Inbox scan</p>
+      <div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin-top:8px"><b>Retry the stalled Inbox scan run</b>
+        <p style="margin:6px 0 0;font-size:12.5px">Status: Stalled<br>Completed steps: 2, not run again</p>
+        <p style="margin:8px 0 0"><button class="btn sm primary" type="button">Retry run</button> <button class="btn sm" type="button">Cancel</button></p></div></div>
+  </div>
+</section>
+
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
   <style>[id="160-top-contributor-tabs"] .seg [aria-selected="true"]{background:var(--card);color:#5B44D6;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
