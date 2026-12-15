@@ -84,28 +84,30 @@ sessions (Q1), and worker health for runs already launched on Temporal, which Te
    kill. Default: 10 minutes past the lease, as Q5 says.
 2. **Who gets links.** Default: only `workflows:admin` viewers, because others would reach a 404 (AC-5).
 3. **Activity links.** No current writer of activity lines was found to run inside a workflow run, so no live line will have
-   a link until one does. Default: build the link now, as the ticket asks, and show it with fixture data.
+   a link until one does. Default: build the link now, as the ticket asks, and cover it with tests.
 
 ## Tasks
 
-- [ ] `T1` — Derived status and the Runs card: one pure function gives a run's or a `core.job` row's shown status and label, with the 10-minute constant; the run views return it; Settings › Workflows shows the labels, stalled runs first, then every running run and the latest 50, each row with a `#run-<id>` anchor, "Ask to retry" and "Ask to cancel" on stalled ones; the run tools return the shown status and `list_workflow_runs` filters by `stalled` (AC-1, AC-2, AC-6, AC-11)
+- [x] `T1` — Derived status and the Runs card: one pure function gives a run's or a `core.job` row's shown status and label, with the 10-minute constant; the run views return it; Settings › Workflows shows the labels, stalled runs first, then every running run and the latest 50, each row with a `#run-<id>` anchor, "Ask to retry" and "Ask to cancel" on stalled ones; the run tools return the shown status and `list_workflow_runs` filters by `stalled` (AC-1, AC-2, AC-6, AC-11)
   Files: packages/workflows/src/shown-status.ts, packages/workflows/src/views.ts, packages/workflows/src/index.ts, packages/workflows/src/server.ts, apps/web/components/workflows/RunsCard.tsx, apps/web/app/(app)/settings/workflows/page.tsx, apps/web/lib/admin/workflows.ts, packages/workflows/tests/shown-status-207.test.ts, apps/web/tests/admin/workflows-207.test.ts
-- [ ] `T2` — Overview badge: "N running" and "N stalled" with their lists (title, start, acting for, at most 5), from one read that uses `run_due`; links only for `workflows:admin`; a read tool with today's agent-jobs permission, `list_running_agents`, behind the pin; the Agent jobs card says "N jobs on"; the 157 and 159 tests updated (AC-3, AC-4, AC-5, AC-10, AC-11)
+- [x] `T2` — Overview badge: "N running" and "N stalled" with their lists (title, start, acting for, at most 5), from one read that uses `run_due`; links only for `workflows:admin`; a read tool with today's agent-jobs permission, `list_running_agents`, behind the pin; the Agent jobs card says "N jobs on"; the 157 and 159 tests updated (AC-3, AC-4, AC-5, AC-10, AC-11)
   Files: packages/workflows/src/views.ts, packages/agents/src/runs.ts, packages/agents/src/server.ts, packages/agents/src/mcp.ts, apps/web/lib/agent-activity.ts, apps/web/components/overview/RunningBadge.tsx, apps/web/components/overview/ActivityFeed.tsx, apps/web/components/agents/AgentJobsCard.tsx, apps/web/app/(app)/page.tsx, apps/web/app/(app)/overview.css, apps/web/tests/overview-running-207.test.ts, apps/web/tests/overview-agent-activity-157.test.ts, apps/web/tests/overview-running-jobs-159.test.ts
   Depends: T1
-- [ ] `T3` — Scheduler and stalled jobs: migration 0034 adds a one-row tick record, written when a tick starts; "Scheduler not running" with the last tick's time on Settings › Workflows, and on the Overview for `workflows:admin`, pinned through a read tool `get_scheduler_status`; the "Stalled module jobs" card and its `list_stalled_jobs` tool (AC-2, AC-6, AC-7, AC-11)
+- [x] `T3` — Scheduler and stalled jobs: migration 0034 adds a one-row tick record, written when a tick starts; "Scheduler not running" with the last tick's time on Settings › Workflows, and on the Overview for `workflows:admin`, pinned through a read tool `get_scheduler_status`; the "Stalled module jobs" card and its `list_stalled_jobs` tool (AC-2, AC-6, AC-7, AC-11)
   Files: packages/db/migrations/0034_scheduler_tick.sql, packages/core/src/jobs.ts, packages/core/src/scheduler-status.ts, packages/core/src/server.ts, apps/web/app/api/jobs/tick/route.ts, apps/web/lib/admin/workflows.ts, apps/web/components/workflows/SchedulerNotice.tsx, apps/web/components/workflows/StalledJobsCard.tsx, apps/web/app/(app)/settings/workflows/page.tsx, apps/web/app/(app)/page.tsx, packages/core/tests/scheduler-status-207.test.ts, apps/web/tests/admin/workflows-207.test.ts
   Depends: T1, T2
-- [ ] `T4` — Retry a stalled run: `control_workflow_run` accepts a stalled Postgres-engine run, checked under the row lock, refuses one that is really executing, audits that it was stalled, keeps completed steps, and its answer says when the scheduler isn't running (AC-8)
+- [x] `T4` — Retry a stalled run: `control_workflow_run` accepts a stalled Postgres-engine run, checked under the row lock, refuses one that is really executing, audits that it was stalled, keeps completed steps, and its answer says when the scheduler isn't running (AC-8)
   Files: packages/workflows/src/control.ts, apps/web/lib/admin/workflows.ts, packages/workflows/tests/stalled-207.test.ts, apps/web/tests/admin/workflows-207.test.ts
   Depends: T1, T3
-- [ ] `T5` — Activity lines link to their run: a step's run id is carried in an async context, `recordActivity` stores it in the new nullable `delivery.activity.run_id`, `ActivityItem` carries it, and the card links it for `workflows:admin`; one fixture line has a run (AC-9)
-  Files: modules/delivery/db/migrations/0033_activity_run.sql, packages/core/src/run-context.ts, packages/core/src/server.ts, packages/core/src/module.ts, packages/workflows/src/execute.ts, modules/delivery/server/activity.ts, modules/delivery/fixtures/index.ts, apps/web/components/overview/ActivityFeed.tsx, modules/delivery/tests/activity-run-207.test.ts
+- [x] `T5` — Activity lines link to their run: a step's run id is carried in an async context, `recordActivity` stores it in the new nullable `delivery.activity.run_id`, `ActivityItem` carries it, and the card links it for `workflows:admin` (AC-9). No demo fixture line has a run: a module can't write `workflows.run`, so its link would lead nowhere; tests cover the link instead
+  Files: modules/delivery/db/migrations/0033_activity_run.sql, packages/core/src/run-context.ts, packages/core/src/server.ts, packages/core/src/module.ts, packages/workflows/src/execute.ts, modules/delivery/server/activity.ts, apps/web/components/overview/ActivityFeed.tsx, modules/delivery/tests/activity-run-207.test.ts
   Depends: T2
-- [ ] `T6` — Integration, E2E and docs: a run whose worker is dropped mid-step goes Running, then Stalled, then is retried to completion; the Overview e2e covers the badge empty, running and stalled; the workflows README describes Stalled, the threshold and the tick record; check the 207 mock section against the built screens (AC-12, AC-11)
+- [x] `T6` — Integration, E2E and docs: a run whose worker is dropped mid-step goes Running, then Stalled, then is retried to completion; the Overview e2e covers the badge empty, running and stalled; the workflows README describes Stalled, the threshold and the tick record; check the 207 mock section against the built screens (AC-12, AC-11)
   Files: packages/workflows/tests/stalled-207.test.ts, apps/web/tests/e2e/overview.spec.ts, packages/workflows/README.md, .specclaw/mock/index.html
   Depends: T2, T3, T4, T5
 
 ## Verify
+
+Quality: 811 → 811 duplicated lines (repo-wide; none in this change's new code, so no refactor). Function complexity: not_run.
 
 <!-- Filled by verify. -->

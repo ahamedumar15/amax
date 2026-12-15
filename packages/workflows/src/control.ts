@@ -3,6 +3,7 @@ import { z } from "zod";
 import { defineService, type ServiceContext } from "@amax/core/server";
 import type { RunAction } from "./engine";
 import type { RunStatus } from "./types";
+import { runShown } from "./views";
 
 const ACTIVE: RunStatus[] = ["running", "sleeping", "waiting"];
 const FROM: Record<RunAction, RunStatus[]> = { pause: ACTIVE, resume: ["paused"], cancel: [...ACTIVE, "paused"], retry: ["failed"] };
@@ -35,16 +36,20 @@ export const runServices = Object.fromEntries((Object.keys(FROM) as RunAction[])
   resource: "workflows.run",
   input: z.object({ runId: z.uuid() }),
   async run(tx, { runId }, ctx) {
-    const [row] = await tx.execute(sql`select id, engine, status, workflow from workflows.run where id = ${runId} for update`);
+    const [row] = await tx.execute(sql`select r.id, r.engine, r.status, r.workflow, ${runShown} as shown from workflows.run r where r.id = ${runId} for update`);
     if (!row) throw new Error(`run ${runId} not found`);
-    const run = { ...(row as unknown as ControlledRun), tenantId: ctx.tenantId };
-    if (!FROM[action].includes(run.status)) throw new Error(`can't ${action} a ${run.status} run`);
+    const { shown, ...found } = row as unknown as ControlledRun & { shown: string };
+    const run = { ...found, tenantId: ctx.tenantId };
+    // 207 AC-8: a stalled run is retried too. The row lock makes this check and a worker's claim take turns: if the
+    // worker got it first the run is executing again and the retry is refused; if not, clearing the lease shuts it out.
+    const stalled = shown === "stalled" && run.engine === "postgres";
+    if (!FROM[action].includes(run.status) && !(action === "retry" && stalled)) throw new Error(`can't ${action} a ${run.status} run`);
     if (action === "retry") await tx.execute(sql`delete from workflows.step where run_id = ${runId} and status in ('failed', 'retrying', 'started')`);
     await tx.execute(sql`update workflows.run set ${SET[action]}, lease = null, locked_until = null, updated_at = now() where id = ${runId}`);
     return {
       result: run,
       resourceId: runId,
-      before: { status: run.status },
+      before: { status: run.status, ...(stalled ? { stalled } : {}) },
       after: { status: AFTER[action], workflow: run.workflow },
       events: [{ name: `workflows.run.${PAST[action]}`, payload: { runId, workflow: run.workflow, status: AFTER[action] } }],
     };

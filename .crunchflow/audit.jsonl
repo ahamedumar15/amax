@@ -1,0 +1,2 @@
+{"ts": "2026-12-15T19:45:52", "actor": "hook(bash:redirect)", "event": "ESCAPE_HATCH", "detail": "Bash tests/e2e/zz-setup-207.mts allowed outside pipeline (logged)", "prev": "0000000000000000000000000000000000000000000000000000000000000000"}
+{"ts": "2026-12-15T19:45:52", "actor": "hook(bash:rm)", "event": "ESCAPE_HATCH", "detail": "Bash tests/e2e/zz-setup-207.mts allowed outside pipeline (logged)", "prev": "0b076087bd95a7196a433c53a34defef123b9fbd1aa2679afbcb1dae4f952aee"}
