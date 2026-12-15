@@ -5005,6 +5005,71 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<!-- ================= 209 Review findings sync into amax ================= -->
+<section data-change="209-sync-review-findings" id="209-sync-review-findings" data-roles="admin leadership pm engineer" data-title="Review findings" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Review findings, each stored once</h1>
+  <p class="lede">209 (SCRUM-61, part 1): what a change's review found comes in with the specclaw sync, with its state. Fictional data (Orbit Notes).</p>
+
+  <h2 style="margin-top:20px">1. Proposal page · ORB-060 Shared notebooks</h2>
+  <div class="card">
+    <div class="card-head"><h2>Review findings</h2><span class="chip bad">2 open</span><span class="muted" style="font-size:12.5px">5 rounds · synced 15 Dec, 10:02</span><span style="margin-left:auto"><span class="muted" style="font-size:12px">+ pin</span></span></div>
+    <div class="scroll-x"><table class="tbl"><thead><tr><th>Finding</th><th>Severity</th><th>State</th><th>Rounds</th><th class="num">Ask</th></tr></thead><tbody>
+      <tr><td><b>ORB-060-F2</b><small>A person removed from a notebook keeps seeing it until they sign in again.</small></td><td><span class="chip bad">Major</span></td><td>Open</td><td>2 to 5</td><td class="num"><button class="btn sm" type="button">Ask to close</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>ORB-060-F7</b><small>The share list has no label for screen readers.</small></td><td><span class="chip">Minor</span></td><td>Open</td><td>5</td><td class="num"><button class="btn sm" type="button">Ask to close</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>ORB-060-F1</b><small>Two people saving at once lose the first person's edit.</small></td><td><span class="chip bad">Blocker</span></td><td>Resolved in round 3</td><td>1 to 2</td><td class="num"><span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>ORB-060-F4</b><small>Very long notebook names overflow the share list.</small></td><td><span class="chip bad">Major</span></td><td>Closed by Maya Fernando<small>"Accepted: names are capped at 80 characters"</small></td><td>3 to 5</td><td class="num"><button class="btn sm" type="button">Ask to reopen</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+    </tbody></table></div>
+  </div>
+
+  <h2 style="margin-top:20px">2. The same card with nothing to list</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+    <div class="card"><div class="card-head"><h2>Review findings</h2></div><p style="margin:0"><b>Review not synced.</b> <span class="muted">This isn't the same as no findings.</span></p></div>
+    <div class="card"><div class="card-head"><h2>Review findings</h2></div><p style="margin:0">Reviewed with <a href="#209-sync-review-findings">ORB-060</a>.</p></div>
+    <div class="card"><div class="card-head"><h2>Review findings</h2></div><p style="margin:0">No findings in 2 rounds.</p></div>
+  </div>
+
+  <h2 style="margin-top:20px">3. In chat</h2>
+  <div class="card"><div class="card-head"><h2>amax chat</h2><span class="chip">ORB-060-F2</span></div>
+    <p style="margin:0"><b>You:</b> Close this finding</p>
+    <p style="margin:6px 0 0"><b>amax:</b> What's the reason for closing ORB-060-F2?</p>
+    <p style="margin:6px 0 0"><b>You:</b> Fixed by ORB-066</p>
+    <p style="margin:6px 0 0"><b>amax:</b> Close ORB-060-F2? Reason: Fixed by ORB-066. <button class="btn sm primary" type="button">Close finding</button></p>
+    <p class="muted" style="margin:6px 0 0">Recorded as Maya Fernando. A later sync that still reports it leaves it closed.</p>
+  </div>
+</section>
+
+<!-- ================= 210 Release note: known issues ================= -->
+<section data-change="210-release-note-known-issues" id="210-release-note-known-issues" data-roles="admin leadership pm engineer" data-title="Release note: known issues" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Release note: known issues, and what was fixed before release</h1>
+  <p class="lede">210 (SCRUM-61, part 2): open blocker and major findings are reported and carried forward. The note never prints a finding's own text. Fictional data (Orbit Notes).</p>
+
+  <h2 style="margin-top:20px">1. Release page · ORB v0.15.0</h2>
+  <div class="card">
+    <div class="card-head"><h2>Known issues</h2><span class="chip bad">2</span><span class="chip warn">1 needs wording</span><span style="margin-left:auto"><span class="muted" style="font-size:12px">+ pin</span></span></div>
+    <div class="scroll-x"><table class="tbl"><thead><tr><th>Finding</th><th>Severity</th><th>In the note</th><th class="num">Ask</th></tr></thead><tbody>
+      <tr><td><b>ORB-060-F2</b><small>A person removed from a notebook keeps seeing it until they sign in again.</small><small>Carried from v0.14.0</small></td><td><span class="chip bad">Major</span></td><td>Removing someone from a shared notebook takes effect the next time they sign in.<small>Worded by Maya Fernando</small></td><td class="num"><button class="btn sm" type="button">Ask to change wording</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+      <tr><td><b>ORB-067-F3</b><small>Export leaves out notes added during the run.</small></td><td><span class="chip bad">Major</span></td><td>A major issue in Notebook export<small>Neutral line, no wording yet</small></td><td class="num"><button class="btn sm" type="button">Ask to word it</button> <span class="muted" style="font-size:12px">+ pin</span></td></tr>
+    </tbody></table></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12.5px">Review findings not available for: ORB-069.</p>
+  </div>
+
+  <h2 style="margin-top:20px">2. The exported note: Orbit Notes_UAT Release Note_v0.15.0.docx</h2>
+  <table class="tbl" style="max-width:820px"><thead><tr><th>Section</th><th>Filled with</th></tr></thead><tbody>
+    <tr><td>1 to 3</td><td>As in 205 and 206</td></tr>
+    <tr><td><b>4. Bug fixes</b></td><td>As in 206, then:<br><b>Found and fixed before release</b> (UAT note only)<br>Blocker · A blocker issue in Offline search · ORB-068 · #233</td></tr>
+    <tr><td><b>5. Known issues</b></td><td>Major · Removing someone from a shared notebook takes effect the next time they sign in. · ORB-060 (v0.14.0) · #212<br>Major · A major issue in Notebook export · ORB-067 · #231<br>Review findings not available for: ORB-069</td></tr>
+    <tr><td>6. Deployment information</td><td>As in 205</td></tr>
+    <tr><td>7. Environment URL</td><td>As in 205 (left out when no URL is recorded)</td></tr>
+  </tbody></table>
+  <p class="muted" style="font-size:12.5px">With every review synced and nothing open, section 5 says "No known blocker or major issues". The PROD note has no "Found and fixed before release".</p>
+
+  <h2 style="margin-top:20px">3. In chat</h2>
+  <div class="card"><div class="card-head"><h2>amax chat</h2><span class="chip">ORB-067-F3</span></div>
+    <p style="margin:0"><b>You:</b> Word this known issue as "Notes added while an export is running aren't included in it."</p>
+    <p style="margin:6px 0 0"><b>amax:</b> Use this wording for ORB-067-F3 in release notes? <button class="btn sm primary" type="button">Use wording</button></p>
+  </div>
+</section>
+
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
   <style>[id="160-top-contributor-tabs"] .seg [aria-selected="true"]{background:var(--card);color:#5B44D6;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
