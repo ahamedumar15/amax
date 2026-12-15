@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { withTenant } from "@amax/db";
 import { currentRunId } from "@amax/core/server";
 import { hasDb } from "@amax/db/testdb";
-import { createPostgresEngine, getRun, listExecuting, listRuns } from "../src/server";
+import { createPostgresEngine, getRun, listExecuting, listRuns, runRefusal } from "../src/server";
 import { executingSql } from "../src/views";
 import { executeStep } from "../src/execute";
 import { resolveStep } from "../src/duration";
@@ -39,6 +39,11 @@ describe.skipIf(!hasDb)("207 running and stalled runs", () => {
     ["cancelled", { status: "cancelled", locked_until: null, wake_at: null }, "cancelled"],
     ["Temporal, not launched", { status: "running", engine: "temporal", launched_at: null, locked_until: null, wake_at: ago(60) }, "queued"],
     ["Temporal, launched", { status: "running", engine: "temporal", launched_at: ago(60), locked_until: null, wake_at: ago(60) }, "running"],
+    // Review final pass: a tick's claim left behind on a launched run isn't the run's worker.
+    ["Temporal, launched, tick's lease left behind", { status: "running", engine: "temporal", launched_at: ago(60), locked_until: ago(60), wake_at: ago(60) }, "running"],
+    ["Temporal, launched and sleeping, tick's lease left behind", { status: "sleeping", engine: "temporal", launched_at: ago(60), locked_until: ago(60), wake_at: ahead(60) }, "waiting"],
+    ["Temporal, launched and waiting, tick's lease left behind", { status: "waiting", engine: "temporal", launched_at: ago(60), locked_until: ago(60), wake_at: null }, "waiting"],
+    ["Temporal, not launched, tick's lease left behind", { status: "running", engine: "temporal", launched_at: null, locked_until: ago(60), wake_at: ago(60) }, "stalled"],
   ])("AC-1, AC-2 %s", async (_n, row, shown) => {
     const id = await start();
     await h.t.owner`update workflows.run set ${h.t.owner(row as never)} where id = ${id}`;
@@ -46,6 +51,17 @@ describe.skipIf(!hasDb)("207 running and stalled runs", () => {
     expect([r.shown, r.status]).toEqual([shown, row.status]);
     expect(Boolean(r.stalledSince)).toBe(shown === "stalled");
     expect((await listExecuting(h.db, h.registry, TENANT)).map((x) => x.shown)).toEqual(["running", "stalled"].includes(shown) ? [shown] : []);
+  });
+
+  it.each([
+    ["retry", "stalled", "postgres", "running", null], ["retry", "failed", "postgres", "failed", null], ["retry", "failed", "temporal", "failed", null],
+    ["retry", "stalled", "temporal", "running", /hasn't launched on Temporal yet/], ["retry", "running", "postgres", "running", /can't retry a running run/],
+    ["retry", "running", "postgres", "sleeping", /can't retry a running run/], ["cancel", "stalled", "temporal", "running", null],
+    ["resume", "paused", "temporal", "paused", null], ["resume", "completed", "postgres", "completed", /can't resume a completed run/],
+  ] as const)("AC-8 %s on a run shown %s on %s, stored %s", (action, shown, engine, status, says) => {
+    const refusal = runRefusal(action, { shown, engine, status });
+    if (says) expect(refusal).toMatch(says);
+    else expect(refusal).toBeNull();
   });
 
   it("AC-4 the badge's one read uses the run_due index among many finished runs", async () => {

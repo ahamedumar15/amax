@@ -67,11 +67,12 @@ describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", ()
   });
 
   it("AC-6 stalled module jobs are listed, each pinned to itself, and the card is left out when there are none", async () => {
-    const jobs = await call<{ id: string; name: string }[]>("list_stalled_jobs");
+    const { total, jobs } = await call<{ total: number; jobs: { id: string; name: string }[] }>("list_stalled_jobs");
     expect(jobs.map((j) => j.name)).toEqual(["notifications.digest"]);
-    expect(await call("list_stalled_jobs", { jobId: jobs[0].id })).toEqual(jobs);
-    expect(renderToStaticMarkup(createElement(StalledJobsCard, { jobs: jobs as never }))).toContain(jobs[0].id);
-    expect(renderToStaticMarkup(createElement(StalledJobsCard, { jobs: [] }))).toBe("");
+    expect(await call("list_stalled_jobs", { jobId: jobs[0].id })).toEqual({ total, jobs });
+    expect(renderToStaticMarkup(createElement(StalledJobsCard, { total, jobs: jobs as never }))).not.toContain("longest overdue");
+    expect(renderToStaticMarkup(createElement(StalledJobsCard, { total: 70, jobs: jobs as never }))).toMatch(/chip bad">70<.*The 1 longest overdue/);
+    expect(renderToStaticMarkup(createElement(StalledJobsCard, { total: 0, jobs: [] }))).toBe("");
   });
 
   it("AC-5, AC-7 the new tools are for workflow admins only", async () => {
@@ -87,6 +88,16 @@ describe.skipIf(!hasDb)("207 runs on Settings › Workflows and their tools", ()
     await db.t.owner`update core.scheduler_tick set ticked_at = now() - interval '11 minutes'`;
     expect(await call("control_workflow_run", { runId: id, action: "retry" })).toMatchObject({ note: expect.stringContaining("scheduler isn't running") });
     expect((await call<RunView>("get_workflow_run", { runId: id })).shown).toBe("running");
+  });
+
+  it("AC-8 no confirm card offers what the service refuses: a stalled run that never launched on Temporal can't be retried", async () => {
+    const tool = db.registry.all.find((t) => t.name === "control_workflow_run")!;
+    const [r] = await db.t.owner`insert into workflows.run (tenant_id, workflow, engine, status, started_by, locked_until) values (${T}, 'core.audit-check', 'temporal', 'running', 'test', now() - interval '1 hour') returning id`;
+    const card = async (action: string) => tool.card!((await db.as("maya")) as never, { runId: r.id, action } as never);
+    await expect(card("retry")).rejects.toThrow(/hasn't launched on Temporal yet/);
+    await expect(call("control_workflow_run", { runId: r.id, action: "retry" })).rejects.toThrow(/hasn't launched on Temporal yet/);
+    expect((await card("cancel"))?.title).toContain("Cancel the stalled");
+    await db.t.owner`delete from workflows.run where id = ${r.id}`;
   });
 
   it("AC-8 the confirm card for resuming a Temporal run says it waits for the scheduler only when it was never launched", async () => {

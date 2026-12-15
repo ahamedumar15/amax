@@ -70,7 +70,7 @@ export default async function WorkflowsSettingsPage({ searchParams }: { searchPa
       </div>
       <SchedulesCard schedules={schedules} />
       <RunsCard runs={listed} priced={priced} />
-      <StalledJobsCard jobs={stalledJobs} />
+      <StalledJobsCard {...stalledJobs} />
     </>
   );
 }

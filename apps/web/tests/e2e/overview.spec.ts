@@ -78,11 +78,11 @@ test("068 AC-1 to AC-9 the Overview leads with tickets, the hours chart and deci
 });
 
 test("207 AC-3 to AC-7 the badge is empty with only schedules on, then counts a running and a stalled run and links to them", async ({ page }) => {
-  // Temporal-engine rows: no Postgres worker claims them, so a tick during the test can't finish or revive them.
+  // A run launched on Temporal, and a Postgres one with no wake time: no tick claims either, so none can finish or revive them.
   const db = postgres(Object.assign(new URL(process.env.DATABASE_MIGRATE_URL ?? "postgres://amax:amax@127.0.0.1:5440/amax"), { pathname: `/${process.env.E2E_DB ?? "amax_e2e"}` }).toString(), { max: 1, onnotice: () => {} });
   const [tenant] = await db`select tenant_id as id from auth.user where email = 'maya@lumenlabs.test'`;
-  const add = (lock: string | null) => db`insert into workflows.run (tenant_id, workflow, engine, status, started_by, launched_at, locked_until)
-    values (${tenant.id}, 'e2e.badge-207', 'temporal', 'running', 'e2e', now(), now() - ${lock}::interval) returning id`;
+  const add = (engine: "temporal" | "postgres", lock: string | null) => db`insert into workflows.run (tenant_id, workflow, engine, status, started_by, launched_at, locked_until, wake_at)
+    values (${tenant.id}, 'e2e.badge-207', ${engine}, 'running', 'e2e', now(), now() - ${lock}::interval, null) returning id`;
   const clear = () => db`delete from workflows.run where workflow = 'e2e.badge-207'`;
   try {
     await clear();
@@ -94,8 +94,8 @@ test("207 AC-3 to AC-7 the badge is empty with only schedules on, then counts a 
     const stalled = page.getByRole("link", { name: /^\d+ stalled agent runs?: see which$/ });
     await expect.poll(async () => { await page.reload(); await expect(page.getByRole("heading", { name: "Agent activity" })).toBeVisible(); return running.count(); }).toBe(0);
 
-    await add(null);
-    const [stuck] = await add("11 minutes");
+    await add("temporal", null);
+    const [stuck] = await add("postgres", "11 minutes");
     await page.reload();
     await expect(running).toBeVisible();
     await expect(stalled).toBeVisible();

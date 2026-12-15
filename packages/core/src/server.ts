@@ -5,7 +5,7 @@ export { appendAudit, canonical, redact, SENSITIVITY_CLASSES, verifyAuditChain, 
 export { keyed } from "./chain-key";
 export { currentTrace, withTrace, type Trace } from "./trace-context";
 export { currentRunId, withRun } from "./run-context";
-export { listStalledJobs, recordTick, schedulerStatus, stalledAfter, type SchedulerStatus, type StalledJob } from "./scheduler-status";
+export { listStalledJobs, recordTick, schedulerStatus, stalledAfter, type SchedulerStatus, type StalledJob, type StalledJobs } from "./scheduler-status";
 export { appendTrace, traceStep, traceStepOrFail, verifyTraceChain, type TraceKind, type TraceStep } from "./trace";
 export { configureRuntime, defineService, getRuntime, ValidationError, type Emitted, type Runtime, type ServiceOutcome, type ServiceSpec } from "./service";
 export * as coreSchema from "./schema";

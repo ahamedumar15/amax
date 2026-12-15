@@ -38,10 +38,11 @@ function stepView(s: Record<string, unknown>, see: (c: Sensitivity) => boolean):
 /**
  * 207 AC-1, AC-2: the status a run (alias r) shows on screen, worked out on read. On Postgres a lease means a worker has
  * the run, even when a woken run's stored status is still sleeping or waiting. Stalled: the lease ran out over 10 minutes
- * ago, or a running run has been due that long and no worker took it.
+ * ago, or a running run has been due that long and no worker took it. Once a run is launched on Temporal its lease is only
+ * a tick's short claim for engine work, and one left behind says nothing about the run: Temporal tracks its own workers.
  */
 export const runShown = sql`case
-  when r.status in ('running', 'sleeping', 'waiting') and r.locked_until < now() - ${stalledAfter} then 'stalled'
+  when r.status in ('running', 'sleeping', 'waiting') and (r.engine = 'postgres' or r.launched_at is null) and r.locked_until < now() - ${stalledAfter} then 'stalled'
   when r.status = 'running' and r.engine = 'postgres' and r.locked_until is null and r.wake_at < now() - ${stalledAfter} then 'stalled'
   when r.status = 'running' and r.engine = 'temporal' and r.launched_at is null then 'queued'
   when r.status = 'running' or (r.status in ('sleeping', 'waiting') and r.engine = 'postgres' and r.locked_until is not null) then 'running'

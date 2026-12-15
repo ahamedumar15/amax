@@ -26,9 +26,11 @@ export const jobShown = sql`case
 
 export type StalledJob = { id: string; name: string; status: "stalled"; attempts: number; lastError: string | null; dueAt: string };
 
-/** The tenant's stalled module jobs, longest overdue first; `id` narrows it to one, for its pin. */
-export async function listStalledJobs(tx: Tx, id?: string): Promise<StalledJob[]> {
-  const rows = await tx.execute(sql`select j.id, j.name, j.attempts, j.last_error, j.run_at from core.job j
+export type StalledJobs = { total: number; jobs: StalledJob[] };
+
+/** The tenant's stalled module jobs: how many there are, and the 50 longest overdue. `id` narrows it to one, for its pin. */
+export async function listStalledJobs(tx: Tx, id?: string): Promise<StalledJobs> {
+  const rows = await tx.execute(sql`select count(*) over ()::int as total, j.id, j.name, j.attempts, j.last_error, j.run_at from core.job j
     where j.status = 'pending' and ${jobShown} = 'stalled' and ${id ? sql`j.id = ${id}` : sql`true`} order by j.run_at limit 50`);
-  return rows.map((r) => ({ id: r.id as string, name: r.name as string, status: "stalled", attempts: Number(r.attempts), lastError: (r.last_error as string | null) ?? null, dueAt: new Date(r.run_at as string).toISOString() }));
+  return { total: Number(rows[0]?.total ?? 0), jobs: rows.map((r) => ({ id: r.id as string, name: r.name as string, status: "stalled", attempts: Number(r.attempts), lastError: (r.last_error as string | null) ?? null, dueAt: new Date(r.run_at as string).toISOString() })) };
 }

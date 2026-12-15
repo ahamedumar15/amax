@@ -39,7 +39,12 @@ describe.skipIf(!hasDb)("207 the scheduler's last tick and stalled module jobs",
     const shown = await withTenant(app, T, (tx) => tx.execute(sql`select j.name, ${jobShown} as shown from core.job j`));
     expect(Object.fromEntries(shown.map((r) => [r.name, r.shown]))).toEqual(Object.fromEntries(rows.map((r) => [r[0], r[4]])));
     const stalled = await withTenant(app, T, (tx) => listStalledJobs(tx));
-    expect(stalled).toMatchObject([{ name: "stuck", status: "stalled", attempts: 2, lastError: null }]);
-    expect(await withTenant(app, T, (tx) => listStalledJobs(tx, stalled[0].id))).toHaveLength(1);
+    expect(stalled).toMatchObject({ total: 1, jobs: [{ name: "stuck", status: "stalled", attempts: 2, lastError: null }] });
+    expect(await withTenant(app, T, (tx) => listStalledJobs(tx, stalled.jobs[0].id))).toEqual(stalled);
+
+    // The list stops at 50; the count doesn't.
+    await t.owner`insert into core.job (tenant_id, name, locked_until, run_at) select ${T}, 'many', now() - interval '1 minute', now() - interval '20 minutes' from generate_series(1, 60)`;
+    const many = await withTenant(app, T, (tx) => listStalledJobs(tx));
+    expect([many.total, many.jobs.length]).toEqual([61, 50]);
   });
 });

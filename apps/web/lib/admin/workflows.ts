@@ -5,7 +5,7 @@ import { canSee, pricedFor, type Viewer } from "@amax/auth";
 import { SHOWN_LABEL, SHOWN_STATUSES } from "@amax/core";
 import { listStalledJobs, schedulerStatus } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
-import { getRun, LATEST_RUNS, runServices, listRuns, listSchedules, setEntityZone, setScheduleEnabled, WORKFLOWS_ADMIN, type ScheduleView } from "@amax/workflows/server";
+import { getRun, LATEST_RUNS, runRefusal, runServices, listRuns, listSchedules, setEntityZone, setScheduleEnabled, WORKFLOWS_ADMIN, type ScheduleView } from "@amax/workflows/server";
 import { readScheduler, schedulerNote } from "../scheduler";
 import { ctxFor, notFound, read, tool, write, type AdminDeps } from "./tool";
 
@@ -59,6 +59,8 @@ const VERB = { pause: ["Pause", "Paused"], resume: ["Resume", "Resumed"], cancel
 async function controlCard(d: AdminDeps, v: Viewer, a: { runId: string; action: keyof typeof VERB }) {
   const [run, scheduler] = await Promise.all([getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v)), readScheduler(d.db())]);
   if (!run) throw notFound(`run ${a.runId}`);
+  const refusal = runRefusal(a.action, run);
+  if (refusal) throw new ToolError(refusal, "invalid_input");
   const [verb, past] = VERB[a.action];
   const kept = run.steps.filter((s) => s.kind === "step" && s.status === "done").length;
   const note = schedulerNote(a.action, run, scheduler);
@@ -83,7 +85,7 @@ export const workflowTools = (d: AdminDeps) => [
     run: async (v, a) => pricedFor(v, await runsFor(d, v, a.status, a.withinLatest ?? false)) }),
   tool({ ...read(WORKFLOWS_ADMIN), pin: { id: "runId", of: (r: { id: string; title: string } | null) => (r ? { id: r.id, label: `${r.title} run ${r.id.slice(0, 8)}` } : null) }, name: "get_workflow_run", description: "One workflow run with its steps, cost and status (shown is the one to tell people; stalled means its worker stopped); classified fields masked.", input: z.object({ runId: z.uuid() }),
     run: async (v, a) => pricedFor(v, (await getRun(d.db(), d.workflows(), v.tenantId, a.runId, see(v))) ?? await Promise.reject(notFound(`run ${a.runId}`))) }),
-  tool({ ...write(WORKFLOWS_ADMIN), name: "control_workflow_run", description: "Pause, resume, cancel or retry a workflow run. Retry works on a failed or stalled run and never re-runs its completed steps.",
+  tool({ ...write(WORKFLOWS_ADMIN), name: "control_workflow_run", description: "Pause, resume, cancel or retry a workflow run. Retry works on a failed run, or a stalled one on amax's own engine (engine: postgres), and never re-runs its completed steps.",
     card: (v, a) => controlCard(d, v, a),
     input: z.object({ runId: z.uuid(), action: z.enum(["pause", "resume", "cancel", "retry"]) }),
     service: Object.values(runServices), run: async (v, a, s) => {
@@ -95,7 +97,7 @@ export const workflowTools = (d: AdminDeps) => [
       return { runId: a.runId, action: a.action, ...(note ? { note } : {}) }; } }),
   tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "get_scheduler_status", description: "Whether amax's scheduler is running (a tick started in the last 10 minutes) and when it last ticked. While it isn't, scheduled jobs and runs that wait for it don't move.", input: z.object({}),
     run: () => schedulerStatus(d.db()) }),
-  tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "list_stalled_jobs", description: "Module jobs whose worker stopped over 10 minutes ago: name, attempts, last error and when each was due. jobId narrows it to one.", input: z.object({ jobId: z.uuid().optional() }),
+  tool({ ...read(WORKFLOWS_ADMIN), pin: "view", name: "list_stalled_jobs", description: "Module jobs whose worker stopped over 10 minutes ago: total counts them all, and jobs has the 50 longest overdue with name, attempts, last error and when each was due. jobId narrows it to one.", input: z.object({ jobId: z.uuid().optional() }),
     run: (v, a) => withTenant(d.db(), v.tenantId, (tx) => listStalledJobs(tx, a.jobId)) }),
   tool({ ...write(WORKFLOWS_ADMIN), name: "set_schedule_enabled", description: "Pause (enabled false) or resume (enabled true) a recurring schedule. Resuming starts from the next slot.",
     input: z.object({ schedule, enabled: z.boolean() }), service: setScheduleEnabled,

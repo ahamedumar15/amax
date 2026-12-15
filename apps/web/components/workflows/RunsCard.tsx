@@ -7,7 +7,7 @@ import { whenLabel } from "../../lib/cron-label";
 const TONE: Record<ShownStatus, string> = { stalled: "bad", queued: "", running: "info", waiting: "agent", paused: "warn", completed: "good", failed: "bad", cancelled: "draft" };
 type Action = "pause" | "resume" | "cancel" | "retry";
 const ACTIONS: Partial<Record<ShownStatus, Action[]>> = { stalled: ["retry", "cancel"], queued: ["pause", "cancel"], running: ["pause", "cancel"], waiting: ["pause", "cancel"], paused: ["resume", "cancel"], failed: ["retry"] };
-// 207 AC-8: only amax's own engine can retry a stalled run; Temporal retries its own.
+// 207 AC-8, as runRefusal: a stalled run is retried only on Postgres; on Temporal the next tick launches it.
 const actionsFor = (r: RunView) => (ACTIONS[r.shown] ?? []).filter((a) => !(r.shown === "stalled" && a === "retry" && r.engine !== "postgres"));
 const isMasked = (v: unknown): v is MaskedValue => typeof v === "object" && v !== null && (v as MaskedValue).masked === true;
 const pinOf = (r: RunView) => ({ label: `${r.title} run ${r.id.slice(0, 8)}`, tool: "get_workflow_run", args: { runId: r.id } });

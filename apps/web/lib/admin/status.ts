@@ -61,7 +61,7 @@ async function scheduler(d: AdminDeps, v: Viewer): Promise<Area> {
   ]);
   return schedulerArea({
     total: schedules.length, off: schedules.filter((s) => !s.enabled).length, noZone: schedules.filter((s) => s.enabled && !s.timezone).length,
-    failed: runs.filter((r) => r.status === "failed").length, stalledRuns: runs.filter((r) => r.shown === "stalled").length, stalledJobs: jobs.length, state,
+    failed: runs.filter((r) => r.status === "failed").length, stalledRuns: runs.filter((r) => r.shown === "stalled").length, stalledJobs: jobs.total, state,
   });
 }
 

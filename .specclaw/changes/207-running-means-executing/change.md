@@ -39,7 +39,8 @@ What changes on screen, and where to see it: [`207-running-means-executing`](../
 
    For `core.job` rows: Queued (`pending` and due), Completed (`done`), Failed (`failed`) and Stalled (AC-2). A table test
    covers every row, and the Runs card shows these labels.
-2. **AC-2** A `running`, `sleeping` or `waiting` run is Stalled when its `locked_until` is more than 10 minutes past. So is a
+2. **AC-2** A `running`, `sleeping` or `waiting` run is Stalled when its `locked_until` is more than 10 minutes past,
+   unless it was launched on Temporal, where the lease is only a tick's claim and Temporal tracks the worker. So is a
    `running` Postgres-engine run with no lease whose `wake_at` is more than 10 minutes past, because no worker has picked
    it up. A `core.job` row is Stalled when its lease has expired and its `run_at` is more than 10 minutes past. The
    10 minutes is one constant, also used by AC-7. Tests cover just under and just over the threshold.
