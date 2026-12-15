@@ -70,6 +70,29 @@ describe("206 CI carries each change's type", () => {
   });
 });
 
+describe("209 CI carries each change's review findings", () => {
+  it("AC-3 a push too large for one request sends every change first, still whole, then every finding in batches", async () => {
+    const { calls, fetchImpl } = fakeAmax(() => ({ body: { result: ok({ skipped: ["FLT-101: released comes from Prod deployments"] }) } }));
+    const dirs = ["101-export", "102-import", "103-search"];
+    const root = repo(dirs);
+    const finding = (dir: string, i: number) => ({ fp: `${dir}-${i}`, severity: "major", class: "other", file: "src/a.ts", message: `${i} ${"word ".repeat(55)}` });
+    for (const d of dirs) {
+      mkdirSync(join(root, ".specclaw/changes", d, "review"));
+      writeFileSync(join(root, ".specclaw/changes", d, "review/round-1.json"), JSON.stringify({ round: 1, status: "open", findings: Array.from({ length: 900 }, (_, i) => finding(d, i)) }));
+    }
+    execFileSync("git", ["add", "-A"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "reviews"], { cwd: root });
+    const o = collect();
+    expect(await run({ env: ENV, root, fetchImpl, out: o.out })).toBe(0);
+    const sent = calls.map((c) => c.args.records as { dir: string; review: { findings?: unknown[] } }[]);
+    expect(calls.map((c) => c.args.withdrawMissing)).toEqual([true, ...sent.slice(1).map(() => false)]);
+    expect(sent[0].map((r) => [r.dir, r.review.findings])).toEqual(dirs.map((d) => [d, undefined]));
+    expect(sent.slice(1).flat().map((r) => [r.dir, r.review.findings!.length])).toEqual(dirs.map((d) => [d, 900]));
+    expect(Math.max(...calls.map((c) => JSON.stringify(c.args.records).length))).toBeLessThanOrEqual(1_000_000);
+    expect(o.warnings).toEqual(["FLT-101: released comes from Prod deployments"]);
+  });
+});
+
 describe("089 CI specclaw sync through sync_specclaw", () => {
   it("AC-1 posts to the REST tool with the bearer key and act-for header, the plugin reader's records, and no database secret", async () => {
     const root = repo(["101-export"]);

@@ -78,6 +78,7 @@ export default defineModule({
     { table: "delivery.release_status_history", label: "Who changed a release's status", subject: ["changed_by"], fields: ["changed_by"], class: "personal", period: "P7Y", start: { at: ["at"] }, action: "anonymise" },
     // 008: who closed a task (a person, or a credential or Git acting for one), kept with the delivery evidence.
     { table: "delivery.task", label: "Who closed a task", subject: ["done_by"], fields: ["done_by"], class: "personal", period: "P7Y", start: { at: ["done_at"] }, action: "anonymise" },
+    { table: "delivery.finding", label: "Who closed a review finding", subject: ["closed_by"], fields: ["closed_by", "close_reason"], keep: { body: "what the review found about the code, not a person" }, class: "personal", period: "P7Y", start: { at: ["closed_at"] }, action: "anonymise" },
     { table: "delivery.commit_time", label: "Who switched commit time on or off", subject: ["set_by"], entity: "legal_entity_id", fields: ["set_by"], class: "personal", period: "P7Y", start: { at: ["updated_at"] }, action: "anonymise" },
     // 062: who pushed a repo's specclaw state, kept with the delivery evidence it changed.
     { table: "delivery.sync_push", label: "Who pushed specclaw changes", subject: ["for_user_id", "actor_id"], fields: ["actor_id", "for_user_id"], keep: { skipped: "the change keys a push left out", reason: "the sync's own refusal text, written by amax" }, class: "personal", period: "P7Y", start: { at: ["at"] }, action: "anonymise" },

@@ -10,6 +10,7 @@ import { markTaskDone, reopenTask, TaskInput } from "./server/tasks";
 import { COMMIT_TIME_MANAGE, commitTimeSettings, setCommitTimeLogging } from "./server/commit-time";
 import { syncProposal } from "./server/services";
 import { getRepoSync, getSyncPush, linkProjectRepo } from "./server/repo-sync";
+import { ReviewInput } from "./server/review-input";
 import { PushInput, pushSpecclaw } from "./server/push";
 import { RepoUrl } from "./sync/repo-url";
 import { proposalDetail, proposalEvent } from "./server/proposal-detail";
@@ -34,6 +35,8 @@ import { shippedLeaders } from "./server/leaders";
 import { proposeSetUp, SetUpDraft, SetUpInput, setUpProject } from "./server/set-up-project";
 import { setUpProjectCard } from "./server/set-up-project-card";
 import { MANAGE, ManagerInput, managerCard, proposeManager, setProjectManager } from "./server/manager";
+import { getFinding, listFindings } from "./server/findings";
+import { CLOSE, CloseInput, closeFinding, moveCard as findingCard, proposeMove, ReopenInput, reopenFinding } from "./server/finding-state";
 import { GoLiveInput, setGoLiveDate } from "./server/go-live";
 
 // MCP tools (004): the same queries and services as the screens, so permissions and audit match.
@@ -80,6 +83,14 @@ export const mcpTools: McpToolDef[] = [
   // 081 amendment 11 (AC-99): one task, for its row's pin on the proposal page.
   tool({ ...read, pin: { id: "taskId", of: pinOf.task }, name: "get_proposal_task", description: "One task of a proposal by taskId: its ref (T3), title, whether it is done and when, and its proposal. A proposal key given with it only narrows.",
     input: z.object({ taskId: z.string().uuid(), key: z.string().optional() }), run: (v, a) => getProposalTask(v, a.taskId, { key: a.key }) }),
+  tool({ ...read, pin: view, name: "list_findings", description: "What a proposal's review found, by proposalId or key: open findings first, then resolved and closed, each with its ref (CON-012-F2), severity, text (the team's own wording, never for a customer), rounds and state; a closed one says who closed it and why. syncedAt null means its review isn't synced, which is not the same as no findings. coveredBy names the proposal whose review covered this one.",
+    input: z.object({ proposalId: z.string().uuid().optional(), key: z.string().optional() }), run: (v, a) => listFindings(v, a) }),
+  tool({ ...read, pin: { id: "findingId", of: pinOf.finding }, name: "get_finding", description: "One review finding by findingId or by its ref such as CON-012-F2: severity, text, rounds, state, and who closed it and why.",
+    input: z.object({ findingId: z.string().uuid().optional(), ref: z.string().optional() }), run: (v, a) => getFinding(v, a) }),
+  tool({ name: "close_finding", description: "Close an open review finding by its ref such as CON-012-F2 (a pinned finding is that one), with the person's reason. Always ask for the reason when they didn't give one; never make one up. It stays closed when a later sync still reports it.",
+    scope: "write", permission: CLOSE, input: CloseInput, propose: proposeMove("close"), card: findingCard("close"), service: closeFinding, run: (v, a, s = "mcp") => closeFinding(ctxFor(v, s), a) }),
+  tool({ name: "reopen_finding", description: "Reopen a review finding a person closed, by its ref such as CON-012-F2. The next sync sets its state from the repo again.",
+    scope: "write", permission: CLOSE, input: ReopenInput, propose: proposeMove("reopen"), card: findingCard("reopen"), service: reopenFinding, run: (v, a, s = "mcp") => reopenFinding(ctxFor(v, s), a) }),
   // Review 081 round 1 (R3): one line of a proposal's history, for its row's pin on the proposal page.
   tool({ ...read, pin: { id: "proposalId", of: pinOf.event }, name: "get_proposal_event", description: "One line of a proposal's history by proposalId and line (as get_proposal's history gives it, such as audit:12 or task:<id>): what happened, who, and when. A time line shows only to its owner and the project's approvers.",
     input: z.object({ proposalId: z.string().uuid(), line: z.string().regex(/^(?:(audit|time|event|task):[0-9a-f-]+|repo:(proposal|tasks|verify|pr|archived))$/, "a history line id such as audit:12") }), run: (v, a) => proposalEvent(v, a) }),
@@ -160,12 +171,13 @@ export const mcpTools: McpToolDef[] = [
     input: z.object({ projectKey: z.string(), projectName: z.string(), client: z.string(), key: z.string(), title: z.string(), phase: z.enum(PHASES), sourceRef: z.string(), tasks: z.array(TaskInput), meta: z.record(z.string(), z.unknown()).optional(), committedAt: commitTime,
       createdAt: repoTime.describe("When the spec says the change was written (its Created header, state.json or the commit that added it); leave it out when unknown"),
       ownerEmail: z.string().max(320).nullable().optional().describe("Who the spec names as owner (its Owner line, else its author); null names nobody, leave it out when unknown so the owner stays"),
-      type: z.enum(PROPOSAL_TYPES).optional().describe("The spec's **Type:** line, feature or fix (feature when the line is missing); leave it out when unknown so the type stays. A type a person set in amax stands either way") }),
+      type: z.enum(PROPOSAL_TYPES).optional().describe("The spec's **Type:** line, feature or fix (feature when the line is missing); leave it out when unknown so the type stays. A type a person set in amax stands either way"),
+      review: ReviewInput.optional().describe("What the spec's review found: its scope and each finding by fingerprint with its state; leave it out, or leave out findings, when there are no review files, so the stored ones stay. A finding a person closed stays closed") }),
     service: syncProposal, run: (v, a, s = "mcp") => syncProposal(ctxFor(v, s), { projectKey: a.projectKey, project: { name: a.projectName, client: a.client }, key: a.key, title: a.title, phase: a.phase,
-      tasksDone: a.tasks.filter((t) => t.done).length, tasksTotal: a.tasks.length, source: "specclaw", sourceRef: a.sourceRef, releasedAt: null, meta: a.meta ?? {}, tasks: a.tasks, committedAt: a.committedAt, ownerEmail: a.ownerEmail, createdAt: a.createdAt, type: a.type }) }),
+      tasksDone: a.tasks.filter((t) => t.done).length, tasksTotal: a.tasks.length, source: "specclaw", sourceRef: a.sourceRef, releasedAt: null, meta: a.meta ?? {}, tasks: a.tasks, committedAt: a.committedAt, ownerEmail: a.ownerEmail, createdAt: a.createdAt, type: a.type, review: a.review }) }),
   // 062: the amax plugin's push of a whole repo's specclaw state. Many keyed writes, so never a chat
   // confirm card (service: null); the plugin previews with dryRun and the developer confirms there.
-  tool({ name: "sync_specclaw", description: "Push a repo's specclaw changes to its linked project. dryRun (the default) previews created, updated, unchanged and skipped; dryRun false applies. Refused when the repo isn't the project's linked repo or you're not on the project. Per proposal it never moves one to Released (a finished change the default branch brings that amax never stored comes in as Released history), and skips a step back a phase, and anything older than the commit it was last synced from. Two change folders sharing a number are both skipped for a person to fix. A branch can't take over a key the default branch holds for another folder. withdrawMissing (default false; only when one push from the default branch carries every change) withdraws a proposal whose folder is gone, if that branch last synced it, no newer commit has and it isn't Released; one that would withdraw more than half of them is held until confirmWithdraw names the held count. Never creates a project.",
+  tool({ name: "sync_specclaw", description: "Push a repo's specclaw changes to its linked project. dryRun (the default) previews created, updated, unchanged and skipped; dryRun false applies. Refused when the repo isn't the project's linked repo or you're not on the project. Per proposal it never moves one to Released (a finished change the default branch brings that amax never stored comes in as Released history), and skips a step back a phase, and anything older than the commit it was last synced from. Two change folders sharing a number are both skipped for a person to fix. A branch can't take over a key the default branch holds for another folder. withdrawMissing (default false; only when one push from the default branch carries every change) withdraws a proposal whose folder is gone, if that branch last synced it, no newer commit has and it isn't Released; one that would withdraw more than half of them is held until confirmWithdraw names the held count. Each record's review findings are stored once each, even when only they changed or amax can't move the change to Released yet; one missing later becomes resolved, none is deleted, and one a person closed stays closed. Never creates a project.",
     scope: "write", permission: "delivery:proposal:push", input: PushInput, service: null, run: (v, a, s = "mcp") => pushSpecclaw(v, a, s) }),
   tool({ ...read, pin: { id: "projectId", of: pinOf.repoSync }, name: "get_repo_sync", description: "A project's linked repo and its recent specclaw pushes (applied and refused, with who and why), by projectId or project key.",
     input: z.object({ projectId: z.string().uuid().optional(), projectKey: z.string().optional() }), run: (v, a) => getRepoSync(v, a) }),

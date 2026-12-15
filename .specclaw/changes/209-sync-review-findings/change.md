@@ -58,17 +58,17 @@ What changes on screen, and where to see it: [`209-sync-review-findings`](../../
 
 ## Tasks
 
-- [ ] `T1` — Findings on screen: migration 0034 adds `delivery.finding` (row-level security, unique per proposal and fingerprint, a reference number per proposal that is never reused) and the proposal's review scope, covering change and review sync time; `list_findings` and `get_finding` with the proposal's access; the proposal page's "Review findings" card with its three empty states, each finding pinned; a retention entry for who closed one (AC-1, AC-6, AC-7)
+- [x] `T1` — Findings on screen: migration 0034 adds `delivery.finding` (row-level security, unique per proposal and fingerprint, a reference number per proposal that is never reused) and the proposal's review scope, covering change and review sync time; `list_findings` and `get_finding` with the proposal's access; the proposal page's "Review findings" card with its three empty states, each finding pinned; a retention entry for who closed one (AC-1, AC-6, AC-7)
   Files: modules/delivery/db/migrations/0034_finding.sql, modules/delivery/server/findings.ts, modules/delivery/server/proposal-detail.ts, modules/delivery/ui/FindingsCard.tsx, modules/delivery/ui/ProposalPage.tsx, modules/delivery/ui/delivery.css, modules/delivery/mcp.ts, modules/delivery/pins.ts, modules/delivery/module.ts, modules/delivery/tests/findings-209.test.ts
-- [ ] `T2` — Reader: `review/round-<n>.json`, `follow-ups.md` and the header's Review line become one finding per fingerprint with its state by AC-2's four rules, and text cut to its first sentence or two (300 characters); live and archived changes alike; no review files gives no review data, never an empty list (AC-2, AC-4, AC-7)
+- [x] `T2` — Reader: `review/round-<n>.json`, `follow-ups.md` and the header's Review line become one finding per fingerprint with its state by AC-2's four rules, and text cut to its first sentence or two (300 characters); live and archived changes alike; no review files gives no review data, never an empty list (AC-2, AC-4, AC-7)
   Files: modules/delivery/sync/review-findings.ts, modules/delivery/sync/specclaw.ts, modules/delivery/tests/review-findings-209.test.ts
-- [ ] `T3` — Every sync path stores them: one write shared by the push, the repo import and `sync_proposal`; a change that differs only in its findings is synced; a released proposal's findings still update though the rest of it doesn't, and an older commit's never do; a person's close is kept; missing becomes resolved, nothing is deleted. When a push is too large, the CI script and plugin send the changes first and the findings after, in batches, so withdrawal of gone folders still works; the plugin is rebuilt (AC-1, AC-3, AC-4, AC-5)
+- [x] `T3` — Every sync path stores them: one write shared by the push, the repo import and `sync_proposal`; a change that differs only in its findings is synced; a released proposal's findings still update though the rest of it doesn't, and an older commit's never do; a person's close is kept; missing becomes resolved, nothing is deleted. When a push is too large, the CI script and plugin send the changes first and the findings after, in batches, so withdrawal of gone folders still works; the plugin is rebuilt (AC-1, AC-3, AC-4, AC-5)
   Files: modules/delivery/server/findings-sync.ts, modules/delivery/server/push.ts, modules/delivery/server/services.ts, modules/delivery/sync/import.ts, modules/delivery/mcp.ts, scripts/specclaw-sync-ci.mjs, plugins/amax/scripts/src/read-specclaw.ts, plugins/amax/scripts/read-specclaw.mjs, modules/delivery/tests/findings-sync-209.test.ts, packages/testing/tests/specclaw-sync-ci.test.ts
   Depends: T1, T2
-- [ ] `T4` — Chat: `close_finding` (reason required) and `reopen_finding`, for people who can manage the project's releases, audited with the state before and after; a `propose` check refuses one that can't be closed or reopened before any card, tested through chat's `proposeWrite` (208); the card's "Ask to close" and "Ask to reopen" (AC-5)
+- [x] `T4` — Chat: `close_finding` (reason required) and `reopen_finding`, for people who can manage the project's releases, audited with the state before and after; a `propose` check refuses one that can't be closed or reopened before any card, tested through chat's `proposeWrite` (208); the card's "Ask to close" and "Ask to reopen" (AC-5)
   Files: modules/delivery/server/finding-state.ts, modules/delivery/mcp.ts, modules/delivery/ui/FindingsCard.tsx, modules/delivery/tests/finding-state-209.test.ts
   Depends: T1
-- [ ] `T5` — Integration and docs: a signed-in e2e of the card and a close in chat; a trial read of this repo's own reviews, checked against its files; the delivery README, the plugin README and `SKILL.md`; the 209 mock section against the built screen and the deployed mock copy (AC-6, AC-8)
+- [x] `T5` — Integration and docs: a signed-in e2e of the card and a close in chat; a trial read of this repo's own reviews, checked against its files; the delivery README, the plugin README and `SKILL.md`; the 209 mock section against the built screen and the deployed mock copy (AC-6, AC-8)
   Files: apps/web/tests/e2e/findings.spec.ts, modules/delivery/README.md, plugins/amax/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, .specclaw/mock/index.html
   Depends: T3, T4
 - [ ] `T6` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
@@ -76,6 +76,8 @@ What changes on screen, and where to see it: [`209-sync-review-findings`](../../
   Depends: T5
 
 ## Verify
+
+Quality: 836 → 824 duplicated lines (lizard not_run)
 
 <!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
      line per criterion, quality before → after, preset check, and screenshot paths

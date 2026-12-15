@@ -6,6 +6,7 @@ import type { Phase, ProposalType } from "../contracts";
 import { ownerFromHeader } from "./owner-line";
 import { typeFromHeader } from "./type-line";
 import { instant } from "./instant";
+import { readReview, type Review } from "./review-findings";
 
 export type SpecRecord = {
   number: string;
@@ -46,6 +47,9 @@ export type SpecRecord = {
   /** 206 AC-2: the header's `**Type:**` line, feature when it is missing; `typeUnknown` is a value it didn't recognise. */
   type?: ProposalType;
   typeUnknown?: string | null;
+  /** 209: what its review found; `findings` is absent when the change has no review files, or they can't be read. */
+  review?: Review;
+  reviewUnreadable?: string | null;
   /** 091 AC-7: who added the change's change.md, from git; filled by the plugin's reader and CI, never by this file reader. */
   author?: string | null;
   /** 104 AC-2: the commits named for the change (id, author email, time), from git; absent when git wasn't read. */
@@ -109,6 +113,7 @@ function parse(root: string, dir: string, archived: boolean, ref: string): Raw |
     // 091 AC-7, 094 AC-5: the email on the header's Owner line, read by tokens (owner-line.ts).
     owner: ownerFromHeader(change),
     ...(({ type, unknown }) => ({ type, typeUnknown: unknown }))(typeFromHeader(change)),
+    ...readReview(base, change),
   };
 }
 

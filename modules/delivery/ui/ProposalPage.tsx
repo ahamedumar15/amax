@@ -7,7 +7,9 @@ import { Markdown } from "./Markdown";
 import { proposalDetail, type EventKind, type ProposalDetail } from "../server/proposal-detail";
 import { hasNoOwner, needsOwner, ownerLabel } from "../server/readiness";
 import { prNumber } from "../server/pull-request";
+import { listFindings } from "../server/findings";
 import { AskButton } from "./AskButton";
+import { FindingsCard } from "./FindingsCard";
 import { timeBand } from "./band";
 import { COLOR, day } from "./parts";
 import { ProposalActions } from "./ProposalActions";
@@ -152,6 +154,7 @@ export async function ProposalPage({ viewer, proposalKey }: { viewer: Viewer; pr
   const may = (perm: string) => can(viewer, perm, { projectId: p.project.id });
   // 081 AC-35: what the agent suggests about this proposal, first, for whoever may decide it (rule 6: attention first).
   const suggested = await proposalSuggestions(viewer, [p.id]);
+  const review = p.source === "specclaw" ? await listFindings(viewer, { proposalId: p.id }) : null;
   // 206 AC-7 (rule 1): the type changes in chat, through update_proposal, while the proposal can still be edited.
   const other = p.type === "fix" ? "feature" : "fix";
   const typeAsk = may("delivery:proposal:create") && !p.withdrawn && p.phase !== "released"
@@ -175,6 +178,7 @@ export async function ProposalPage({ viewer, proposalKey }: { viewer: Viewer; pr
       <Stepper pin={ref} p={p} />
       <ProposalSuggestions {...suggested} />
       <div className="cols even gap-below"><TimeCard p={p} pin={pin} /><ReleaseCard p={p} pin={pin} /></div>
+      {review && <FindingsCard r={review} manage={may("delivery:release:create")} />}
       <div className="card pinnable gap-below">
         <div className="card-head"><h2>Description</h2>{pin("description")}</div>
         {/* AC-103: Markdown reads as text. */}

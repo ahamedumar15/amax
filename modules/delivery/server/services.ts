@@ -11,6 +11,8 @@ import { agentFirstRefusal, agentFirstRepo } from "./agent-first";
 import { invalid, notFound } from "./refusal";
 import { isWithdrawn, withdrawnIn } from "./readiness";
 import { liveProdDeployments } from "./in-prod";
+import { ReviewInput } from "./review-input";
+import { storeReview } from "./findings-sync";
 import { commitTime, knownTime, repoInstant, repoPhasesInMeta, repoTime, resolveRepoPhases, storedPhasesFor } from "./repo-time";
 import { Day, Keys, ReleaseName, CategoryInput, Tracking, Version, type ReleaseStatus } from "./release-status";
 import { candidates, moveRefusal, notReleasable, heldElsewhere, shippedElsewhere } from "./release-proposals";
@@ -277,6 +279,8 @@ export const SyncInput = z.object({
     createdAt: repoTime,
     // 206 AC-3: the change's Type line; absent (an older plugin) keeps the stored type, and a new row is a feature.
     type: z.enum(PROPOSAL_TYPES).optional(),
+    // 209 AC-3: what the change's review found; absent keeps the stored findings.
+    review: ReviewInput.optional(),
   });
 export type SyncInput = z.infer<typeof SyncInput>;
 
@@ -297,7 +301,9 @@ export const syncProposal = defineService({
       await ensureEnvironments(tx, ctx.tenantId, project.id as string);
     }
     scoped(ctx, "delivery:proposal:sync", project.id as string);
-    return upsertSpecProposal(tx, input, ctx, project);
+    const out = await upsertSpecProposal(tx, input, ctx, project);
+    await storeReview(tx, ctx, input.key, input.review, { sha: typeof input.meta.sha === "string" ? input.meta.sha : null, committedAt: input.committedAt });
+    return out;
   },
 });
 
@@ -316,11 +322,13 @@ export const markSynced = defineService({
   name: "delivery.proposal.mark",
   action: "delivery:proposal:sync",
   resource: "delivery.project",
-  input: z.object({ projectKey: z.string(), keys: z.array(z.string()), committedAt: commitTime }),
+  input: z.object({ projectKey: z.string(), keys: z.array(z.string()), reviewed: z.array(z.string()).default([]), committedAt: commitTime }),
   async run(tx, input, ctx) {
     const project = await projectByKey(tx, input.projectKey);
     scoped(ctx, "delivery:proposal:sync", project.id as string);
     await markSyncedRows(tx, sql`project_id = ${project.id} and key = any(${textArray(input.keys)})`, input.committedAt);
+    if (input.reviewed.length) await tx.execute(sql`update delivery.proposal set review_synced_at = now() where project_id = ${project.id} and review_synced_at is not null
+      and review_commit_at <= ${input.committedAt}::timestamptz and key = any(${textArray(input.reviewed)})`);
     return { result: { marked: input.keys.length }, resourceId: project.id as string, after: { keys: input.keys.length, committedAt: input.committedAt } };
   },
 });

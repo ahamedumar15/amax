@@ -8,9 +8,10 @@ import { pathToFileURL } from "node:url";
 import { normaliseRepo } from "../../../../modules/delivery/sync/repo-name";
 import { readSpecclaw } from "../../../../modules/delivery/sync/specclaw";
 import { authorsOf, isShallow } from "../../../../modules/delivery/sync/authors";
-import { typeNotes } from "../../../../modules/delivery/sync/type-line";
+import { syncNotes } from "../../../../modules/delivery/sync/notes";
+import { splitPush } from "../../../../modules/delivery/sync/push-batches";
 
-export { authorsOf, isShallow, normaliseRepo, readSpecclaw, typeNotes };
+export { authorsOf, isShallow, normaliseRepo, readSpecclaw, splitPush, syncNotes };
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
@@ -36,15 +37,16 @@ export function payload(cwd: string, flag?: string) {
     projectKey, repoUrl: normaliseRepo(git(root, "remote", "get-url", "origin")), ref, sha,
     committedAt: git(root, "show", "-s", "--format=%cI", "HEAD"),
     records,
-    // 206 AC-2: a Type value the reader didn't recognise, said before the push (amax ignores this field).
-    notes: typeNotes(records),
+    // 206 AC-2: a Type value the reader didn't recognise, and a review file it couldn't read (209), said before the push (amax ignores this field).
+    notes: syncNotes(records),
   };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const i = process.argv.indexOf("--project");
   try {
-    process.stdout.write(JSON.stringify(payload(process.cwd(), i > 0 ? process.argv[i + 1] : undefined)));
+    const sent = payload(process.cwd(), i > 0 ? process.argv[i + 1] : undefined);
+    process.stdout.write(JSON.stringify({ ...sent, ...splitPush(sent.records) }));
   } catch (e) {
     process.stderr.write(`${(e as Error).message}\n`);
     process.exit(1);

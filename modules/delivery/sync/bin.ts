@@ -8,7 +8,7 @@ import { createDb } from "@amax/db";
 import { configureRuntime } from "@amax/core/server";
 import { authenticateToken, installAuthorizer, principalContext } from "@amax/auth";
 import { readSpecclaw } from "./specclaw";
-import { typeNotes } from "./type-line";
+import { syncNotes } from "./notes";
 import { syncSpecclaw } from "./import";
 import { assertSha } from "./sha";
 import { authorsOf } from "./authors";
@@ -46,7 +46,7 @@ try {
     confirmWithdraw: /^\d+$/.test(values["confirm-withdraw"] ?? "") ? Number(values["confirm-withdraw"]) : undefined });
   console.log(`specclaw sync ${values.sha}: ${records.length} changes, ${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged, ${r.withdrawn} withdrawn${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}`);
   for (const s of r.skipped) console.log(`  skipped ${s}`);
-  for (const n of typeNotes(records)) console.log(`  note ${n}`);
+  for (const n of syncNotes(records)) console.log(`  note ${n}`);
 } finally {
   await client.end();
 }

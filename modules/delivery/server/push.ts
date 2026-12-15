@@ -21,6 +21,8 @@ import { planWithdrawals } from "../sync/withdraw";
 import { commitTime, repoPhaseTimes, repoTime, storedPhasesFor } from "./repo-time";
 import { draftSyncTime } from "./sync-time";
 import { FULL_SHA } from "./ledger";
+import { ReviewInput } from "./review-input";
+import { storeReview } from "./findings-sync";
 
 // 062: sync_specclaw, a repo's specclaw state pushed from a developer's machine. amax decides what it
 // accepts: the project's linked repo only, a person on the project (delivery:proposal:push, not the
@@ -44,6 +46,8 @@ export const SpecRecordInput = z.object({
   owner: z.string().max(320).nullable().default(null), author: z.string().max(320).nullable().optional(),
   // 206 AC-3: the change's Type line. Absent from an older plugin, so the stored type stays as it is.
   type: z.enum(PROPOSAL_TYPES).optional(),
+  // 209 AC-3: what the change's review found. Absent from an older plugin, so the stored findings stay.
+  review: ReviewInput.optional(),
   // 094 AC-1, AC-3: the repo's dates. Absent from an older plugin (or in the future), so amax keeps the ones it has.
   createdAt: repoTime, phaseTimes: repoPhaseTimes,
   // 104 AC-2: the change's commits, for hours; absent from an older plugin, which drafts nothing.
@@ -139,14 +143,26 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
     // A change's branch may not have its PR link or verdict yet; main's word on them stands.
     const d = onDefault ? base : { ...base, meta: { ...base.meta, pr: base.meta.pr ?? prior.pr ?? null, verdict: base.meta.verdict ?? prior.verdict ?? null } };
     const why = refusal(d, cur, p.committedAt, onDefault);
-    if (why) { skip(key, why); continue; }
+    const reviewed = () => storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt });
+    if (why) {
+      skip(key, why);
+      // 209 AC-3: finished work amax can't move keeps everything else, but its findings still follow the repo.
+      if (why[0] === "released" && (await reviewed())) counts.updated++;
+      continue;
+    }
     // 091 AC-7: unchanged files, but the owner the repo names may resolve differently now (a git identity linked since).
     const ownerEmail = ownerEmailOf(r);
-    if (cur && unchanged(cur, d) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d) && !(await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmail))) { counts.unchanged++; same.push(key); continue; }
+    if (cur && unchanged(cur, d) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d) && !(await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmail))) {
+      if (await reviewed()) counts.updated++;
+      else counts.unchanged++;
+      same.push(key);
+      continue;
+    }
     try {
       const out = await upsertSpecProposal(tx, { projectKey: p.projectKey, project: { name: project.name as string, client: project.client as string }, source: "specclaw", sourceRef: r.dir, committedAt: p.committedAt, ...d, ownerEmail }, ctx, project);
       await appendAudit(tx, ctx, { action: "delivery.proposal.sync", resource: "delivery.proposal", resourceId: out.resourceId, before: out.before, after: out.after });
       events.push(...out.events);
+      await reviewed();
     } catch (e) {
       if (!(e instanceof KeyTakenError)) throw e;
       if (timed.at(-1)?.key === key) timed.pop();
