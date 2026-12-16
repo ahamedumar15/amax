@@ -42,11 +42,33 @@ What changes on screen, and where to see it: [`211-review-findings-sync-follow-u
   Files: modules/delivery/sync/review-findings.ts, plugins/amax/scripts/read-specclaw.mjs, modules/delivery/tests/review-findings-209.test.ts
 - [x] `T4` — `release-engine-126` no longer depends on the real date, same checks (AC-4)
   Files: modules/delivery/tests/release-engine-126.test.ts
-- [~] `T5` — Docs and the review loop at verify: the delivery README's sync paragraph; fix what the specclaw-review rounds find, with a test for each (all ACs)
+- [x] `T5` — Docs and the review loop at verify: the delivery README's sync paragraph; fix what the specclaw-review rounds find, with a test for each (all ACs)
   Files: modules/delivery/README.md, modules/delivery/, scripts/, plugins/amax/
   Depends: T1, T2, T3, T4
 
 ## Verify
+
+**Verdict:** PASS
+
+- AC-1: pass — `findings-sync-211.test.ts` AC1 table: a "released" and a "back" refusal store the findings (F1 resolved in round 2); an older commit ("stale") leaves them open. The "back" row fails with `FOLLOWS` lacking "back".
+- AC-2: pass — `review-findings-209.test.ts` AC4 row "211 AC2 a follow-ups.md that can't be read": only that change is unreadable, its note names `follow-ups.md`. Fails with the old reader.
+- AC-3: pass — `findings-sync-211.test.ts` AC3: a change whose phase, scope (to covered-by) and findings change counts `updated` 1 and `findings` 1, whole or split with the batches applied in order, read back from `delivery.sync_push` (round 1 fix: a change with findings sends its review only in its findings batch; `sync_push.findings`, migration 0035, shown on the Repo sync card and by `get_sync_push`). Fails with the old `splitPush` (findings 2). `specclaw-sync-ci.test.ts` 209 split test: the CI log prints `updated` from the changes only and `findings: 3 changes` once.
+- AC-4: pass — `release-engine-126.test.ts` sets its target date a year from today, so it passes on any date.
+
+Commands:
+- `vitest` modules/delivery: 1049/1051; the 2 failures are known on Windows (`releases.test.ts` path separators; `create-project-surfaces` timeout under load, passes alone).
+- `vitest` packages/testing specclaw-sync-ci: 13/13.
+- `tsc --noEmit` modules/delivery 0, apps/web 0.
+- `node scripts/check-graph.mjs`: only the deliberate R7 fixture.
+- `specclaw-preset-check .`: 5145 repo-wide, unchanged; no new violation in this change's new files.
+- `specclaw-quality-scan . --gate`: exit 2, lizard not_run; jscpd 824 duplicated lines.
+- `specclaw-verify size`: 63 production lines against a86ed8ce (cap 400).
+- Screenshots: none. The only screen change is the Repo sync card's result text ("findings on N changes"); the mock section shows the CLI output, which matches.
+
+Review: CLEAN — 3 rounds, final pass 636660ce36, models opus/opus; last round 0/0/2 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix
+- Round 1 (a5a133f5): 0/2/0 — findings counted twice in a split push when the scope moved too (B1); a findings-only push stored as 0 updated with no findings column (B3). Both fixed in 636660ce with tests.
+- Round 2: clean, 2 minors to `follow-ups.md`.
+- Final pass: clean. It also names one pre-existing major, left for a follow-up change: a review batch is checked for duplicate numbers on its own, so one change of a duplicate pair the full push refused could still be written by its review batch (`sync/push-batches.ts:13`). Minors in `follow-ups.md`.
 
 Quality: 824 → 824 duplicated lines (lizard not_run)
 
