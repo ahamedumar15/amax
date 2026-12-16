@@ -33,8 +33,18 @@ What changes on screen, and where to see it: [`211-review-findings-sync-follow-u
 
 ## Tasks
 
-<!-- Added by plan, UI first, then backend, then integration, in tasks.md's task-line
-     format: checkbox, `Tn`, em dash, title; then indented Files: and optional Depends: lines. -->
+- [ ] `T1` — The sync output from the mock: the push result counts the changes whose findings changed; the CI script and the plugin show `updated` from the change records only and findings on their own line, once per change whether the push was split or not (AC-3)
+  Files: modules/delivery/server/push.ts, scripts/specclaw-sync-ci.mjs, plugins/amax/skills/sync-specclaw/SKILL.md, packages/testing/tests/specclaw-sync-ci.test.ts, modules/delivery/tests/findings-sync-211.test.ts
+- [ ] `T2` — A "back" refusal stores the change's findings like "released"; "stale" still doesn't; table test over released, back and stale (AC-1)
+  Files: modules/delivery/server/push.ts, modules/delivery/tests/findings-sync-211.test.ts
+  Depends: T1
+- [ ] `T3` — An unreadable `follow-ups.md` marks only its own change unreadable; the plugin bundle is rebuilt (AC-2)
+  Files: modules/delivery/sync/review-findings.ts, plugins/amax/scripts/read-specclaw.mjs, modules/delivery/tests/review-findings-209.test.ts
+- [ ] `T4` — `release-engine-126` no longer depends on the real date, same checks (AC-4)
+  Files: modules/delivery/tests/release-engine-126.test.ts
+- [ ] `T5` — Docs and the review loop at verify: the delivery README's sync paragraph; fix what the specclaw-review rounds find, with a test for each (all ACs)
+  Files: modules/delivery/README.md, modules/delivery/, scripts/, plugins/amax/
+  Depends: T1, T2, T3, T4
 
 ## Verify
 
