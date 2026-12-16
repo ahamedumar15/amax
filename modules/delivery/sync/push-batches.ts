@@ -4,7 +4,7 @@ export const MAX_BYTES = 1_000_000;
 const MAX_RECORDS = 200;
 const size = (x: unknown) => Buffer.byteLength(JSON.stringify(x));
 
-const withoutFindings = (r: SpecRecord): SpecRecord => (r.review?.findings ? { ...r, review: { scope: r.review.scope, coveredBy: r.review.coveredBy } } : r);
+const withoutFindings = ({ review, ...r }: SpecRecord): SpecRecord => (review?.findings ? r : { ...r, review });
 
 export function splitPush(records: SpecRecord[], maxBytes = MAX_BYTES): { records: SpecRecord[]; reviewBatches: SpecRecord[][] } {
   if (size(records) <= maxBytes) return { records, reviewBatches: [] };

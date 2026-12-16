@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "@amax/db/testdb";
+import { splitPush } from "../sync/push-batches";
 import { finding, reviewDb, reviewed, specRecord } from "./review-db";
 
 describe.skipIf(!hasDb)("211 the push's counts and findings it stores (Postgres)", () => {
@@ -7,15 +8,15 @@ describe.skipIf(!hasDb)("211 the push's counts and findings it stores (Postgres)
   beforeAll(async () => { d = await reviewDb(); }, 120_000);
   afterAll(() => d?.db.t.drop());
 
-  it("AC3 a change whose phase and findings both change counts once in updated and once in findings, split or not", async () => {
+  it("AC3 a change whose phase, scope and findings change counts once in updated and once in findings, whole or split, as stored", async () => {
     await d.push([specRecord("501", reviewed(1, finding("a")), { phase: "building" }), specRecord("502", reviewed(1, finding("a")), { phase: "building" })]);
-    const next = (n: string) => specRecord(n, reviewed(2, finding("a", { state: "resolved", resolvedRound: 2 })));
-    const count = (r: { updated: number; findings: number }) => [r.updated, r.findings];
-    const whole = await d.push([next("501")], { dryRun: true });
-    const records = await d.push([{ ...next("502"), review: { scope: "change" as const, coveredBy: null } }], { dryRun: true });
-    const batch = await d.push([next("502")], { dryRun: true });
-    expect([count(whole), [records.updated, records.findings + batch.findings]]).toEqual([[1, 1], [1, 1]]);
-    expect(count(await d.push([next("501")]))).toEqual([1, 1]);
+    const next = (n: string) => specRecord(n, { ...reviewed(2, finding("a", { state: "resolved", resolvedRound: 2 })), scope: "covered-by", coveredBy: "209-sync-review-findings" });
+    const at = d.at();
+    await d.push([next("501")], { sha: "5010000", committedAt: at });
+    const { records, reviewBatches } = splitPush([next("502")] as never, 0);
+    for (const batch of [records, ...reviewBatches]) await d.push(batch as never, { sha: "5020000", committedAt: at });
+    const stored = await d.db.t.owner`select sha, sum(updated)::int as updated, sum(findings)::int as findings from delivery.sync_push where sha in ('5010000', '5020000') group by sha order by sha`;
+    expect(stored.map((r) => [r.sha, r.updated, r.findings])).toEqual([["5010000", 1, 1], ["5020000", 1, 1]]);
   });
 
   it.each([

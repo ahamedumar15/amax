@@ -427,7 +427,7 @@ var syncNotes = (records) => [...typeNotes(records), ...reviewNotes(records)];
 var MAX_BYTES = 1e6;
 var MAX_RECORDS = 200;
 var size = (x) => Buffer.byteLength(JSON.stringify(x));
-var withoutFindings = (r) => r.review?.findings ? { ...r, review: { scope: r.review.scope, coveredBy: r.review.coveredBy } } : r;
+var withoutFindings = ({ review, ...r }) => review?.findings ? r : { ...r, review };
 function splitPush(records, maxBytes = MAX_BYTES) {
   if (size(records) <= maxBytes) return { records, reviewBatches: [] };
   const reviewBatches = [];

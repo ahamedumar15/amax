@@ -72,7 +72,7 @@ describe("206 CI carries each change's type", () => {
 
 describe("209 CI carries each change's review findings", () => {
   it("AC-3 a push too large for one request sends every change first, still whole, then every finding in batches; 211 AC-3 the log counts each change once", async () => {
-    const withFindings = (a: Record<string, unknown>) => (a.records as { review: { findings?: unknown[] } }[]).filter((r) => r.review.findings).length;
+    const withFindings = (a: Record<string, unknown>) => (a.records as { review?: { findings?: unknown[] } }[]).filter((r) => r.review?.findings).length;
     const { calls, fetchImpl } = fakeAmax((a) => ({ body: { result: ok({ created: withFindings(a) ? 0 : 3, findings: withFindings(a), skipped: ["FLT-101: released comes from Prod deployments"] }) } }));
     const dirs = ["101-export", "102-import", "103-search"];
     const root = repo(dirs);
@@ -85,10 +85,10 @@ describe("209 CI carries each change's review findings", () => {
     execFileSync("git", ["commit", "-qm", "reviews"], { cwd: root });
     const o = collect();
     expect(await run({ env: ENV, root, fetchImpl, out: o.out })).toBe(0);
-    const sent = calls.map((c) => c.args.records as { dir: string; review: { findings?: unknown[] } }[]);
+    const sent = calls.map((c) => c.args.records as { dir: string; review?: { findings?: unknown[] } }[]);
     expect(calls.map((c) => c.args.withdrawMissing)).toEqual([true, ...sent.slice(1).map(() => false)]);
-    expect(sent[0].map((r) => [r.dir, r.review.findings])).toEqual(dirs.map((d) => [d, undefined]));
-    expect(sent.slice(1).flat().map((r) => [r.dir, r.review.findings!.length])).toEqual(dirs.map((d) => [d, 900]));
+    expect(sent[0].map((r) => [r.dir, r.review])).toEqual(dirs.map((d) => [d, undefined]));
+    expect(sent.slice(1).flat().map((r) => [r.dir, r.review!.findings!.length])).toEqual(dirs.map((d) => [d, 900]));
     expect(Math.max(...calls.map((c) => JSON.stringify(c.args.records).length))).toBeLessThanOrEqual(1_000_000);
     expect(o.warnings).toEqual(["FLT-101: released comes from Prod deployments"]);
     expect(o.lines.filter((l) => /created|findings/.test(l))).toEqual(["  3 created · 0 updated · 0 withdrawn · 0 unchanged · 1 skipped", "  findings: 3 changes"]);

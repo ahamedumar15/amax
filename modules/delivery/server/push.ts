@@ -210,9 +210,9 @@ const scope = (ctx: ServiceContext, projectId: string) => {
 };
 
 const pushRow = (tx: Tx, ctx: ServiceContext, p: Omit<Plan, "records">, c: Omit<Counts, "ignored">, outcome: "applied" | "refused", reason: string | null) =>
-  tx.execute(sql`insert into delivery.sync_push (tenant_id, project_id, actor_id, actor_kind, for_user_id, repo_url, ref, sha, committed_at, outcome, created, updated, unchanged, withdrawn, needs_review, skipped, reason)
+  tx.execute(sql`insert into delivery.sync_push (tenant_id, project_id, actor_id, actor_kind, for_user_id, repo_url, ref, sha, committed_at, outcome, created, updated, unchanged, withdrawn, needs_review, findings, skipped, reason)
     values (${ctx.tenantId}, ${p.projectId}, ${ctx.actor.id}, ${ctx.actor.kind}, ${forUserOf(ctx)}, ${p.repoUrl}, ${p.ref}, ${p.sha}, ${p.committedAt}, ${outcome},
-            ${c.created}, ${c.updated}, ${c.unchanged}, ${c.withdrawn}, ${c.needsReview}, ${JSON.stringify(c.skipped)}::jsonb, ${reason}) returning id`);
+            ${c.created}, ${c.updated}, ${c.unchanged}, ${c.withdrawn}, ${c.needsReview}, ${c.findings}, ${JSON.stringify(c.skipped)}::jsonb, ${reason}) returning id`);
 
 const applied = defineService({
   scoped: true,
