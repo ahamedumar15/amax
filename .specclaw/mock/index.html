@@ -5070,6 +5070,25 @@ specclaw/074-audit-filters 9d02b11 → CON: applied
   </div>
 </section>
 
+<section data-change="211-review-findings-sync-follow-ups" id="211-review-findings-sync-follow-ups" data-roles="admin leadership pm engineer" data-title="Sync: findings counted once" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Review findings sync: each change counted once</h1>
+  <p class="lede">211 (SCRUM-61, follow-ups from 209): the sync output in CI and in the plugin's preview. No app screen changes. Fictional data (Orbit Notes).</p>
+
+  <h2 style="margin-top:20px">1. Today: a split push counts ORB-060 twice</h2>
+  <pre class="card" style="font-size:12.5px;white-space:pre-wrap;margin:0">amax sync: https://git.example/orbit-notes.git @ main 4f2a9c1  →  ORB
+preview: 0 created · 3 updated · 0 withdrawn · 41 unchanged · 1 skipped
+  review batch: 0 created · 2 updated · 0 withdrawn · 1 unchanged · 1 skipped
+  skipped ORB-058: would move back from verified to building   (its findings are not stored)</pre>
+
+  <h2 style="margin-top:20px">2. After 211</h2>
+  <pre class="card" style="font-size:12.5px;white-space:pre-wrap;margin:0">amax sync: https://git.example/orbit-notes.git @ main 4f2a9c1  →  ORB
+preview: 0 created · 3 updated · 0 withdrawn · 41 unchanged · 1 skipped
+  findings: 3 changes
+  skipped ORB-058: would move back from verified to building   (its findings are still stored)
+  note 061-shared-tags: follow-ups.md can't be read, so its findings are left as they are</pre>
+  <p class="muted" style="font-size:12.5px">ORB-060 changed both its phase and its findings: it is one of the 3 updated and one of the 3 changes in findings. The other two in findings are ORB-058 (held at a later phase in amax) and ORB-062.</p>
+</section>
+
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
   <style>[id="160-top-contributor-tabs"] .seg [aria-selected="true"]{background:var(--card);color:#5B44D6;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08),0 4px 12px -6px rgba(40,30,110,.25)}</style>
