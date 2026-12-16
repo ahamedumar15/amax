@@ -182,7 +182,15 @@ function readReview(base, change) {
     rounds.push(parsed);
   }
   const followUps = join(base, "follow-ups.md");
-  const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
+  const lines = (() => {
+    try {
+      return existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : [];
+    } catch {
+      return null;
+    }
+  })();
+  if (!lines) return { reviewUnreadable: "follow-ups.md" };
+  const review = { ...line, ...findingsOf(rounds, lines) };
   return reviewFits(review) ? { review, reviewUnreadable: null } : { reviewUnreadable: "its review files" };
 }
 var reviewNotes = (records) => records.filter((r) => r.reviewUnreadable).map((r) => `${r.dir}: ${r.reviewUnreadable} can't be read, so its findings are left as they are`);

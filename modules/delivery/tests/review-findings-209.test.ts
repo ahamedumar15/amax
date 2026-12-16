@@ -55,10 +55,10 @@ describe("209 a change's review files become findings", () => {
 
   it.each([
     ["not JSON", "{"], ["null", "null"], ["no round number", { status: "open", findings: [] }], ["a finding with no fp", { ...round(1, ["a1"]), findings: [{ ...found("a1"), fp: "" }] }],
-    ["a severity outside the three", { ...round(1, ["a1"]), findings: [{ ...found("a1"), severity: "critical" }] }], ["more findings than a change may send", round(1, Array.from({ length: 1001 }, (_, i) => `f${i}`))], ["a covered-by header with no name", round(1, []), "**Review:** covered-by\n"],
-  ])("AC4 %s marks only its own change unreadable", (_, file, header = "# B\n") => {
-    const records = repo({ "103-bad/change.md": header, "103-bad/review/round-1.json": typeof file === "string" ? file : JSON.stringify(file), "105-ok/change.md": "# O\n", "105-ok/review/round-1.json": JSON.stringify(round(1, ["a1"])) });
-    expect(records.map((r) => [r.number, r.review?.findings?.length, r.reviewUnreadable ?? null])).toEqual([["103", undefined, expect.stringMatching(/review/i)], ["105", 1, null]]);
+    ["a severity outside the three", { ...round(1, ["a1"]), findings: [{ ...found("a1"), severity: "critical" }] }], ["more findings than a change may send", round(1, Array.from({ length: 1001 }, (_, i) => `f${i}`))], ["a covered-by header with no name", round(1, []), "**Review:** covered-by\n"], ["211 AC2 a follow-ups.md that can't be read", round(1, []), "# B\n", { "103-bad/follow-ups.md/x": "" }],
+  ])("AC4 %s marks only its own change unreadable", (_, file, header = "# B\n", more: Record<string, string> = {}) => {
+    const records = repo({ "103-bad/change.md": header, "103-bad/review/round-1.json": typeof file === "string" ? file : JSON.stringify(file), "105-ok/change.md": "# O\n", "105-ok/review/round-1.json": JSON.stringify(round(1, ["a1"])), ...more });
+    expect(records.map((r) => [r.number, r.review?.findings?.length, r.reviewUnreadable ?? null])).toEqual([["103", undefined, expect.stringMatching(/review|follow-ups/i)], ["105", 1, null]]);
   });
 
   it.each([

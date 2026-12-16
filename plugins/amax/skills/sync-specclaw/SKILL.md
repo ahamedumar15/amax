@@ -33,13 +33,15 @@ preview is clean (step 4). `--project KEY` overrides `amax.project` in `.speccla
 2. **Preview.** Call the amax MCP tool `sync_specclaw` with every field from the file and
    `dryRun: true`. If `records` has more than 200 entries, send it in batches of 200, in order.
    Then call it once for each entry of `reviewBatches`, in order, with that entry as `records` and the other fields
-   unchanged. Add their `updated` to the counts and ignore their `created`, `unchanged` and repeated `skipped` lines.
+   unchanged. From those calls take only `findings`: add it to the `findings` of the calls before. Their other counts
+   repeat the changes already counted, so ignore them.
 
 3. **Show the result** in a few lines:
 
    ```
    amax sync: <repoUrl> @ <ref> <sha 7>  →  <projectKey>
    preview: <created> created · <updated> updated · <withdrawn> withdrawn · <unchanged> unchanged · <skipped> skipped · <ignored> not this branch's
+     findings: <findings> changes   (only when above 0)
      hours: <drafted> timesheet drafts · <unlinked> commits by unlinked authors · <unverified> commits by someone else   (only when any is above 0)
      skipped <each skipped line>
      note <each line in the file's notes>   (a Type value that isn't feature or fix; a review file that can't be read)
@@ -47,7 +49,7 @@ preview is clean (step 4). `--project KEY` overrides `amax.project` in `.speccla
 
    If `outcome` is `refused`, show the `reason` and stop. A missing or wrong repo link is fixed by the
    project's PM in amax ("link <KEY> to <repoUrl>"), not here.
-   If `created` and `updated` are both 0 and `needsReview` is false, nothing changes. Still call
+   If `created`, `updated` and `findings` are all 0 and `needsReview` is false, nothing changes. Still call
    `sync_specclaw` with `dryRun: false`, without asking, with every batch, so amax records the commit each proposal was
    read at. Then say "amax is up to date" and stop.
 

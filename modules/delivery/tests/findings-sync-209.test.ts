@@ -22,12 +22,12 @@ describe.skipIf(!hasDb)("209 every sync path stores findings (Postgres)", () => 
     expect(await d.states("FLT-401")).toEqual([["F1", "resolved", 3, null], ["F2", "resolved", 3, null], ["F3", "open", 4, null]]);
   });
 
-  it("AC3 a change whose only difference is its findings is updated once, then unchanged; the preview says the same and writes nothing", async () => {
+  it("AC3 a change whose only difference is its findings is synced once, then unchanged; the preview says the same and writes nothing", async () => {
     await d.push([specRecord("402", reviewed(1, finding("a")))]);
     const next = [specRecord("402", reviewed(2, finding("a", { state: "resolved", resolvedRound: 2 })))];
-    expect(await d.push(next, { dryRun: true })).toMatchObject({ outcome: "preview", updated: 1, unchanged: 0 });
+    expect(await d.push(next, { dryRun: true })).toMatchObject({ outcome: "preview", updated: 0, findings: 1, unchanged: 0 });
     expect(await d.states("FLT-402")).toEqual([["F1", "open", 1, null]]);
-    expect(await d.push(next)).toMatchObject({ outcome: "applied", updated: 1 });
+    expect(await d.push(next)).toMatchObject({ outcome: "applied", updated: 0, findings: 1 });
     const audits = await d.audits("delivery.finding.sync");
     expect(await d.push(next)).toMatchObject({ outcome: "unchanged", updated: 0, unchanged: 1 });
     expect([await d.states("FLT-402"), await d.audits("delivery.finding.sync")]).toEqual([[["F1", "resolved", 1, 2]], audits]);
@@ -49,7 +49,7 @@ describe.skipIf(!hasDb)("209 every sync path stores findings (Postgres)", () => 
     await d.push([specRecord(n, reviewed(1, finding("a")))]);
     await d.db.t.owner`update delivery.proposal set phase = ${phase} where key = ${`FLT-${n}`}`;
     const r = await d.push([specRecord(n, reviewed(2, finding("a", { state: "resolved", resolvedRound: 2 })), { phase: "released" })]);
-    expect([r.updated, (await d.db.row(`FLT-${n}`)).phase, await d.states(`FLT-${n}`)]).toEqual([1, phase, [["F1", "resolved", 1, 2]]]);
+    expect([r.findings, (await d.db.row(`FLT-${n}`)).phase, await d.states(`FLT-${n}`)]).toEqual([1, phase, [["F1", "resolved", 1, 2]]]);
   });
 
   it("AC3 the repo import and sync_proposal store the same findings", async () => {

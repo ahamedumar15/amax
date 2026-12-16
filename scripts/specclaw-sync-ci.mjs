@@ -77,6 +77,7 @@ async function pushRef(env, fetchImpl, base, all, onDefault, out) {
   const { records, reviewBatches } = splitPush(all);
   const warned = new Set();
   const batches = [];
+  let findings = 0;
   for (let i = 0; i < Math.max(records.length, 1); i += MAX_PUSH) batches.push(records.slice(i, i + MAX_PUSH));
   if (onDefault && batches.length > 1) out.warn(`${base.ref}: more than ${MAX_PUSH} changes, so withdrawal is skipped this run`);
   for (const batch of [...batches, ...reviewBatches]) {
@@ -84,6 +85,8 @@ async function pushRef(env, fetchImpl, base, all, onDefault, out) {
     const confirm = whole && /^\d+$/.test(env.AMAX_CONFIRM_WITHDRAW ?? "") ? { confirmWithdraw: Number(env.AMAX_CONFIRM_WITHDRAW) } : {};
     const r = await call(env, fetchImpl, { ...base, records: batch, dryRun: false, withdrawMissing: whole, ...confirm });
     if (r.outcome === "refused") throw new Error(`${base.ref} ${base.sha.slice(0, 7)} → ${base.projectKey}: refused: ${r.reason}`);
+    findings += r.findings ?? 0;
+    if (!batches.includes(batch)) continue;
     out.line(`${base.ref} ${base.sha.slice(0, 7)} → ${base.projectKey}: ${r.outcome}`);
     out.line(`  ${r.created} created · ${r.updated} updated · ${r.withdrawn ?? 0} withdrawn · ${r.unchanged} unchanged · ${r.skipped.length} skipped${r.ignored ? ` · ${r.ignored} not this branch's` : ""}`);
     // 104: hours drafted from the changes' commits, commits amax couldn't attribute (no verified git identity), and
@@ -91,6 +94,7 @@ async function pushRef(env, fetchImpl, base, all, onDefault, out) {
     if (r.drafted || r.unlinked || r.unverified) out.line(`  ${r.drafted ?? 0} timesheet drafts · ${r.unlinked ?? 0} commits by unlinked authors · ${r.unverified ?? 0} commits by someone else`);
     for (const s of r.skipped) if (!warned.has(s)) { warned.add(s); out.warn(s); }
   }
+  if (findings) out.line(`  findings: ${findings} ${findings === 1 ? "change" : "changes"}`);
 }
 
 export async function run({ env = process.env, root = process.cwd(), fetchImpl = fetch, out }) {

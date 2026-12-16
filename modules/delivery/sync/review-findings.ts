@@ -69,7 +69,9 @@ export function readReview(base: string, change: string): { review?: Review; rev
     rounds.push(parsed);
   }
   const followUps = join(base, "follow-ups.md");
-  const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
+  const lines = (() => { try { return existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []; } catch { return null; } })();
+  if (!lines) return { reviewUnreadable: "follow-ups.md" };
+  const review = { ...line, ...findingsOf(rounds, lines) };
   return reviewFits(review) ? { review, reviewUnreadable: null } : { reviewUnreadable: "its review files" };
 }
 

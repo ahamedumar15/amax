@@ -71,8 +71,9 @@ describe("206 CI carries each change's type", () => {
 });
 
 describe("209 CI carries each change's review findings", () => {
-  it("AC-3 a push too large for one request sends every change first, still whole, then every finding in batches", async () => {
-    const { calls, fetchImpl } = fakeAmax(() => ({ body: { result: ok({ skipped: ["FLT-101: released comes from Prod deployments"] }) } }));
+  it("AC-3 a push too large for one request sends every change first, still whole, then every finding in batches; 211 AC-3 the log counts each change once", async () => {
+    const withFindings = (a: Record<string, unknown>) => (a.records as { review: { findings?: unknown[] } }[]).filter((r) => r.review.findings).length;
+    const { calls, fetchImpl } = fakeAmax((a) => ({ body: { result: ok({ created: withFindings(a) ? 0 : 3, findings: withFindings(a), skipped: ["FLT-101: released comes from Prod deployments"] }) } }));
     const dirs = ["101-export", "102-import", "103-search"];
     const root = repo(dirs);
     const finding = (dir: string, i: number) => ({ fp: `${dir}-${i}`, severity: "major", class: "other", file: "src/a.ts", message: `${i} ${"word ".repeat(55)}` });
@@ -90,6 +91,7 @@ describe("209 CI carries each change's review findings", () => {
     expect(sent.slice(1).flat().map((r) => [r.dir, r.review.findings!.length])).toEqual(dirs.map((d) => [d, 900]));
     expect(Math.max(...calls.map((c) => JSON.stringify(c.args.records).length))).toBeLessThanOrEqual(1_000_000);
     expect(o.warnings).toEqual(["FLT-101: released comes from Prod deployments"]);
+    expect(o.lines.filter((l) => /created|findings/.test(l))).toEqual(["  3 created · 0 updated · 0 withdrawn · 0 unchanged · 1 skipped", "  findings: 3 changes"]);
   });
 });
 
