@@ -49,8 +49,8 @@ describe("209 a change's review files become findings", () => {
   });
 
   it("AC4 no review files and rounds that never ran give no findings, never an empty list", () => {
-    const records = repo({ "101-none/change.md": "# N\n", "102-never/change.md": "# N\n", "102-never/review/round-1.json": JSON.stringify(round(1, [], "not_run")), "archive/104-clean/change.md": "# C\n", "archive/104-clean/review/round-1.json": JSON.stringify(round(1, [], "clean")) });
-    expect(records.map((r) => [r.number, r.review?.findings, r.reviewUnreadable])).toEqual([["101", undefined, null], ["102", undefined, null], ["104", [], null]]);
+    const records = repo({ "101-none/change.md": "# N\n", "102-never/change.md": "# N\n", "102-never/review/round-1.json": JSON.stringify(round(1, [], "not_run")), "archive/104-clean/change.md": "# C\n", "archive/104-clean/review/round-1.json": JSON.stringify(round(1, [], "clean")), "106-empty/change.md": "# E\n", "106-empty/review/round-1.json": JSON.stringify({ ...round(1, []), findings: [{ ...found("e1"), message: "" }] }) });
+    expect(records.map((r) => [r.number, r.review?.findings, r.reviewUnreadable])).toEqual([["101", undefined, null], ["102", undefined, null], ["104", [], null], ["106", [expect.objectContaining({ text: "The review gave no description." })], null]]);
   });
 
   it.each([
@@ -63,7 +63,7 @@ describe("209 a change's review files become findings", () => {
 
   it.each([
     ["**Review:** change", "change", null], ["**Review:** module-end", "module-end", null], ["", "change", null],
-    ["**Review:** covered-by 207-running", "covered-by", "207-running"], ["**Review:** covered-by `207-running`", "covered-by", "207-running"],
+    ["**Review:** covered-by 207-running", "covered-by", "207-running"], [`**Review:** covered-by 207-${"a".repeat(101)}`, "change", null], ["**Review:** covered-by `207-running`", "covered-by", "207-running"],
   ])("AC1 the header %s", (header, scope, coveredBy) => {
     expect(reviewLine(`# T\n\n${header}\n\n## Problem\n**Review:** module-end`)).toEqual({ scope, coveredBy });
   });

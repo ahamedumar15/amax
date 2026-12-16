@@ -2,6 +2,10 @@
 
 **Change:** 209-sync-review-findings · **Created:** 2026-12-15 · **Review:** change
 
+Size waiver: one feature end to end, granted by the product owner 2026-12-16. The findings table, the reader, every sync
+path and chat close and reopen depend on each other; about 900 production lines against the plan (428d197a). The checker
+counts from the stale `origin/main`, so it reports the whole stack.
+
 ## Problem
 
 SCRUM-61, part 1 (PRD v1.1 FR-03). What a review found, and whether it was fixed, exists only in each change's repo files

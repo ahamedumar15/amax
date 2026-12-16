@@ -1,23 +1,17 @@
 import { z } from "zod";
+import { COVERED_BY, LIMITS, SEVERITIES } from "../sync/review-limits";
 
-const count = z.number().int().min(0).max(10_000);
+const count = z.number().int().min(0).max(LIMITS.round);
 const round = count.nullable();
-const fp = z.string().min(1).max(80);
-const severity = z.enum(["blocker", "major", "minor"]);
 const FindingInput = z.object({
-  fp, severity, class: z.string().max(40).nullable(), text: z.string().min(1).max(300), file: z.string().max(500).nullable(),
-  firstRound: round, lastRound: round, state: z.enum(["open", "resolved"]), resolvedRound: round,
+  fp: z.string().min(1).max(LIMITS.fp), severity: z.enum(SEVERITIES), class: z.string().max(LIMITS.class).nullable(), text: z.string().min(1).max(LIMITS.text),
+  file: z.string().max(LIMITS.file).nullable(), firstRound: round, lastRound: round, state: z.enum(["open", "resolved"]), resolvedRound: round,
 });
 
 export const ReviewInput = z.object({
   scope: z.enum(["change", "module-end", "covered-by"]),
-  coveredBy: z.string().regex(/^\d{3,6}-[\w-]{1,100}$/).nullable(),
+  coveredBy: z.string().regex(new RegExp(`^${COVERED_BY}$`)).nullable(),
   rounds: count.optional(),
-  findings: z.array(FindingInput).max(1000).optional(),
+  findings: z.array(FindingInput).max(LIMITS.findings).optional(),
 });
 export type ReviewInput = z.infer<typeof ReviewInput>;
-
-export const RoundFile = z.object({
-  round: count, status: z.string(),
-  findings: z.array(z.object({ fp, severity, class: z.string().max(40).nullish(), file: z.string().max(500).nullish(), message: z.string().min(1) })).optional(),
-});

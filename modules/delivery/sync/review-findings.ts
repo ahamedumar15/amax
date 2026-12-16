@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortText, textFingerprint, textKey } from "./finding-text";
-import { ReviewInput, RoundFile } from "../server/review-input";
+import { asRound, COVERED_BY, fits, LIMITS, type Round } from "./review-limits";
 import { readFollowUps, type FollowUp, type Severity } from "./follow-ups";
 
 export type ReviewFinding = {
@@ -9,15 +9,15 @@ export type ReviewFinding = {
   firstRound: number | null; lastRound: number | null; state: "open" | "resolved"; resolvedRound: number | null;
 };
 export type Review = { scope: "change" | "module-end" | "covered-by"; coveredBy: string | null; rounds?: number; findings?: ReviewFinding[] };
-type Raw = { fp: string; severity: Severity; class?: string | null; file?: string | null; message: string };
-export type Round = { round: number; status: string; findings?: Raw[] };
-type Seen = Raw & { first: number; last: number };
+export type { Round };
+type Seen = NonNullable<Round["findings"]>[number] & { first: number; last: number };
 
 const NOT_RAN = new Set(["not_run", "skipped"]);
+const REVIEW_LINE = new RegExp("\\*\\*Review:\\*\\*[ \\t]*`?(change|module-end|covered-by)`?(?:[ \\t]+`?(" + COVERED_BY + ")(?![\\w-])`?)?");
 
 export function reviewLine(change: string): Pick<Review, "scope" | "coveredBy"> {
   const header = change.split(/^## /m)[0];
-  const [, scope, by] = /\*\*Review:\*\*[ \t]*`?(change|module-end|covered-by)`?(?:[ \t]+`?(\d{3,6}-[\w-]+)`?)?/.exec(header) ?? [];
+  const [, scope, by] = REVIEW_LINE.exec(header) ?? [];
   if (scope === "covered-by" && by) return { scope, coveredBy: by };
   return { scope: scope === "module-end" ? scope : "change", coveredBy: null };
 }
@@ -64,13 +64,14 @@ export function readReview(base: string, change: string): { review: Review; revi
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds: Round[] = [];
   for (const file of files) {
-    const parsed = (() => { try { return RoundFile.safeParse(JSON.parse(readFileSync(join(dir, file), "utf8"))); } catch { return null; } })();
-    if (!parsed?.success) return { review: line, reviewUnreadable: `review/${file}` };
-    rounds.push(parsed.data);
+    const parsed = (() => { try { return asRound(JSON.parse(readFileSync(join(dir, file), "utf8"))); } catch { return null; } })();
+    if (!parsed) return { review: line, reviewUnreadable: `review/${file}` };
+    rounds.push(parsed);
   }
   const followUps = join(base, "follow-ups.md");
   const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
-  return ReviewInput.safeParse(review).success ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
+  const ok = (review.findings?.length ?? 0) <= LIMITS.findings && (review.findings ?? []).every(fits);
+  return ok ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
 }
 
 export const reviewNotes = (records: readonly { dir: string; reviewUnreadable?: string | null }[]) =>
