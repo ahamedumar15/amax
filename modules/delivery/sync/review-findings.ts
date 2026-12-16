@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortText, textFingerprint, textKey } from "./finding-text";
+import { ReviewInput, RoundFile } from "../server/review-input";
 import { readFollowUps, type FollowUp, type Severity } from "./follow-ups";
 
 export type ReviewFinding = {
@@ -63,11 +64,14 @@ export function readReview(base: string, change: string): { review: Review; revi
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds: Round[] = [];
   for (const file of files) {
-    try { rounds.push(JSON.parse(readFileSync(join(dir, file), "utf8"))); } catch { return { review: line, reviewUnreadable: file }; }
+    const parsed = (() => { try { return RoundFile.safeParse(JSON.parse(readFileSync(join(dir, file), "utf8"))); } catch { return null; } })();
+    if (!parsed?.success) return { review: line, reviewUnreadable: `review/${file}` };
+    rounds.push(parsed.data);
   }
   const followUps = join(base, "follow-ups.md");
-  return { review: { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) }, reviewUnreadable: null };
+  const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
+  return ReviewInput.safeParse(review).success ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
 }
 
 export const reviewNotes = (records: readonly { dir: string; reviewUnreadable?: string | null }[]) =>
-  records.filter((r) => r.reviewUnreadable).map((r) => `${r.dir}: review/${r.reviewUnreadable} can't be read, so its findings are left as they are`);
+  records.filter((r) => r.reviewUnreadable).map((r) => `${r.dir}: ${r.reviewUnreadable} can't be read, so its findings are left as they are`);

@@ -16,11 +16,7 @@ const stateOf = (rounds: Round[], followUps: string, fp = "a1") => {
 };
 
 function repo(files: Record<string, string>, root = mkdtempSync(join(tmpdir(), "amax-209-"))) {
-  for (const [path, text] of Object.entries(files)) {
-    const at = join(root, ".specclaw/changes", path);
-    mkdirSync(join(at, ".."), { recursive: true });
-    writeFileSync(at, text);
-  }
+  for (const [path, text] of Object.entries(files)) mkdirSync(join(root, ".specclaw/changes", path, ".."), { recursive: true }), writeFileSync(join(root, ".specclaw/changes", path), text);
   return readSpecclaw(root);
 }
 
@@ -33,6 +29,7 @@ describe("209 a change's review files become findings", () => {
     ["in the last round", [round(1, ["a1"]), round(2, ["a1"])], "", ["open", null, 1, 2]],
     ["in the last round that ran", [round(1, ["a1"]), round(2, [], "not_run"), round(3, [], "skipped")], "", ["open", null, 1, 1]],
     ["gone, dated by the next round that ran", [round(1, ["a1"]), round(2, [], "not_run"), round(3, [])], "", ["resolved", 3, 1, 1]],
+    ["a line with no fingerprint, matched to the round by its text", [round(1, ["a1"]), round(2, [])], "- [major B1] `src/a.ts:7` Problem a1. (round 1)", ["open", null, 1, 1]],
     ["gone, back, gone again", [round(1, ["a1"]), round(2, []), round(3, ["a1"]), round(4, [])], "", ["resolved", 4, 1, 3]],
   ])("AC2 %s", (_, rounds, followUps, want) => {
     expect(stateOf(rounds, followUps)).toEqual(want);
@@ -51,16 +48,17 @@ describe("209 a change's review files become findings", () => {
     expect(fp(line)).toBe(fp("- [major B1] `src/b.ts:9` No label on the list."));
   });
 
-  it("AC2 a line with no fingerprint is the round's finding when the text is the same", () => {
-    expect(stateOf([round(1, ["a1"]), round(2, [])], "- [major B1] `src/a.ts:7` Problem a1. (round 1)")).toEqual(["open", null, 1, 1]);
+  it("AC4 no review files and rounds that never ran give no findings, never an empty list", () => {
+    const records = repo({ "101-none/change.md": "# N\n", "102-never/change.md": "# N\n", "102-never/review/round-1.json": JSON.stringify(round(1, [], "not_run")), "archive/104-clean/change.md": "# C\n", "archive/104-clean/review/round-1.json": JSON.stringify(round(1, [], "clean")) });
+    expect(records.map((r) => [r.number, r.review?.findings, r.reviewUnreadable])).toEqual([["101", undefined, null], ["102", undefined, null], ["104", [], null]]);
   });
 
-  it("AC4 no review files, rounds that never ran and an unreadable round all give no findings, never an empty list", () => {
-    const records = repo({
-      "101-none/change.md": "# None\n", "102-never/change.md": "# Never\n", "102-never/review/round-1.json": JSON.stringify(round(1, [], "not_run")),
-      "103-broken/change.md": "# Broken\n", "103-broken/review/round-1.json": "{", "archive/104-clean/change.md": "# Clean\n", "archive/104-clean/review/round-1.json": JSON.stringify(round(1, [], "clean")),
-    });
-    expect(records.map((r) => [r.number, r.review?.findings, r.reviewUnreadable])).toEqual([["101", undefined, null], ["102", undefined, null], ["103", undefined, "round-1.json"], ["104", [], null]]);
+  it.each([
+    ["not JSON", "{"], ["null", "null"], ["no round number", { status: "open", findings: [] }], ["a finding with no fp", { ...round(1, ["a1"]), findings: [{ ...found("a1"), fp: "" }] }],
+    ["a severity outside the three", { ...round(1, ["a1"]), findings: [{ ...found("a1"), severity: "critical" }] }], ["more findings than a change may send", round(1, Array.from({ length: 1001 }, (_, i) => `f${i}`))],
+  ])("AC4 %s marks only its own change unreadable", (_, file) => {
+    const records = repo({ "103-bad/change.md": "# B\n", "103-bad/review/round-1.json": typeof file === "string" ? file : JSON.stringify(file), "105-ok/change.md": "# O\n", "105-ok/review/round-1.json": JSON.stringify(round(1, ["a1"])) });
+    expect(records.map((r) => [r.number, r.review?.findings?.length, r.reviewUnreadable ?? null])).toEqual([["103", undefined, expect.stringMatching(/review/)], ["105", 1, null]]);
   });
 
   it.each([

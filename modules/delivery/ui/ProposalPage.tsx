@@ -8,6 +8,7 @@ import { proposalDetail, type EventKind, type ProposalDetail } from "../server/p
 import { hasNoOwner, needsOwner, ownerLabel } from "../server/readiness";
 import { prNumber } from "../server/pull-request";
 import { listFindings } from "../server/findings";
+import { CLOSE } from "../server/finding-state";
 import { AskButton } from "./AskButton";
 import { FindingsCard } from "./FindingsCard";
 import { timeBand } from "./band";
@@ -178,7 +179,7 @@ export async function ProposalPage({ viewer, proposalKey }: { viewer: Viewer; pr
       <Stepper pin={ref} p={p} />
       <ProposalSuggestions {...suggested} />
       <div className="cols even gap-below"><TimeCard p={p} pin={pin} /><ReleaseCard p={p} pin={pin} /></div>
-      {review && <FindingsCard r={review} manage={may("delivery:release:create")} />}
+      {review && <FindingsCard r={review} manage={may(CLOSE)} />}
       <div className="card pinnable gap-below">
         <div className="card-head"><h2>Description</h2>{pin("description")}</div>
         {/* AC-103: Markdown reads as text. */}
