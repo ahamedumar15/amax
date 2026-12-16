@@ -57,20 +57,20 @@ export function findingsOf(all: Round[], lines: FollowUp[]): Pick<Review, "round
   return { rounds: ran.length, findings };
 }
 
-export function readReview(base: string, change: string): { review: Review; reviewUnreadable: string | null } {
+export function readReview(base: string, change: string): { review?: Review; reviewUnreadable: string | null } {
   const { broken, ...line } = reviewLine(change);
-  if (broken) return { review: line, reviewUnreadable: "its Review header" };
+  if (broken) return { reviewUnreadable: "its Review header" };
   const dir = join(base, "review");
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds: Round[] = [];
   for (const file of files) {
     const parsed = (() => { try { return asRound(JSON.parse(readFileSync(join(dir, file), "utf8"))); } catch { return null; } })();
-    if (!parsed) return { review: line, reviewUnreadable: `review/${file}` };
+    if (!parsed) return { reviewUnreadable: `review/${file}` };
     rounds.push(parsed);
   }
   const followUps = join(base, "follow-ups.md");
   const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
-  return reviewFits(review) ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
+  return reviewFits(review) ? { review, reviewUnreadable: null } : { reviewUnreadable: "its review files" };
 }
 
 export const reviewNotes = (records: readonly { dir: string; reviewUnreadable?: string | null }[]) =>

@@ -166,7 +166,7 @@ function findingsOf(all, lines) {
 }
 function readReview(base, change) {
   const { broken, ...line } = reviewLine(change);
-  if (broken) return { review: line, reviewUnreadable: "its Review header" };
+  if (broken) return { reviewUnreadable: "its Review header" };
   const dir = join(base, "review");
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds = [];
@@ -178,12 +178,12 @@ function readReview(base, change) {
         return null;
       }
     })();
-    if (!parsed) return { review: line, reviewUnreadable: `review/${file}` };
+    if (!parsed) return { reviewUnreadable: `review/${file}` };
     rounds.push(parsed);
   }
   const followUps = join(base, "follow-ups.md");
   const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
-  return reviewFits(review) ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
+  return reviewFits(review) ? { review, reviewUnreadable: null } : { reviewUnreadable: "its review files" };
 }
 var reviewNotes = (records) => records.filter((r) => r.reviewUnreadable).map((r) => `${r.dir}: ${r.reviewUnreadable} can't be read, so its findings are left as they are`);
 

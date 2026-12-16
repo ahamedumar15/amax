@@ -1,9 +1,13 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "@amax/db/testdb";
 import { mcpTools } from "../mcp";
 import { ctxFor } from "../server/context";
 import { listFindings } from "../server/findings";
 import { syncSpecclaw } from "../sync/import";
+import { readSpecclaw } from "../sync/specclaw";
 import { finding, reviewDb, reviewed, specRecord } from "./review-db";
 
 describe.skipIf(!hasDb)("209 every sync path stores findings (Postgres)", () => {
@@ -59,5 +63,15 @@ describe.skipIf(!hasDb)("209 every sync path stores findings (Postgres)", () => 
     const input = sync.input.parse({ projectKey: "FLT", projectName: "Fleet Tracker", client: "x", key: "FLT-406", title: "Change 406", phase: "verified", sourceRef: "406-change", tasks: [], committedAt: d.at(), review: reviewed(3, finding("b")) });
     await sync.run(d.maya as never, input as never, "mcp");
     expect(await d.states("FLT-406")).toEqual([["F1", "resolved", 2, null], ["F2", "open", 1, null]]);
+  });
+
+  it("AC4 a covered-by header that can't be read leaves the stored scope and cover alone", async () => {
+    await d.push([specRecord("408", { scope: "covered-by", coveredBy: "401-change" })]);
+    const root = mkdtempSync(join(tmpdir(), "amax-209-"));
+    mkdirSync(join(root, ".specclaw/changes/408-change"), { recursive: true });
+    writeFileSync(join(root, ".specclaw/changes/408-change/change.md"), "# Change 408\n\n**Review:** covered-by\n");
+    const [read] = readSpecclaw(root);
+    await d.push([specRecord("408", read.review)]);
+    expect([read.reviewUnreadable, (await listFindings(d.maya, { key: "FLT-408" }))?.scope, (await listFindings(d.maya, { key: "FLT-408" }))?.coveredBy]).toEqual(["its Review header", "covered-by", "FLT-401"]);
   });
 });
