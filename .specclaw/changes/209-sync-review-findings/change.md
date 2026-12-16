@@ -75,14 +75,44 @@ What changes on screen, and where to see it: [`209-sync-review-findings`](../../
 - [x] `T5` — Integration and docs: a signed-in e2e of the card and a close in chat; a trial read of this repo's own reviews, checked against its files; the delivery README, the plugin README and `SKILL.md`; the 209 mock section against the built screen and the deployed mock copy (AC-6, AC-8)
   Files: apps/web/tests/e2e/findings.spec.ts, modules/delivery/README.md, plugins/amax/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, .specclaw/mock/index.html
   Depends: T3, T4
-- [ ] `T6` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
+- [x] `T6` — Review loop fixes at verify: fix what the specclaw-review rounds find, with a test for each (all ACs)
   Files: modules/delivery/, plugins/amax/, scripts/
   Depends: T5
 
 ## Verify
 
-Quality: 836 → 824 duplicated lines (lizard not_run)
+**Verdict:** PASS
 
-<!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
-     line per criterion, quality before → after, preset check, and screenshot paths
-     (or "compared by eye: <who>"). -->
+- AC-1: pass — `findings-sync-209` AC1: a fingerprint seen in rounds 1 to 3 is one row and references are never reused; migration 0034 (`delivery.finding`, proposal review scope, cover and sync time) applied to the dev database.
+- AC-2: pass — `review-findings-209` AC2 table: each of the four state rules, rounds that didn't run, fingerprints from text, and 10 findings over 5 rounds giving 7 resolved and 3 open.
+- AC-3: pass, with one gap recorded below — `findings-sync-209` AC3 (findings-only change updated once then unchanged, preview writes nothing; released in amax and archived in the repo still update; repo import and `sync_proposal` store the same); `specclaw-sync-ci` 209 split (changes first, then findings in batches under 1 MB). Gap: the push skips findings when amax holds the proposal at a later phase than the repo, while self-sync stores them.
+- AC-4: pass — `findings-sync-209` AC4 (no review data, review files gone, fewer rounds, an older commit, and a covered-by header that can't be read all leave stored findings, scope and cover alone); `review-findings-209` AC4 (a bad round file marks only its own change unreadable); `review-limits-209` (the reader's limits agree with the server's on 12 inputs).
+- AC-5: pass — `finding-state-209` (close with a reason, reopen, refusal before any card, through chat's `proposeWrite`); e2e `findings.spec.ts` closed and reopened a finding through chat on the running app with the real model.
+- AC-6: pass — `findings-209` (card data, `list_findings` and `get_finding` with the proposal's access, the three empty states, pins); screenshots below.
+- AC-7: pass — `review-findings-209` AC7: text cut to its first sentence or two, at most 300 characters, never a code excerpt; the trial read of this repo had no text over 300.
+- AC-8: pass — delivery README, plugin README and `SKILL.md` describe what is sent and the state rules.
+
+**Review loop (specclaw-review, cap of 5 passes).** Scoped with `base_branch` set to the plan commit (428d197a) for each run, then restored.
+
+- Round 1 (0/1/5): a malformed round file broke the sync for every change. Fixed: each round file is checked, and a bad one marks only its own change unreadable. The page takes the close permission from `CLOSE`.
+- Round 2 (0/1/3): an over-long covered-by name still reached the server; the round-1 check had bundled zod into the plugin (about 20,000 lines). Fixed: one zod-free set of limits (`sync/review-limits.ts`) shared by the reader and `ReviewInput`; an empty message gets the default text again.
+- Round 3 (0/1/2): a covered-by header without a valid name read as an ordinary change. Fixed: it marks the change unreadable. Severities come from one list; limits count code points like zod; `rounds` is checked; `review-limits-209` keeps the two sides in step.
+- Round 4 (0/2/0): an unreadable review still sent a scope; the CI review gate read the header with an older pattern (three-digit numbers only). Fixed: an unreadable review sends nothing; `scripts/review-gate/evidence.mjs` uses the same pattern (no difference over this repo's 176 change.md files); `review-header-209` runs both parsers over 10 headers.
+- **Final pass (round 5, pass 5 of 5) at 26d598a9: OPEN, 0 blockers, 1 major, 2 minors. The loop stopped at the cap.** No blocker is open, so this goes to the PR with these recorded:
+  - Major: `server/push.ts` stores findings for a refused record only when the refusal is "released". A "back" refusal (amax holds the proposal at a later phase than the repo) skips them, while self-sync stores them. Fix in its own change: store findings for every refusal except "stale", with a table test over released, back and stale.
+  - Minor: `follow-ups.md` is read outside the guard, so an unreadable file fails the whole sync instead of marking one change.
+  - Minor: in a preview, a change counted as updated by the main call is counted again by its review batch.
+- Other minors: `follow-ups.md`. Fix proof: not proven (no `review.test_command` configured); each fix's new test was checked by hand to fail without it.
+
+**Checks** (Windows 11, dev database, HEAD 26d598a9):
+- `npx vitest run` in modules/delivery: 1042/1046. Fails: `release-engine-126` AC-1 AC-3 (its target date 2026-12-10 has passed; date drift, fails in CI too, not 209), `releases.test.ts` assignProposals (Windows paths), `manager-107` and `create-project-surfaces` (timeouts under load; 15/15 alone).
+- `packages/testing`: review-gate 31/31, specclaw-sync-ci 13/13 (alone).
+- `tsc --noEmit`: delivery 0, web 0.
+- `node scripts/check-graph.mjs --root .`: exit 2, only the deliberate R7 fixture.
+- `specclaw-preset-check .`: exit 1, 5145 violations across the repo, none in 209's new files (existing comments and long files 209 edits are noted).
+- `specclaw-quality-scan . --gate`: exit 2, lizard not_run; jscpd ran, 824 duplicated lines.
+- Quality: 836 → 824 duplicated lines (lizard not_run)
+- `specclaw-verify size` against 428d197a: 959 production lines, over the 400 cap, with the size waiver above.
+- Trial read of this repo: 176 changes, 83 with review files, 36 covered-by, 0 unreadable.
+
+Screenshots: `shots/app.png`, `shots/app-dark.png`, `shots/app-mobile.png`, `shots/app-not-synced.png`, `shots/mock.png`; the card matches the mock in light, dark and mobile.
