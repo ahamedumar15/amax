@@ -67,9 +67,11 @@ import { createHash } from "node:crypto";
 var LIMITS = { fp: 80, class: 40, text: 300, file: 500, round: 1e4, findings: 1e3, coveredBy: 100 };
 var SEVERITIES = ["blocker", "major", "minor"];
 var COVERED_BY = `\\d{3,6}-[\\w-]{1,${LIMITS.coveredBy}}`;
-var upTo = (v, max) => v === null || v === void 0 || typeof v === "string" && v.length <= max;
+var length = (v) => [...v].length;
+var upTo = (v, max) => v === null || v === void 0 || typeof v === "string" && length(v) <= max;
 var count = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-var fits = (f) => typeof f.fp === "string" && f.fp.length > 0 && f.fp.length <= LIMITS.fp && SEVERITIES.includes(f.severity) && upTo(f.class, LIMITS.class) && upTo(f.file, LIMITS.file);
+var fits = (f) => typeof f.fp === "string" && f.fp.length > 0 && length(f.fp) <= LIMITS.fp && SEVERITIES.includes(f.severity) && upTo(f.class, LIMITS.class) && upTo(f.file, LIMITS.file);
+var reviewFits = (r) => count(r.rounds ?? 0, LIMITS.round) && (r.findings?.length ?? 0) <= LIMITS.findings && (r.findings ?? []).every(fits);
 function asRound(x) {
   const r = x && typeof x === "object" ? x : null;
   if (!r || !count(r.round, LIMITS.round) || typeof r.status !== "string") return null;
@@ -95,11 +97,12 @@ var textFingerprint = (key) => `text-${createHash("sha256").update(key).digest("
 // modules/delivery/sync/follow-ups.ts
 var ITEM = /^- (?:\[([ xX])\] )?\[([^\]]+)\]\s*([\s\S]*)$/;
 var FILE = /^`([^`]+)`[,;:]?\s*/;
+var SEVERITY = new RegExp(`\\b(${SEVERITIES.join("|")})\\b`, "i");
 var STATUS = /\(\s*(?:rounds?|final pass|pass)\b[^)]*\)/gi;
 var items = (text) => text.replace(/\r/g, "").split(/\n(?=- |#|\n)/).map((x) => x.trim()).filter((x) => x.startsWith("- "));
 function parseItem(item) {
   const [, tick, tag, rest] = item.match(ITEM) ?? [];
-  const severity = tag?.match(/\b(blocker|major|minor)\b/i)?.[1].toLowerCase();
+  const severity = tag?.match(SEVERITY)?.[1].toLowerCase();
   if (!severity) return null;
   const file = rest.match(FILE)?.[1].replace(/:\d+(?:-\d+)?$/, "") ?? null;
   return {
@@ -117,10 +120,9 @@ var readFollowUps = (text) => items(text).map(parseItem).filter((x) => x !== nul
 var NOT_RAN = /* @__PURE__ */ new Set(["not_run", "skipped"]);
 var REVIEW_LINE = new RegExp("\\*\\*Review:\\*\\*[ \\t]*`?(change|module-end|covered-by)`?(?:[ \\t]+`?(" + COVERED_BY + ")(?![\\w-])`?)?");
 function reviewLine(change) {
-  const header = change.split(/^## /m)[0];
-  const [, scope, by] = REVIEW_LINE.exec(header) ?? [];
-  if (scope === "covered-by" && by) return { scope, coveredBy: by };
-  return { scope: scope === "module-end" ? scope : "change", coveredBy: null };
+  const [, scope, by] = REVIEW_LINE.exec(change.split(/^## /m)[0]) ?? [];
+  if (scope === "covered-by" && by) return { scope, coveredBy: by, broken: false };
+  return { scope: scope === "module-end" ? scope : "change", coveredBy: null, broken: scope === "covered-by" };
 }
 function seenIn(rounds) {
   const seen = /* @__PURE__ */ new Map();
@@ -163,7 +165,8 @@ function findingsOf(all, lines) {
   return { rounds: ran.length, findings };
 }
 function readReview(base, change) {
-  const line = reviewLine(change);
+  const { broken, ...line } = reviewLine(change);
+  if (broken) return { review: line, reviewUnreadable: "its Review header" };
   const dir = join(base, "review");
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds = [];
@@ -180,8 +183,7 @@ function readReview(base, change) {
   }
   const followUps = join(base, "follow-ups.md");
   const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
-  const ok = (review.findings?.length ?? 0) <= LIMITS.findings && (review.findings ?? []).every(fits);
-  return ok ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
+  return reviewFits(review) ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
 }
 var reviewNotes = (records) => records.filter((r) => r.reviewUnreadable).map((r) => `${r.dir}: ${r.reviewUnreadable} can't be read, so its findings are left as they are`);
 

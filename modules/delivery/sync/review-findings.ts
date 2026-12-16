@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortText, textFingerprint, textKey } from "./finding-text";
-import { asRound, COVERED_BY, fits, LIMITS, type Round } from "./review-limits";
+import { asRound, COVERED_BY, reviewFits, type Round } from "./review-limits";
 import { readFollowUps, type FollowUp, type Severity } from "./follow-ups";
 
 export type ReviewFinding = {
@@ -15,11 +15,10 @@ type Seen = NonNullable<Round["findings"]>[number] & { first: number; last: numb
 const NOT_RAN = new Set(["not_run", "skipped"]);
 const REVIEW_LINE = new RegExp("\\*\\*Review:\\*\\*[ \\t]*`?(change|module-end|covered-by)`?(?:[ \\t]+`?(" + COVERED_BY + ")(?![\\w-])`?)?");
 
-export function reviewLine(change: string): Pick<Review, "scope" | "coveredBy"> {
-  const header = change.split(/^## /m)[0];
-  const [, scope, by] = REVIEW_LINE.exec(header) ?? [];
-  if (scope === "covered-by" && by) return { scope, coveredBy: by };
-  return { scope: scope === "module-end" ? scope : "change", coveredBy: null };
+export function reviewLine(change: string): Pick<Review, "scope" | "coveredBy"> & { broken: boolean } {
+  const [, scope, by] = REVIEW_LINE.exec(change.split(/^## /m)[0]) ?? [];
+  if (scope === "covered-by" && by) return { scope, coveredBy: by, broken: false };
+  return { scope: scope === "module-end" ? scope : "change", coveredBy: null, broken: scope === "covered-by" };
 }
 
 function seenIn(rounds: Round[]) {
@@ -59,7 +58,8 @@ export function findingsOf(all: Round[], lines: FollowUp[]): Pick<Review, "round
 }
 
 export function readReview(base: string, change: string): { review: Review; reviewUnreadable: string | null } {
-  const line = reviewLine(change);
+  const { broken, ...line } = reviewLine(change);
+  if (broken) return { review: line, reviewUnreadable: "its Review header" };
   const dir = join(base, "review");
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f)) : [];
   const rounds: Round[] = [];
@@ -70,8 +70,7 @@ export function readReview(base: string, change: string): { review: Review; revi
   }
   const followUps = join(base, "follow-ups.md");
   const review = { ...line, ...findingsOf(rounds, existsSync(followUps) ? readFollowUps(readFileSync(followUps, "utf8")) : []) };
-  const ok = (review.findings?.length ?? 0) <= LIMITS.findings && (review.findings ?? []).every(fits);
-  return ok ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
+  return reviewFits(review) ? { review, reviewUnreadable: null } : { review: line, reviewUnreadable: "its review files" };
 }
 
 export const reviewNotes = (records: readonly { dir: string; reviewUnreadable?: string | null }[]) =>
