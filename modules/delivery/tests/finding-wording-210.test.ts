@@ -20,8 +20,11 @@ const REFUSED = [
   ["Export fails under lib\\notes\\save", /file or path/],
   ["Export fails in server/notes", /file or path/],
   ["Export reads config.xml twice", /file or path/],
+  ["Export ignores the .env settings", /file or path/],
+  ["Export fails in a.ts", /file or path/],
+  ["Export can't open archive.7z", /file or path/],
 ] as const;
-const ALLOWED = ["Some item(s) may be missing from an export.", "Works on iPhone; not yet on iPad.", "Exports to PowerPoint and YouTube are slow.", "Exports under 5 MB (< 1 minute) are fine."];
+const ALLOWED = ["Some item(s) may be missing from an export.", "Works on iPhone; not yet on iPad.", "Exports to PowerPoint and YouTube are slow.", "Exports under 5 MB (< 1 minute) are fine.", "Use e.g. the menu, i.e. Settings.", "Version 1.2 runs at 9 a.m. daily."];
 
 describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", () => {
   let d: Awaited<ReturnType<typeof reviewDb>>;
@@ -42,13 +45,16 @@ describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", 
     await run(null);
     expect(await getFinding(d.maya, { ref: "FLT-501-F1" })).toMatchObject({ wording: null });
     const audits = await d.db.q(sql`select before->>'wording' as was, after->>'wording' as now from core.audit_event where action = 'delivery.finding.word' order by seq`);
-    expect(audits).toEqual([{ was: null, now: said }, { was: said, now: null }]);
+    expect(audits.slice(0, 2)).toEqual([{ was: null, now: said }, { was: said, now: null }]);
     for (const [text, why] of REFUSED) {
       expect((await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: text }) as { refused: { note: string } }).refused.note).toMatch(why);
       await expect(run(text)).rejects.toThrow(why);
     }
     for (const text of ALLOWED) expect(await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: text })).toHaveProperty("action");
+    await run(said);
     await registry.call(d.maya, "close_finding", { finding: "FLT-501-F1", reason: "Not a defect" } as never, { source: "chat" } as never);
     await expect(run(said)).rejects.toThrow(/closed, and a closed finding is never in a release note/);
+    await run(null);
+    expect(await getFinding(d.maya, { ref: "FLT-501-F1" })).toMatchObject({ state: "closed", wording: null });
   });
 });

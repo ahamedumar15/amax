@@ -13,7 +13,7 @@ export const WordInput = z.object({ finding: ref, wording: z.string().trim().min
 type Word = z.infer<typeof WordInput>;
 const WHAT = "word for release notes";
 
-const PATH = /(?:^|[\s("'])(?:\.{1,2}[\\/]|[\\/]\w|[A-Za-z]:[\\/])|[A-Za-z_][\w.-]*[\\/][\w.-]*[A-Za-z_]|\b[\w-]{2,}\.[A-Za-z][A-Za-z0-9]{0,5}\b/;
+const PATH = /(?:^|[\s("'])(?:\.{1,2}[\\/]|[\\/]\w|[A-Za-z]:[\\/]|\.[A-Za-z][\w.-]*)|[A-Za-z_][\w.-]*[\\/][\w.-]*[A-Za-z_]|\b(?:[\w-]{2,}\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,6}|[\w-]\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{2,6})\b/;
 const CODE = /[`{}]|=>|->|::|==|!=|&&|\|\||\w\(\)|\b[a-z]{2,}[A-Z][a-z]|\b[a-z0-9]+_[a-z0-9_]+\b/;
 
 export function wordingRefusal(text: string | null) {
@@ -26,7 +26,7 @@ export function wordingRefusal(text: string | null) {
 const refusalOf = (f: Finding, wording: string | null) =>
   f.withdrawn ? `${f.proposalKey} was withdrawn`
   : f.severity === "minor" ? `${f.ref} is minor, and a minor finding is never in a release note`
-  : f.state === "closed" ? `${f.ref} is closed, and a closed finding is never in a release note` : wordingRefusal(wording);
+  : f.state === "closed" && wording !== null ? `${f.ref} is closed, and a closed finding is never in a release note` : wordingRefusal(wording);
 
 export const neutralLine = (severity: string, title: string) => `A ${severity} issue in ${title}`;
 export const customerLine = (f: { severity: string; wording: string | null }, title: string) => f.wording ?? neutralLine(f.severity, title);

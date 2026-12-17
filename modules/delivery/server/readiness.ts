@@ -8,7 +8,7 @@ import type { Phase } from "../contracts";
 export const isWithdrawn = (r: { withdrawn_at?: unknown; meta?: unknown }) =>
   Boolean(r.withdrawn_at) || String((r.meta as { withdrawn?: unknown } | null)?.withdrawn) === "true";
 /** The same rule in SQL, for a table or alias (`p`, or `delivery.proposal` when unaliased). */
-export const withdrawnIn = (t: "p" | "c" | "delivery.proposal") => sql.raw(`(${t}.withdrawn_at is not null or coalesce(${t}.meta->>'withdrawn', 'false') = 'true')`);
+export const withdrawnIn = (t: "p" | "delivery.proposal") => sql.raw(`(${t}.withdrawn_at is not null or coalesce(${t}.meta->>'withdrawn', 'false') = 'true')`);
 
 /**
  * Review 081 round 1 (B4): the attention rules, once. The list's chips and order (attention.ts), the agent's "Ready to
