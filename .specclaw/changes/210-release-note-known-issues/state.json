@@ -1,0 +1,9 @@
+{
+  "change": "210-release-note-known-issues",
+  "phase": "tasks",
+  "branch": "",
+  "phases": {
+    "proposal": {"status":"approved","at":"2026-12-17T09:59:49Z"},
+    "tasks": {"status":"done","at":"2026-12-17T10:00:56Z"}
+  }
+}
