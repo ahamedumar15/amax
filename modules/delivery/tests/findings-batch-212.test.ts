@@ -10,9 +10,10 @@ describe.skipIf(!hasDb)("212 a findings batch stores only the review (Postgres)"
   let d: Awaited<ReturnType<typeof reviewDb>>;
   beforeAll(async () => {
     d = await reviewDb();
-    await d.push(["610", "611", "612", "620", "621", "630", "631", "632"].map((n) => specRecord(n, reviewed(1, finding("a")), { phase: "building" })));
+    await d.push(["610", "611", "612", "620", "621", "622", "630", "631", "632"].map((n) => specRecord(n, reviewed(1, finding("a")), { phase: "building" })));
     await d.db.t.owner`update delivery.proposal set withdrawn_at = now(), withdraw_reason = 'Fictional test withdrawal', meta = meta || '{"withdrawn": true}' where key = 'FLT-620'`;
     await d.db.t.owner`update delivery.proposal set source = 'manual' where key = 'FLT-621'`;
+    await d.db.t.owner`update delivery.proposal set source = null where key = 'FLT-622'`;
   }, 120_000);
   afterAll(() => d?.db.t.drop());
 
@@ -32,12 +33,14 @@ describe.skipIf(!hasDb)("212 a findings batch stores only the review (Postgres)"
   });
 
   it.each([
-    ["a change the main batch would create", "699", [1, 0, 1]],
-    ["a withdrawn proposal", "620", [1, 1, 0]],
-    ["a key a hand-made proposal holds", "621", [0, 0, 1]],
-  ])("AC3 a preview and an apply of a findings batch agree on %s: [preview findings, apply findings, apply skips]", async (_, n, want) => {
-    const preview = await d.push([next(n)], { reviewOnly: true, dryRun: true });
-    const applied = await d.push([next(n)], { reviewOnly: true });
+    ["a change the main batch would create", "699", [1, 0, 1], {}, {}],
+    ["a withdrawn proposal", "620", [1, 1, 0], {}, {}],
+    ["a key another source holds", "621", [0, 0, 1], {}, {}],
+    ["a key an unreleased hand-made proposal holds, which the main batch moves aside", "622", [1, 0, 1], {}, {}],
+    ["a new change a branch says is released, which the main batch refuses", "640", [0, 0, 1], { phase: "released" }, { ref: "specclaw/640-change" }],
+  ])("AC3 a preview and an apply of a findings batch agree on %s: [preview findings, apply findings, apply skips]", async (_, n, want, o: object, push: object) => {
+    const preview = await d.push([next(n, o)], { reviewOnly: true, dryRun: true, ...push });
+    const applied = await d.push([next(n, o)], { reviewOnly: true, ...push });
     expect([preview.findings, applied.findings, applied.skipped.length]).toEqual(want);
   });
 

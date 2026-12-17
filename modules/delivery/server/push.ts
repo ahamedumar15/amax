@@ -22,7 +22,7 @@ import { commitTime, repoPhaseTimes, repoTime, storedPhasesFor } from "./repo-ti
 import { draftSyncTime } from "./sync-time";
 import { FULL_SHA } from "./ledger";
 import { ReviewInput } from "./review-input";
-import { newReviewChange, storeReview } from "./findings-sync";
+import { storeReview } from "./findings-sync";
 
 // 062: sync_specclaw, a repo's specclaw state pushed from a developer's machine. amax decides what it
 // accepts: the project's linked repo only, a person on the project (delivery:proposal:push, not the
@@ -141,13 +141,11 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext, dry = false) {
       if (!counts.skipped.includes(`${key}: ${text}`)) skip(key, [code, text]);
       continue;
     }
-    if (p.reviewOnly) {
-      // 212 review round 1: a preview rolled back the main batch, so a change it creates has no proposal here yet.
-      if (!cur) {
-        const taken = (await tx.execute(sql`select 1 from delivery.proposal where key = ${key}`)).length > 0;
-        if (dry && !taken && newReviewChange(r.review) === "findings") counts.findings++;
-        else if (!dry) skip(key, ["held", "review not stored: no proposal for it yet"]);
-      } else if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
+    // 212 AC-3: a findings batch stores only the review. Its preview has no proposal for a change the (rolled-back) main
+    // batch would create, so there it runs the main batch's own path for that change and keeps only the findings count.
+    if (p.reviewOnly && (cur || !dry)) {
+      if (!cur) skip(key, ["held", "review not stored: no proposal for it yet"]);
+      else if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
       continue;
     }
     if (r.commits?.length) timed.push({ key, commits: r.commits });
@@ -186,6 +184,7 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext, dry = false) {
     if (cur) counts.updated++;
     else counts.created++;
   }
+  if (p.reviewOnly) Object.assign(counts, { created: 0, updated: 0, unchanged: 0 });
   // 104 AC-4 to AC-8: hours from the commits, as drafts for their authors; only for days that have ended, each person's
   // day in their own zone, "now" by Delivery's clock (a pinned tenant's today).
   if (timed.length) {
