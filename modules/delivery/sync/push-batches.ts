@@ -4,9 +4,7 @@ export const MAX_BYTES = 1_000_000;
 const MAX_RECORDS = 200;
 const size = (x: unknown) => Buffer.byteLength(JSON.stringify(x));
 
-const withoutFindings = ({ review, ...r }: SpecRecord): SpecRecord => (review?.findings ? r : { ...r, review });
-
-const scopeOnly = (r: SpecRecord): SpecRecord => ({ ...r, review: r.review && { scope: r.review.scope, coveredBy: r.review.coveredBy } });
+const withoutFindings = (r: SpecRecord): SpecRecord => ({ ...r, review: r.review && { scope: r.review.scope, coveredBy: r.review.coveredBy } });
 const tooLarge = (dir: string) => `${dir}: review findings too large to send, so amax keeps the ones it has`;
 
 export function splitPush(records: SpecRecord[], maxBytes = MAX_BYTES): { records: SpecRecord[]; reviewBatches: SpecRecord[][]; notes: string[] } {
@@ -21,5 +19,5 @@ export function splitPush(records: SpecRecord[], maxBytes = MAX_BYTES): { record
     reviewBatches.at(-1)!.push(r);
     used += bytes;
   }
-  return { records: records.map((r) => (big.has(r.dir) ? scopeOnly(r) : withoutFindings(r))), reviewBatches, notes: [...big].map(tooLarge) };
+  return { records: records.map((r) => withoutFindings(r)), reviewBatches, notes: [...big].map(tooLarge) };
 }

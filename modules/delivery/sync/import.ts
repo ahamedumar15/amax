@@ -136,9 +136,9 @@ export async function syncSpecclaw(db: Db, ctx: ServiceContext, opts: { projectK
       result.skipped.push(`${d.key}: ${e.message}`);
       continue;
     }
-    // 212 AC-2: counted as the push counts it; a change whose only difference is its findings is not updated.
+    // 212 AC-2: counted as the push counts it: a new change's first findings too; a change whose only difference is its findings is not updated.
     const change = findingsStale.get(d.key);
-    if (change === "findings") result.findings++;
+    if (change === "findings" || (!cur && r.review?.findings)) result.findings++;
     if (!cur) result.created++;
     else if (change !== "findings" || !sameRecord(cur, d)) result.updated++;
   }

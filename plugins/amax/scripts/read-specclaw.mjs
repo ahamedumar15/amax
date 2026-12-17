@@ -427,8 +427,7 @@ var syncNotes = (records) => [...typeNotes(records), ...reviewNotes(records)];
 var MAX_BYTES = 1e6;
 var MAX_RECORDS = 200;
 var size = (x) => Buffer.byteLength(JSON.stringify(x));
-var withoutFindings = ({ review, ...r }) => review?.findings ? r : { ...r, review };
-var scopeOnly = (r) => ({ ...r, review: r.review && { scope: r.review.scope, coveredBy: r.review.coveredBy } });
+var withoutFindings = (r) => ({ ...r, review: r.review && { scope: r.review.scope, coveredBy: r.review.coveredBy } });
 var tooLarge = (dir) => `${dir}: review findings too large to send, so amax keeps the ones it has`;
 function splitPush(records, maxBytes = MAX_BYTES) {
   if (size(records) <= maxBytes) return { records, reviewBatches: [], notes: [] };
@@ -448,7 +447,7 @@ function splitPush(records, maxBytes = MAX_BYTES) {
     reviewBatches.at(-1).push(r);
     used += bytes;
   }
-  return { records: records.map((r) => big.has(r.dir) ? scopeOnly(r) : withoutFindings(r)), reviewBatches, notes: [...big].map(tooLarge) };
+  return { records: records.map((r) => withoutFindings(r)), reviewBatches, notes: [...big].map(tooLarge) };
 }
 
 // plugins/amax/scripts/src/read-specclaw.ts

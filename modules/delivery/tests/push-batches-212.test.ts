@@ -10,7 +10,7 @@ describe("212 a change whose findings alone are too large for one request", () =
     const max = 4_000;
     const out = splitPush([record("701", 2), record("702", 40), record("703", 3)], max);
     expect(out.notes).toEqual(["702-change: review findings too large to send, so amax keeps the ones it has"]);
-    expect(out.records.map((r) => [r.dir, r.review])).toEqual([["701-change", undefined], ["702-change", { scope: "change", coveredBy: null }], ["703-change", undefined]]);
+    expect(out.records.map((r) => [r.dir, r.review])).toEqual(["701", "702", "703"].map((n) => [`${n}-change`, { scope: "change", coveredBy: null }]));
     expect(out.reviewBatches.flat().map((r) => r.dir)).toEqual(["701-change", "703-change"]);
     expect(Math.max(...out.reviewBatches.map((b) => JSON.stringify(b).length))).toBeLessThanOrEqual(max);
   });

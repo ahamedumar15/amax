@@ -87,7 +87,7 @@ describe("209 CI carries each change's review findings", () => {
     expect(await run({ env: ENV, root, fetchImpl, out: o.out })).toBe(0);
     const sent = calls.map((c) => c.args.records as { dir: string; review?: { findings?: unknown[] } }[]);
     expect(calls.map((c) => [c.args.withdrawMissing, c.args.reviewOnly])).toEqual([[true, undefined], ...sent.slice(1).map(() => [false, true])]);
-    expect(sent[0].map((r) => [r.dir, r.review])).toEqual(dirs.map((d) => [d, undefined]));
+    expect(sent[0].map((r) => [r.dir, r.review])).toEqual(dirs.map((d) => [d, { scope: "change", coveredBy: null }]));
     expect(sent.slice(1).flat().map((r) => [r.dir, r.review!.findings!.length])).toEqual(dirs.map((d) => [d, 900]));
     expect(Math.max(...calls.map((c) => JSON.stringify(c.args.records).length))).toBeLessThanOrEqual(1_000_000);
     expect(o.warnings).toEqual(["FLT-101: released comes from Prod deployments", "FLT-103: key held by 103-other"]);

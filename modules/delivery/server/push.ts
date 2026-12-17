@@ -101,7 +101,7 @@ const unchanged = (cur: Stored, d: Parameters<typeof fingerprint>[0] & { phase: 
   fingerprint({ title: cur.title as string, phase: cur.phase === "released" ? d.phase : (cur.phase as string), tasksDone: Number(cur.tasks_done), tasksTotal: Number(cur.tasks_total), tasks: cur.tasks as Task[], meta: cur.meta as Stored }) === fingerprint(d);
 
 /** The push's writes in `tx`; the caller commits them (apply) or rolls them back (preview). */
-async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
+async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext, dry = false) {
   const [project] = await tx.execute(sql`select * from delivery.project where id = ${p.projectId} for update`);
   // Checked on the locked row, so a relink can't slip between this check and the writes.
   if (!project.repo_url) throw new RepoRefused(`${p.projectKey} has no linked repo: ask its PM to link ${p.repoUrl}`);
@@ -114,7 +114,8 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
   const dupes = duplicateNumbers(p.records);
   const skip = (key: string, [code, text]: [Code, string]) => {
     counts.skipped.push(`${key}: ${text}`);
-    if (!(code === "released" || (!onDefault && (code === "back" || code === "stale")))) counts.needsReview = true;
+    // 212 review round 1: a findings batch repeats the main batch's skips, which that batch's row already shows.
+    if (!p.reviewOnly && !(code === "released" || (!onDefault && (code === "back" || code === "stale")))) counts.needsReview = true;
   };
   // A branch that names none of the changes (detached HEAD, another default branch) syncs nothing: say so.
   if (!onDefault && !mine.length) skip(p.ref, ["nomatch", `not the default branch (${String(project.repo_default_ref)}) and no change is named ${own}`]);
@@ -141,7 +142,11 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
       continue;
     }
     if (p.reviewOnly) {
-      if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
+      // 212 review round 1: a preview rolled back the main batch, so a change it creates has no proposal here yet.
+      if (!cur || isWithdrawn(cur)) {
+        if (dry && r.review?.findings) counts.findings++;
+        else skip(key, ["held", "review not stored: no proposal for it yet"]);
+      } else if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
       continue;
     }
     if (r.commits?.length) timed.push({ key, commits: r.commits });
@@ -260,7 +265,7 @@ class Preview extends Error {
 const preview = (ctx: ServiceContext, p: Plan) =>
   getRuntime().db.transaction(async (tx) => {
     await setTenant(tx, ctx.tenantId);
-    throw new Preview((await applyPush(tx, p, ctx)).counts);
+    throw new Preview((await applyPush(tx, p, ctx, true)).counts);
   }).then(() => { throw new Error("unreachable"); }, (e: unknown) => { if (e instanceof Preview) return e.counts; throw e; });
 
 /** sync_specclaw: preview (dryRun, the default) or apply a push, after amax's checks. */
