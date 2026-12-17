@@ -69,6 +69,7 @@ Review: CLEAN — 3 rounds, final pass 636660ce36, models opus/opus; last round 
 - Round 1 (a5a133f5): 0/2/0 — findings counted twice in a split push when the scope moved too (B1); a findings-only push stored as 0 updated with no findings column (B3). Both fixed in 636660ce with tests.
 - Round 2: clean, 2 minors to `follow-ups.md`.
 - Final pass: clean. It also names one pre-existing major, left for a follow-up change: a review batch is checked for duplicate numbers on its own, so one change of a duplicate pair the full push refused could still be written by its review batch (`sync/push-batches.ts:13`). Minors in `follow-ups.md`.
+- 2026-12-17: the pre-existing major is a false positive. The reader flags every record of a duplicate pair `duplicate: true` (`sync/specclaw.ts:182`) and `splitPush` keeps the flag, so the review batch skips the change as the first batch did. Ticked in `follow-ups.md`; the remaining minors go to 212.
 
 Quality: 824 → 824 duplicated lines (lizard not_run)
 

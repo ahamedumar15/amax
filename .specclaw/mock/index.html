@@ -5088,6 +5088,30 @@ preview: 0 created · 3 updated · 0 withdrawn · 41 unchanged · 1 skipped
   note 061-shared-tags: follow-ups.md can't be read, so its findings are left as they are</pre>
   <p class="muted" style="font-size:12.5px">ORB-060 changed both its phase and its findings: it is one of the 3 updated and one of the 3 changes in findings. The other two in findings are ORB-058 (held at a later phase in amax) and ORB-062.</p>
 </section>
+<section data-change="212-findings-sync-hardening" id="212-findings-sync-hardening" data-roles="admin leadership pm engineer" data-title="Sync: findings batch rows" data-nav="no" data-icon="rocket" data-parent="001-amax-foundation-project">
+  <h1>Review findings sync: the findings batch and its row</h1>
+  <p class="lede">212 (follow-ups from 209 and 211): the Repo sync card, the CI log and one chat refusal. Fictional data (Orbit Notes).</p>
+
+  <h2 style="margin-top:20px">1. Repo sync card, a split push of 4f2a9c1</h2>
+  <div class="card" style="font-size:13px">
+    <div style="display:flex;gap:12px;align-items:baseline"><span class="chip good">Applied</span><b>main 4f2a9c1</b><span class="muted">Dec 17, 09:12 · CI for Priya Ranasinghe</span></div>
+    <div style="margin:4px 0 10px 0">1 created · 3 updated · 41 unchanged · 1 skipped</div>
+    <div style="display:flex;gap:12px;align-items:baseline"><span class="chip good">Applied</span><b>main 4f2a9c1</b><span class="muted">Dec 17, 09:12 · CI for Priya Ranasinghe</span></div>
+    <div style="margin:4px 0 0 0"><s class="muted">0 created · 0 updated · 2 unchanged · findings on 3 changes</s> → findings on 3 changes</div>
+  </div>
+
+  <h2 style="margin-top:20px">2. CI log</h2>
+  <pre class="card" style="font-size:12.5px;white-space:pre-wrap;margin:0">amax sync: https://git.example/orbit-notes.git @ main 4f2a9c1  →  ORB
+  1 created · 3 updated · 0 withdrawn · 41 unchanged · 1 skipped
+  findings: 3 changes
+::warning::ORB-063: key held by another folder           (reported only by the findings batch; was dropped)
+::notice::064-offline-sync: review findings too large to send, so amax keeps the ones it has</pre>
+  <p class="muted" style="font-size:12.5px">ORB-065 only moved its Review line to covered-by: it is one of the 3 updated, not a findings change.</p>
+
+  <h2 style="margin-top:20px">3. Chat</h2>
+  <div class="card" style="font-size:13px"><b>You:</b> close ORB-012-F4<br><b>amax:</b> There's no finding ORB-012-F4 you can close or reopen.</div>
+  <p class="muted" style="font-size:12.5px">Same answer whether ORB-012-F4 doesn't exist or is on a project whose releases you don't manage.</p>
+</section>
 
 <!-- ================= 160 Top contributor: Shipped and Time tabs ================= -->
 <section data-change="160-top-contributor-tabs" id="160-top-contributor-tabs" data-roles="all" data-title="Top contributor tabs" data-nav="no" data-parent="001-amax-foundation">
