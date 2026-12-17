@@ -37,10 +37,43 @@ What changes on screen, and where to see it: [`212-findings-sync-hardening`](../
 - [x] `T5` — CI warns a skip only a findings batch reports, once; `splitPush` leaves out a change's findings over 1 MB with a note, shown by the plugin and CI (AC-4, AC-5)
   Files: scripts/specclaw-sync-ci.mjs, modules/delivery/sync/push-batches.ts, plugins/amax/scripts/src/read-specclaw.ts, plugins/amax/scripts/read-specclaw.mjs, packages/testing/tests/specclaw-sync-ci.test.ts
   Depends: T4
-- [~] `T6` — Docs and the review loop at verify: the README on refs and a rekey, SKILL.md on findings batches; fix what the rounds find, with a test for each (all ACs)
+- [x] `T6` — Docs and the review loop at verify: the README on refs and a rekey, SKILL.md on findings batches; fix what the rounds find, with a test for each (all ACs)
   Files: modules/delivery/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, modules/delivery/, scripts/, plugins/amax/
   Depends: T1, T2, T3, T4, T5
 
 ## Verify
+
+**Verdict:** PASS
+
+- AC-1: pass — `finding-refusal-212.test.ts`: kasun gets the same words for F99 (no such finding) and F1 (a project whose releases they can't manage), through the propose step and the run. This is for consistency, not security: delivery read access is scoped only by legal entity and department, so `get_finding` already shows findings, as the README says.
+- AC-2: pass — `findings-count-212.test.ts` runs one table through the push and the self-sync, each on its own DB. The rows: a finding moved; only the scope moved (`updated`); a phase change plus a finding; nothing; a new change with findings; a new change whose review found nothing; a new change with no findings sent. `findings-batch-212.test.ts` also counts a split push's scope-only move once, as `updated`. The round 1 and round 2 variants fail on the code before each fix.
+- AC-3: pass — `findings-batch-212.test.ts`: a `reviewOnly` push stores only the review, and its Repo sync row reads "findings on N changes". A preview's findings batch now gives the same counts and skips as the apply for:
+  - a change not in the repo;
+  - a withdrawn proposal;
+  - a proposal from another source;
+  - a hand-made proposal with no source;
+  - a new change already released, pushed from a branch.
+
+  The last two rows (round 3) fail on c9018d96. The batch's skips (a shared number, an unreadable record, a branch's key conflict) don't set "needs you". `specclaw-sync-ci.test.ts`: CI and the plugin send their findings batches with `reviewOnly: true`.
+- AC-4: pass — `specclaw-sync-ci.test.ts` 209 split test: CI warns once about the "FLT-103: key held by 103-other" skip, which only the findings batch reports.
+- AC-5: pass — `push-batches-212.test.ts`: with max 4000, a change whose findings alone are too large goes without them, with the note, and no batch is over the limit.
+- AC-6: pass — the delivery README covers refs following the key, audit rows keeping the finding id, the counting rule, `reviewOnly`, oversized findings, and AC-1 being consistency. SKILL.md covers findings batches with `reviewOnly`, and records that keep scope and covered-by.
+
+Commands:
+- `vitest` modules/delivery: 1075/1077. Both failures are known on Windows: the `releases.test.ts` path separators, and the `create-project-surfaces` timeout under load, which passes alone.
+- `vitest` packages/testing specclaw-sync-ci: 13/13.
+- `tsc --noEmit`: modules/delivery 0, apps/web 0.
+- `node scripts/check-graph.mjs`: only the deliberate R7 fixture.
+- `specclaw-preset-check .`: 5154 repo-wide (5145 before). The 9 new ones are `// 212 …` change-reference comments in existing files that already use that style. None are in this change's new files.
+- `specclaw-quality-scan . --gate`: exit 2, lizard not_run; jscpd 824 duplicated lines.
+- `specclaw-verify size`: 156 production lines against e6038620 (cap 400).
+- Screenshots: none. The only screen change is the Repo sync card's row text for a findings batch ("findings on N changes"). The mock section shows the CLI output, which matches.
+
+Review: CLEAN — 9 rounds, final pass 5f29e0be35, models opus/opus; last round 0/0/0 b/M/m; fix proof not proven: no review.test_command configured, so no test could prove the fix
+- 4 counted passes (cap 5). Rounds 2, 5, 6, 7 and 8 were not_run. The done-guard hook fired inside the reviewer session for 209 and 211, which changed in 2bb79b22 after `e6038620`, and its reply replaced the findings JSON. The final pass ran with base `2bb79b22`, 212's propose commit, which has no code, so it still covers all of 212's code.
+- Round 1 (5d561a25): 0/3/1. Findings: the self-sync missed a new change's findings; a split push didn't count a scope-only move; a preview's findings batch counted 0 for new changes; findings-batch skips set "needs you". Fixed in b7f5d182.
+- Round 3 (b7f5d182): 0/2/1. Findings: the preview kept its own copy of the first-sync rule; only the named cases were tested. Fixed in c9018d96 with one `changeOf` rule and variant tests.
+- Round 4 (c9018d96): 0/1/0. Finding: the preview's create check didn't match the main batch for a hand-made proposal with no source, or for a released new change on a branch. Fixed in 5f29e0be: the preview runs the main batch's own path.
+- Round 9, final pass: clean in both the review and design passes. Two minors from not-run round 7's review pass are in `follow-ups.md`.
 
 Quality: 824 → 824 duplicated lines (lizard not_run)
