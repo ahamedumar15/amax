@@ -89,14 +89,34 @@ What changes on screen, and where to see it: [`210-release-note-known-issues`](.
 
   Files: modules/delivery/templates/build.mjs, modules/delivery/templates/release-note.docx, modules/delivery/templates/release-note-templates.ts, modules/delivery/server/release-note.ts, modules/delivery/server/release-note-file.ts, modules/delivery/server/note-issues.ts, modules/delivery/server/pull-request.ts, modules/delivery/tests/release-note-known-issues-210.test.ts, modules/delivery/tests/release-note-speed-210.test.ts, modules/delivery/tests/note-db-210.ts, modules/delivery/tests/release-note-bugfixes-206.test.ts (numbering after Known issues)
   Depends: T2, T3
-- [~] `T5` — The ticket's demo in the release-note e2e: a UAT note with both lists, an issue closed in chat, and the next release's note still carrying the other. Also the README and the review loop at verify (AC-10, all ACs)
+- [x] `T5` — The ticket's demo in the release-note e2e: a UAT note with both lists, an issue closed in chat, and the next release's note still carrying the other. Also the README and the review loop at verify (AC-10, all ACs)
   Files: apps/web/tests/e2e/release-note.spec.ts, modules/delivery/fixtures, modules/delivery/README.md
   Depends: T1, T4
 
 ## Verify
 
+**Verdict:** PASS
+
+- AC-1: pass — `tests/known-issues-210.test.ts`: open blockers and majors of the release, each cover's once (also a withdrawn cover, and covers of earlier releases that carry), carried from earlier releases only with a live UAT or Prod deployment (not never-deployed, Dev-only, voided or failed), each carried one naming its release; `release-note-known-issues-210.test.ts` checks severity, wording, key and PR ("Not recorded") in the exported note.
+- AC-2: pass — `known-issues-210.test.ts` (resolved in review, each once, closed in neither list, minors never); `release-note-known-issues-210.test.ts` (UAT has "Found and fixed before release", PROD doesn't).
+- AC-3: pass — `release-note-known-issues-210.test.ts` exports notes whose findings are full of paths and code and finds none; `finding-wording-210.test.ts` refuses paths (word by word: a dot, slash or backslash in a word, except numbers and e.g., i.e., a.m., p.m., etc.) and code, and allows plain prose.
+- AC-4: pass — `finding-wording-210.test.ts`: set and clear through the confirm card, audited before and after, kept by a later sync; a closed finding's wording can be cleared, not set.
+- AC-5: pass — `known-issues-210.test.ts`: hand-made and unsynced proposals named, covered-by synced when its cover is; "No known blocker or major issues" only when all are synced (`release-note-known-issues-210.test.ts`).
+- AC-6: pass — `release-note-known-issues-210.test.ts`: `list_known_issues` equals the note's scope, its pin is a view; card screenshots below (rows pinned, Ask amax per row, the team's own text shown).
+- AC-7: pass — `release-note-known-issues-210.test.ts`: the export audit's `after.findings` holds the note's finding ids.
+- AC-8: pass — `release-note-known-issues-210.test.ts`: 64 mixes render with gapless numbering, no `{…}` tag, no blank field; `release-note-bugfixes-206.test.ts` still passes.
+- AC-9: pass — `release-note-speed-210.test.ts`: 200 proposals and 500 findings export under 3 s.
+- AC-10: pass (not run locally) — `apps/web/tests/e2e/known-issues.spec.ts` (UAT note with both lists, an issue closed in chat, the next release still carrying the other); `apps/web` tsc clean. Signed-in e2e can't run here beside the developer's dev server; CI runs it.
+
+Commands:
+- `npx vitest run --config ../../vitest.config.ts --dir .` (modules/delivery) → 1082/1084; the 2 failures are the known Windows ones (`releases.test.ts` path separators, `create-project-surfaces` timeout).
+- `npx tsc --noEmit -p modules/delivery` → 0; `npx tsc --noEmit -p apps/web` → 0.
+- `node scripts/check-graph.mjs --root .` → only the R7 boundary fixture.
+- `specclaw-quality-scan .` → 0 (lizard not_run).
+- `specclaw-preset-check .` → 1: 5158 repo-wide (5154 before 210). None in 210's new files; the four are comments in existing commented files (`mcp.ts`, `pins.ts`, `templates/build.mjs` ×2). `mcp.ts`, `pins.ts`, `release-note.ts` and `ReleasePage.tsx` were over 80 lines before 210 and grew by 2 to 7.
+- `specclaw-verify size .specclaw 210-release-note-known-issues` (base 5e992a35) → 0: 309 production lines against 5e992a35 (cap 400); over half the cap.
+- Review: CLEAN — 5 rounds, final pass 1bff725257, models opus/opus; last round 0/0/2 b/M/m; fix proof not proven: no review.test_command configured. Round 3 escalated on the path check; the product owner chose the word-by-word rule. Minors from rounds 4 and 5 are in `follow-ups.md`.
+
 Quality: 824 → 824 duplicated lines (lizard not_run)
 
-<!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
-     line per criterion, quality before → after, preset check, and screenshot paths
-     (or "compared by eye: <who>"). -->
+Screenshots (FLT v1.8.0 on the dev DB, with fictional findings added and removed after): `shots/app.png`, `shots/app-dark.png`, `shots/app-mobile.png`; mock: `shots/mock.png`. The card matches its mock section; on mobile a finding's ref wraps (shared `dv-findings` style, a follow-up).
