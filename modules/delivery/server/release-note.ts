@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Viewer } from "@amax/auth";
-import { unsuccessfulDeployment } from "../contracts";
+import { liveDeployment } from "./deployment-status";
 import { getRelease, read, type ReleaseRef } from "./queries";
 import { clockOf } from "./clock";
 import { categoryLabel, dayLabel, releaseDay } from "./release-status";
@@ -26,7 +26,7 @@ type Env = { name: string; isProd: boolean; url?: string | null };
 /** 205 AC-6, AC-7: the environments that complete a note's category. */
 const servesNote = (envs: Env[], env: NoteEnv) => envs.filter((e) => categoriesOf(e.name, e.isProd).includes(env));
 
-const liveDeployments = <D extends Deployment>(history: D[]) => history.filter((d) => !d.voidedAt && !unsuccessfulDeployment(d.status));
+const liveDeployments = <D extends Deployment>(history: D[]) => history.filter(liveDeployment);
 
 /** The live deployments a note lists, newest first: to the environments that complete its category (release tracking's rule). */
 export function noteDeployments<D extends Deployment>(history: D[], envs: Env[], env: NoteEnv): D[] {

@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
 import type { Viewer } from "@amax/auth";
 import type { Tx } from "@amax/db";
-import { UNSUCCESSFUL } from "../contracts";
-import { customerLine } from "./finding-wording";
+import { liveDeployment } from "./deployment-status";
 import { refOf } from "./findings";
 import { read } from "./queries";
 import { withdrawnIn } from "./readiness";
+import { categoriesOf } from "./release-tracking";
 
 export type KnownIssue = {
   id: string; ref: string; severity: "blocker" | "major"; text: string; wording: string | null; line: string;
@@ -13,23 +13,29 @@ export type KnownIssue = {
 };
 export type KnownIssues = { known: KnownIssue[]; fixed: KnownIssue[]; unavailable: string[] };
 
+export const neutralLine = (severity: string, title: string) => `A ${severity} issue in ${title}`;
+const customerLine = (f: { severity: string; wording: string | null }, title: string) => f.wording ?? neutralLine(f.severity, title);
+
 const issueOf = (r: Record<string, unknown>): KnownIssue => ({
   id: r.id as string, ref: refOf(r.key as string, r.number), severity: r.severity as KnownIssue["severity"], text: r.body as string, wording: (r.wording as string | null) ?? null,
   line: customerLine({ severity: r.severity as string, wording: (r.wording as string | null) ?? null }, r.title as string),
   proposalId: r.pid as string, proposalKey: r.key as string, title: r.title as string, pr: (r.pr as string | null) ?? null, from: r.here ? null : (r.version as string),
 });
 
-const live = sql.raw(`exists (select 1 from delivery.deployment d join delivery.environment e on e.id = d.environment_id where d.release_id = w.id
-  and (lower(e.name) = 'uat' or e.is_prod) and d.voided_at is null and d.status not in (${UNSUCCESSFUL.map((s) => `'${s}'`).join(", ")}))`);
+const EARLIER = (releaseId: string) => sql`
+  select w.id, d.status, d.voided_at as "voidedAt", e.name, e.is_prod as "isProd" from delivery.release r
+  join delivery.release w on w.project_id = r.project_id and w.created_at < r.created_at
+  join delivery.deployment d on d.release_id = w.id join delivery.environment e on e.id = d.environment_id where r.id = ${releaseId}`;
+const reachedUatOrProd = (d: Record<string, unknown>) => liveDeployment(d as { status: string; voidedAt: Date | null }) && categoriesOf(String(d.name), Boolean(d.isProd)).some((c) => c !== "dev");
 const COVER = sql`join delivery.project j on j.id = p.project_id
   left join delivery.proposal c on p.review_scope = 'covered-by' and c.project_id = p.project_id and c.key = j.key || '-' || substring(p.review_covered_by from '^[0-9]+')`;
 
-const FINDINGS = (releaseId: string) => sql`
+const FINDINGS = (releaseId: string, carried: string[]) => sql`
   with w as (select w.id, w.version, w.created_at, w.id = r.id as here from delivery.release r
-      join delivery.release w on w.project_id = r.project_id and (w.id = r.id or (w.created_at < r.created_at and ${live})) where r.id = ${releaseId}),
+      join delivery.release w on w.project_id = r.project_id and (w.id = r.id or w.id = any(${`{${carried.join(",")}}`}::uuid[])) where r.id = ${releaseId}),
     own as (select p.id, w.here, w.version, w.created_at from delivery.proposal p join w on p.release_id = w.id where not ${withdrawnIn("p")}),
-    covers as (select distinct c.id, true as here, null::text as version, (select created_at from w where here) as created_at from delivery.proposal p ${COVER}
-      where p.release_id = ${releaseId} and not ${withdrawnIn("p")} and c.id is not null and c.id not in (select id from own)),
+    covers as (select distinct on (c.id) c.id, w.here, w.version, w.created_at from delivery.proposal p join w on p.release_id = w.id ${COVER}
+      where not ${withdrawnIn("p")} and c.id is not null and c.id not in (select id from own) order by c.id, w.here desc, w.created_at desc),
     x as (select * from own union all select * from covers)
   select f.id, f.number, f.severity, f.state, f.body, f.wording, p.id as pid, p.key, p.title, p.meta->>'pr' as pr, x.here, x.version
   from x join delivery.proposal p on p.id = x.id join delivery.finding f on f.proposal_id = p.id and f.severity in ('blocker', 'major')
@@ -43,10 +49,14 @@ const UNSYNCED = (releaseId: string) => sql`
   order by p.key`;
 
 export async function knownIssuesOf(tx: Tx, releaseId: string): Promise<KnownIssues> {
-  const rows = await tx.execute(FINDINGS(releaseId));
+  const carried = [...new Set((await tx.execute(EARLIER(releaseId))).filter(reachedUatOrProd).map((d) => d.id as string))];
+  const rows = await tx.execute(FINDINGS(releaseId, carried));
   const unsynced = await tx.execute(UNSYNCED(releaseId));
   return { known: rows.filter((r) => r.state === "open").map(issueOf), fixed: rows.filter((r) => r.state === "resolved").map(issueOf), unavailable: unsynced.map((r) => r.key as string) };
 }
+
+export const printedCover = async (tx: Tx, proposalId: string) =>
+  (await tx.execute(sql`select 1 from delivery.proposal p ${COVER} where c.id = ${proposalId} and p.release_id is not null and not ${withdrawnIn("p")} limit 1`)).length > 0;
 
 export const listKnownIssues = (v: Viewer, releaseId: string) =>
   read(v, async (tx) => {

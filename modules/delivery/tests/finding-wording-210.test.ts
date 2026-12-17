@@ -23,8 +23,12 @@ const REFUSED = [
   ["Export ignores the .env settings", /file or path/],
   ["Export fails in a.ts", /file or path/],
   ["Export can't open archive.7z", /file or path/],
+  ["Export fails in a.c and x.h", /file or path/],
+  ["Export skips m.R scripts", /file or path/],
+  ["Export can't open .7z files", /file or path/],
+  ["Export fails (see “lib/notes”)", /file or path/],
 ] as const;
-const ALLOWED = ["Some item(s) may be missing from an export.", "Works on iPhone; not yet on iPad.", "Exports to PowerPoint and YouTube are slow.", "Exports under 5 MB (< 1 minute) are fine.", "Use e.g. the menu, i.e. Settings.", "Version 1.2 runs at 9 a.m. daily."];
+const ALLOWED = ["Some item(s) may be missing from an export.", "Works on iPhone; not yet on iPad.", "Exports to PowerPoint and YouTube are slow.", "Exports under 5 MB (< 1 minute) are fine.", "Use e.g. the menu, i.e. Settings.", "Version 1.2 runs at 9 a.m. daily.", "Wait... then retry (e.g., at 5 p.m.), etc."];
 
 describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", () => {
   let d: Awaited<ReturnType<typeof reviewDb>>;
