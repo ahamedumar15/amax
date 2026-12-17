@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "@amax/db/testdb";
 import { mcpTools } from "../mcp";
+import { knownIssuesPin } from "../pins";
 import { ctxFor } from "../server/context";
 import { wordFinding } from "../server/finding-wording";
 import type { KnownIssues } from "../server/known-issues";
@@ -46,13 +47,13 @@ describe.skipIf(!hasDb)("210 the release note's known issues and found-and-fixed
     }
   });
 
-  it("AC6 the release page's card and get_release_note give the same lists as the note", async () => {
-    const scope = (await releaseScopeOf(d.maya, (await getRelease(d.maya, "FLT", "v2.0.0"))!))!;
-    const [uat, prod] = [await tool("uat"), await tool("prod")];
-    expect(uat.issues).toEqual(scope.issues);
-    expect(uat.fields.known.map((k) => k.line)).toEqual(scope.issues.known.map((i) => i.line));
-    expect([uat.fields.found.length, prod.fields.found.length]).toEqual([1, 0]);
-    const card = renderToStaticMarkup(createElement(KnownIssuesCard, { issues: scope.issues, manage: true, pin: { label: "x", tool: "get_release", args: {} } }));
+  it("AC6 the release page's card, its pin (list_known_issues, a view) and get_release_note give the same lists as the note", async () => {
+    const r = (await getRelease(d.maya, "FLT", "v2.0.0"))!;
+    const [scope, uat, prod, pin] = [(await releaseScopeOf(d.maya, r))!, await tool("uat"), await tool("prod"), knownIssuesPin(r)];
+    expect([uat.issues, uat.fields.known.map((k) => k.line), uat.fields.found.length, prod.fields.found.length]).toEqual([scope.issues, scope.issues.known.map((i) => i.line), 1, 0]);
+    const pinned = mcpTools.find((t) => t.name === pin.tool)!;
+    expect([pinned.pin, await pinned.run(d.maya as never, pin.args as never, "mcp")]).toEqual(["view", { releaseId: r.id, projectKey: "FLT", version: "v2.0.0", ...scope.issues }]);
+    const card = renderToStaticMarkup(createElement(KnownIssuesCard, { issues: scope.issues, manage: true, pin }));
     for (const i of [...scope.issues.known, ...scope.issues.fixed]) for (const s of [i.ref, i.text, i.line]) expect(card).toContain(s.replace(/'/g, "&#x27;"));
     expect(card).toMatch(/Ask to word it/);
   });

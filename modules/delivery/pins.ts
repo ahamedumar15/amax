@@ -19,6 +19,8 @@ export const projectPin = (p: { id: string; name: string }): PinRef => ({ label:
 export const metricsPin = (label: string, project?: { key: string; name: string }): PinRef =>
   ({ label: project ? `${project.name} ${label.toLowerCase()}` : label, tool: "get_proposal_metrics", args: project ? { projectKey: project.key } : {} });
 export const proposalPin = (p: Proposal): PinRef => ({ label: `${p.key} ${p.title}`, tool: "get_proposal", args: { proposalId: p.id } });
+/** 210 review round 1: the release page's Known issues card, a view read by list_known_issues. */
+export const knownIssuesPin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version} · known issues`, tool: "list_known_issues", args: { releaseId: r.id } });
 export const releasePin = (r: Release): PinRef => ({ label: `${r.projectName} ${r.version}`, tool: "get_release", args: { releaseId: r.id } });
 /** 205 review round 2: the "Verified, not in any release" card is the project's list, a view read by list_unattributed_proposals. */
 export const unattributedPin = (r: Pick<Release, "projectKey" | "projectName">): PinRef =>

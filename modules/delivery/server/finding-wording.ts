@@ -6,15 +6,15 @@ import { defineService } from "@amax/core/server";
 import { ToolError } from "@amax/mcp";
 import type { Finding } from "./findings";
 import { CLOSE, lockedFor, ref, visibleFinding } from "./finding-state";
+import { getProposal } from "./queries";
 import { invalid } from "./refusal";
 
 export const WordInput = z.object({ finding: ref, wording: z.string().trim().min(3).max(300).nullable() });
 type Word = z.infer<typeof WordInput>;
 const WHAT = "word for release notes";
 
-const EXT = "[cm]?[jt]sx?|py|sql|json|ya?ml|md|css|html|go|rs|java|cs|rb|sh|toml|docx?";
-const PATH = new RegExp(String.raw`(?:^|[\s("'])(?:\.{1,2}/|/\w|[A-Za-z]:\\)|\b[\w.-]+(?:[\\/][\w.-]+)+\.\w{1,5}\b|\b[\w-]+(?:/[\w-]+){2,}|\b[\w-]+\.(?:${EXT})\b`, "i");
-const CODE = /[`{}<>;=$|]|\w\(|::|\[\]|\b[a-z]+[A-Z]\w*|\b[a-z0-9]+_[a-z0-9_]+\b|\b[A-Z][a-z]+[A-Z]\w*/;
+const PATH = /(?:^|[\s("'])(?:\.{1,2}[\\/]|[\\/]\w|[A-Za-z]:[\\/])|[A-Za-z_][\w.-]*[\\/][\w.-]*[A-Za-z_]|\b[\w-]{2,}\.[A-Za-z][A-Za-z0-9]{0,5}\b/;
+const CODE = /[`{}]|=>|->|::|==|!=|&&|\|\||\w\(\)|\b[a-z]{2,}[A-Z][a-z]|\b[a-z0-9]+_[a-z0-9_]+\b/;
 
 export function wordingRefusal(text: string | null) {
   if (text === null) return null;
@@ -24,7 +24,9 @@ export function wordingRefusal(text: string | null) {
 }
 
 const refusalOf = (f: Finding, wording: string | null) =>
-  f.withdrawn ? `${f.proposalKey} was withdrawn` : f.severity === "minor" ? `${f.ref} is minor, and a minor finding is never in a release note` : wordingRefusal(wording);
+  f.withdrawn ? `${f.proposalKey} was withdrawn`
+  : f.severity === "minor" ? `${f.ref} is minor, and a minor finding is never in a release note`
+  : f.state === "closed" ? `${f.ref} is closed, and a closed finding is never in a release note` : wordingRefusal(wording);
 
 export const neutralLine = (severity: string, title: string) => `A ${severity} issue in ${title}`;
 export const customerLine = (f: { severity: string; wording: string | null }, title: string) => f.wording ?? neutralLine(f.severity, title);
@@ -47,7 +49,8 @@ export async function proposeWord(v: Viewer, a: Word) {
 
 export async function wordCard(v: Viewer, a: Word): Promise<ToolCard> {
   const f = await visibleFinding(v, a.finding, WHAT);
+  const proposal = await getProposal(v, { proposalId: f.proposalId });
   const title = a.wording ? `Word ${a.finding} for release notes` : `Clear the wording of ${a.finding}`;
-  const lines = [{ label: "Finding", value: f.text }, { label: "In release notes", value: a.wording ?? `the neutral line, ${neutralLine(f.severity, "its proposal")}` }];
+  const lines = [{ label: "Finding", value: f.text }, { label: "In release notes", value: a.wording ?? `the neutral line, ${neutralLine(f.severity, proposal?.title ?? f.proposalKey)}` }];
   return { title, lines, look: { kind: "Word a known issue", subject: title, confirm: a.wording ? "Use wording" : "Clear wording", done: `Done: ${a.finding} ${a.wording ? "has its wording" : "uses the neutral line"}` } };
 }

@@ -3,7 +3,7 @@ import type { ScreenProps } from "@amax/core";
 import { facet, PinButton } from "@amax/ui";
 import { projectHref, proposalHref, releaseHref } from "../contracts";
 import { ProjectTabs } from "./ProjectHeader";
-import { deploymentPin, historyPin, proposalPin, unattributedPin } from "../pins";
+import { deploymentPin, historyPin, knownIssuesPin, proposalPin, unattributedPin } from "../pins";
 import { getProject, getRelease, listEnvironments } from "../server/queries";
 import { categoryLabel, dayLabel } from "../server/release-status";
 import { AskButton } from "./AskButton";
@@ -60,7 +60,7 @@ export function ReleaseBody({ viewer, release, envs, scope }: { viewer: Viewer; 
         </div>
       </div>
       {scope && <UnattributedCard scope={scope} name={release.projectKey} pin={unattributedPin(release)} releasePin={ref} canEdit={canEdit} />}
-      {scope && <KnownIssuesCard issues={scope.issues} manage={canEdit} pin={pin("known issues")} />}
+      {scope && <KnownIssuesCard issues={scope.issues} manage={canEdit} pin={knownIssuesPin(release)} />}
       <div className="cols even">
         <ReleaseDeployments envs={envs} history={release.history} completingId={release.completingDeploymentId} name={name} canDeploy={canDeploy}
           deployPin={(d) => deploymentPin({ ...release, ...d })}

@@ -15,7 +15,13 @@ const REFUSED = [
   ["Export fails when exportNotes() runs", /code/],
   ["Export fails when retry_count is 0", /code/],
   ["Export fails: `notes` is empty", /code/],
+  ["Export crashes in Main.php", /file or path/],
+  ["Export fails under C:\\notes\\export", /file or path/],
+  ["Export fails under lib\\notes\\save", /file or path/],
+  ["Export fails in server/notes", /file or path/],
+  ["Export reads config.xml twice", /file or path/],
 ] as const;
+const ALLOWED = ["Some item(s) may be missing from an export.", "Works on iPhone; not yet on iPad.", "Exports to PowerPoint and YouTube are slow.", "Exports under 5 MB (< 1 minute) are fine."];
 
 describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", () => {
   let d: Awaited<ReturnType<typeof reviewDb>>;
@@ -26,12 +32,13 @@ describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", 
   }, 120_000);
   afterAll(() => d?.db.t.drop());
 
-  it("AC4 sets and clears it through the confirm card, audited before and after, kept by a later sync; paths and code are refused", async () => {
+  it("AC4 sets and clears it through the confirm card, audited before and after, kept by a later sync; paths and code are refused, plain prose isn't", async () => {
     const said = "Notes added while an export is running aren't included in it.";
     expect(await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: said })).toMatchObject({ action: { look: { confirm: "Use wording" }, lines: expect.arrayContaining([{ label: "In release notes", value: said }]) } });
     await run(said);
     await d.push([specRecord("501", reviewed(2, finding("a", { lastRound: 2, text: "Still a problem." })))]);
     expect(await getFinding(d.maya, { ref: "FLT-501-F1" })).toMatchObject({ wording: said, text: "Still a problem.", lastRound: 2 });
+    expect(await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: null })).toMatchObject({ action: { lines: expect.arrayContaining([{ label: "In release notes", value: "the neutral line, A major issue in Change 501" }]) } });
     await run(null);
     expect(await getFinding(d.maya, { ref: "FLT-501-F1" })).toMatchObject({ wording: null });
     const audits = await d.db.q(sql`select before->>'wording' as was, after->>'wording' as now from core.audit_event where action = 'delivery.finding.word' order by seq`);
@@ -40,5 +47,8 @@ describe.skipIf(!hasDb)("210 AC-4 a PM words a known issue in chat (Postgres)", 
       expect((await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: text }) as { refused: { note: string } }).refused.note).toMatch(why);
       await expect(run(text)).rejects.toThrow(why);
     }
+    for (const text of ALLOWED) expect(await proposeWrite(word, d.maya, { finding: "FLT-501-F1", wording: text })).toHaveProperty("action");
+    await registry.call(d.maya, "close_finding", { finding: "FLT-501-F1", reason: "Not a defect" } as never, { source: "chat" } as never);
+    await expect(run(said)).rejects.toThrow(/closed, and a closed finding is never in a release note/);
   });
 });
