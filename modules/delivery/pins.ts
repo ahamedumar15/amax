@@ -53,7 +53,7 @@ export const eventPin = (e: { proposalId: string; key: string; line: string; tex
   ({ label: `${e.key} ${e.text}`, tool: "get_proposal_event", args: { proposalId: e.proposalId, line: e.line } });
 
 type Finding = { id: string; ref: string; severity: string };
-export const findingPin = (f: Finding): PinRef => ({ label: `${f.ref} ${f.severity} finding`, tool: "get_finding", args: { findingId: f.id } });
+export const findingPin = (f: Pick<Finding, "id" | "ref" | "severity">): PinRef => ({ label: `${f.ref} ${f.severity} finding`, tool: "get_finding", args: { findingId: f.id } });
 export const findingsPin = (r: { proposalId: string; key: string }): PinRef => ({ label: `${r.key} review findings`, tool: "list_findings", args: { proposalId: r.proposalId } });
 
 type Push = { id: string; projectKey: string; sha: string; outcome: string; at: string };

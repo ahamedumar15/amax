@@ -33,7 +33,7 @@ test("206 AC-8 a release with a fix tags it on its page, and its PROD note lists
   const PizZip = createRequire(join(__dirname, "../../../../modules/delivery/package.json"))("pizzip");
   const xml: string = new PizZip(await (await page.request.get(href!)).body()).file("word/document.xml").asText();
   const text = [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(" ");
-  expect(text.slice(text.indexOf("4. Bug fixes"), text.indexOf("5. Deployment information"))).toContain(title);
+  expect(text.slice(text.indexOf("4. Bug fixes"), text.indexOf("5. Known issues"))).toContain(title);
 });
 
 test("159 AC-1, AC-4 and AC-11 chat gives a release note's download and offers the release's pin", async ({ page }) => {

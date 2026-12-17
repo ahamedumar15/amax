@@ -61,25 +61,25 @@ What changes on screen, and where to see it: [`210-release-note-known-issues`](.
 <!-- Added by plan, UI first, then backend, then integration, in tasks.md's task-line
      format: checkbox, `Tn`, em dash, title; then indented Files: and optional Depends: lines. -->
 
-- [ ] `T1` — Release page "Known issues" card: the note's two lists, where each issue came from and which still need wording. The team sees the finding's own text. Each row is pinned and has an "Ask amax" for its wording, and the card shows the "not available" line (AC-6 card, AC-5 on screen)
-  Files: modules/delivery/ui/KnownIssuesCard.tsx, modules/delivery/ui/ReleasePage.tsx, modules/delivery/ui/delivery.css
+- [x] `T1` — Release page "Known issues" card: the note's two lists, where each issue came from and which still need wording. The team sees the finding's own text. Each row is pinned and has an "Ask amax" for its wording, and the card shows the "not available" line (AC-6 card, AC-5 on screen)
+  Files: modules/delivery/ui/KnownIssuesCard.tsx, modules/delivery/ui/ReleasePage.tsx, modules/delivery/pins.ts (the card reuses the findings card's classes, so no CSS)
   Depends: T2
-- [ ] `T2` — One reader for a release's known issues, for the card, `get_release_note` and the note:
+- [x] `T2` — One reader for a release's known issues, for the card, `get_release_note` and the note:
   - open blocker and major findings on the release's proposals, plus those still open on the project's earlier releases, each with the release it came from;
   - for UAT, those resolved in review, each once, in neither list twice;
   - closed findings and minor findings in neither list;
   - the keys whose review isn't synced (made by hand, or covered by a change whose review isn't synced).
 
   Reads in a fixed number of queries, so a note for 200 proposals and 500 findings comes in under 3 s (AC-1, AC-2, AC-5, AC-9)
-  Files: modules/delivery/server/known-issues.ts, modules/delivery/tests/known-issues-210.test.ts, modules/delivery/tests/known-issues-speed-210.test.ts
-- [ ] `T3` — Customer wording:
+  Files: modules/delivery/server/known-issues.ts, modules/delivery/server/release-note.ts, modules/delivery/tests/known-issues-210.test.ts (the 3 s test went to T4: it times the export)
+- [x] `T3` — Customer wording:
   - a `wording` column on findings, which the sync never writes;
   - `word_finding` set and clear, through the confirm card, audited before and after;
   - wording with a file path or code refused with the reason;
   - otherwise the neutral line from the record ("A major issue in <proposal title>"), never the finding's own text (AC-3, AC-4)
 
-  Files: modules/delivery/db/migrations/0036_finding_wording.sql, modules/delivery/server/finding-wording.ts, modules/delivery/server/findings.ts, modules/delivery/mcp.ts, modules/delivery/tests/finding-wording-210.test.ts
-- [ ] `T4` — The note:
+  Files: modules/delivery/db/migrations/0036_finding_wording.sql, modules/delivery/server/finding-wording.ts, modules/delivery/server/finding-state.ts, modules/delivery/server/findings.ts, modules/delivery/mcp.ts, modules/delivery/tests/finding-wording-210.test.ts (built before T2, so the reader has the wording)
+- [x] `T4` — The note:
   - "Known issues" in every note, and "Found and fixed before release" under Bug fixes in UAT only;
   - sections numbered without gaps for every mix;
   - `get_release_note` gives the same lists;
@@ -87,13 +87,15 @@ What changes on screen, and where to see it: [`210-release-note-known-issues`](.
   - 205's and 206's rules still hold;
   - a note full of paths and code prints none (AC-1, AC-2, AC-3, AC-6 tool, AC-7, AC-8)
 
-  Files: modules/delivery/templates/build.mjs, modules/delivery/templates/release-note.docx, modules/delivery/templates/release-note-templates.ts, modules/delivery/server/release-note.ts, modules/delivery/server/release-note-file.ts, modules/delivery/tests/release-note-known-issues-210.test.ts
+  Files: modules/delivery/templates/build.mjs, modules/delivery/templates/release-note.docx, modules/delivery/templates/release-note-templates.ts, modules/delivery/server/release-note.ts, modules/delivery/server/release-note-file.ts, modules/delivery/server/note-issues.ts, modules/delivery/server/pull-request.ts, modules/delivery/tests/release-note-known-issues-210.test.ts, modules/delivery/tests/release-note-speed-210.test.ts, modules/delivery/tests/note-db-210.ts, modules/delivery/tests/release-note-bugfixes-206.test.ts (numbering after Known issues)
   Depends: T2, T3
-- [ ] `T5` — The ticket's demo in the release-note e2e: a UAT note with both lists, an issue closed in chat, and the next release's note still carrying the other. Also the README and the review loop at verify (AC-10, all ACs)
+- [~] `T5` — The ticket's demo in the release-note e2e: a UAT note with both lists, an issue closed in chat, and the next release's note still carrying the other. Also the README and the review loop at verify (AC-10, all ACs)
   Files: apps/web/tests/e2e/release-note.spec.ts, modules/delivery/fixtures, modules/delivery/README.md
   Depends: T1, T4
 
 ## Verify
+
+Quality: 824 → 824 duplicated lines (lizard not_run)
 
 <!-- Filled by verify: a **Verdict:** PASS|FAIL line, then one `- AC-n: pass|fail — evidence`
      line per criterion, quality before → after, preset check, and screenshot paths

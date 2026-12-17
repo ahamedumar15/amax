@@ -33,6 +33,8 @@ function table(widths, header, rows) {
 // A section tag alone in its paragraph ({#x} … {/x}) removes that paragraph, so a left-out section leaves no gap.
 const section = (flag, ...parts) => [para(`{#${flag}}`), ...parts, para(`{/${flag}}`)];
 
+const issues = (list) => table([800, 2700, 1000, 500], ["Severity", "Issue", "Reference", "Pull request"], [[`{#${list}}{severity}`, "{line}", "{reference}", `{pr}{/${list}}`]]);
+
 const body = [
   para("{noteTitle}", { style: "Title" }),
   para("{project}", { style: "Subtitle" }),
@@ -52,8 +54,16 @@ const body = [
 
   // 206 (PRD v1.1 FR-05.1): fixes apart from features, and only when the release has any; the sections after it are
   // numbered by the note's fields, so leaving it out leaves no gap in the numbering.
-  ...section("hasFixes", para("4. Bug fixes", { style: "Heading1" }),
-    table([1100, 2900, 1000], ["Reference", "Fix", "Pull request"], [["{#fixes}{key}", "{title}", "{pr}{/fixes}"]])),
+  ...section("hasFixSection", para("4. Bug fixes", { style: "Heading1" }),
+    ...section("hasFixes", table([1100, 2900, 1000], ["Reference", "Fix", "Pull request"], [["{#fixes}{key}", "{title}", "{pr}{/fixes}"]])),
+    // 210 AC-2: the release's blocker and major findings resolved in review, in the UAT note only.
+    ...section("hasFound", para("Found and fixed before release", { style: "Heading2" }), issues("found"))),
+
+  // 210 AC-1, AC-3, AC-5: open blocker and major findings, never their own text: a person's wording or a neutral line.
+  para("{knownSection}. Known issues", { style: "Heading1" }),
+  ...section("hasKnown", issues("known")),
+  ...section("hasUnavailable", para("Review findings not available for: {unavailable}")),
+  ...section("noKnown", para("No known blocker or major issues.")),
 
   para("{deploySection}. Deployment information", { style: "Heading1" }),
   table([1200, 1200, 1400, 1200], ["Environment", "Date", "Deployed by", "Pipeline run"], [["{#deployments}{environment}", "{date}", "{by}", "{run}{/deployments}"]]),
@@ -80,6 +90,7 @@ const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles
   + style("Title", "Title", `<w:spacing w:before="1200" w:after="120"/>`, `<w:b/><w:sz w:val="48"/><w:szCs w:val="48"/>`)
   + style("Subtitle", "Subtitle", `<w:spacing w:after="60"/>`, `<w:color w:val="${MUTED}"/><w:sz w:val="26"/><w:szCs w:val="26"/>`)
   + style("Heading1", "heading 1", `<w:keepNext/><w:spacing w:before="320" w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="${LINE}"/></w:pBdr><w:outlineLvl w:val="0"/>`, `<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>`)
+  + style("Heading2", "heading 2", `<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/>`, `<w:b/><w:sz w:val="23"/><w:szCs w:val="23"/>`)
   + style("TableText", "Table Text", `<w:spacing w:after="0"/>`, `<w:sz w:val="19"/><w:szCs w:val="19"/>`)
   + style("Footer", "footer", `<w:spacing w:after="0"/>`, `<w:color w:val="${MUTED}"/><w:sz w:val="16"/><w:szCs w:val="16"/>`)
   + `</w:styles>`;

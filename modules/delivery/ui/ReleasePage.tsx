@@ -14,6 +14,7 @@ import { ReleaseHistory } from "./ReleaseHistory";
 import { ReleaseNoteExport } from "./ReleaseNoteExport";
 import { noteRefusal, releaseScopeOf, type NoteScope } from "../server/release-note";
 import { NoteDataNotices, UnattributedCard } from "./ReleaseNoteScope";
+import { KnownIssuesCard } from "./KnownIssuesCard";
 import { needViewer, PhaseChip, SignInFirst } from "./parts";
 
 type Release = NonNullable<Awaited<ReturnType<typeof getRelease>>> & { projectId: string };
@@ -59,6 +60,7 @@ export function ReleaseBody({ viewer, release, envs, scope }: { viewer: Viewer; 
         </div>
       </div>
       {scope && <UnattributedCard scope={scope} name={release.projectKey} pin={unattributedPin(release)} releasePin={ref} canEdit={canEdit} />}
+      {scope && <KnownIssuesCard issues={scope.issues} manage={canEdit} pin={pin("known issues")} />}
       <div className="cols even">
         <ReleaseDeployments envs={envs} history={release.history} completingId={release.completingDeploymentId} name={name} canDeploy={canDeploy}
           deployPin={(d) => deploymentPin({ ...release, ...d })}

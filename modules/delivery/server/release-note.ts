@@ -7,7 +7,9 @@ import { clockOf } from "./clock";
 import { categoryLabel, dayLabel, releaseDay } from "./release-status";
 import { categoriesOf, zoneOf } from "./release-tracking";
 import { staleSync, syncStateOf, syncTimeLabel, unattributedOf } from "./release-note-scope";
-import { prNumber } from "./pull-request";
+import { prLabel } from "./pull-request";
+import { issueFields } from "./note-issues";
+import { knownIssuesOf, type KnownIssues } from "./known-issues";
 
 // 158: a release note for PROD or UAT, filled from the release. One reading for the page's control, the
 // get_release_note tool and the download route, so all three give the same answer (AGENTS.md rule 3).
@@ -62,8 +64,8 @@ export const noteContext = (v: Viewer, r: Pick<Release, "id" | "completedZone">)
       .map((e) => ({ name: e.name as string, isProd: Boolean(e.is_prod), url: (e.url as string | null) ?? null }));
     const [zone, now] = [await zoneOf(tx, project), await clockOf(tx)];
     const releaseZone = r.completedZone ?? zone;
-    const [sync, unattributed] = [await syncStateOf(tx, project), await unattributedOf(tx, project.id)];
-    return { envs, sync, unattributed, zone, days: { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) } };
+    const [sync, unattributed, issues] = [await syncStateOf(tx, project), await unattributedOf(tx, project.id), await knownIssuesOf(tx, r.id)];
+    return { envs, sync, unattributed, issues, zone, days: { today: releaseDay(zone, now), day: (at: string) => releaseDay(releaseZone, at) } };
   });
 type Days = NonNullable<Awaited<ReturnType<typeof noteContext>>>["days"];
 
@@ -74,7 +76,7 @@ export const noteProposals = (r: Pick<Release, "proposals">) => r.proposals.filt
 export const noteSources = (r: Pick<Release, "proposals">) => noteProposals(r).map((p) => ({ id: p.id, key: p.key, sha: p.sha }));
 
 // 206 AC-6: a fix's pull request by its number ("#212"), read from the link the sync stored; none is "Not recorded".
-export const prLabel = (pr: string | null) => (pr ? prNumber(pr) : "Not recorded");
+export { prLabel };
 
 /**
  * The template's fields (158 AC-3, 205 AC-5, 206 AC-6: fixes apart from features, and the later sections numbered
@@ -82,7 +84,7 @@ export const prLabel = (pr: string | null) => (pr ? prNumber(pr) : "Not recorded
  * section is left out when no serving environment has one. A project with no sync says so; its release's proposals
  * (made by hand) are still listed, so the count and the table agree (review round 1).
  */
-export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days, synced: boolean) {
+export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv, days: Days, synced: boolean, issues: KnownIssues) {
   const deployments = noteDeployments(r.history, envs, env);
   const label = (day: string | null | undefined) => dayLabel(day) ?? "";
   const listed = noteProposals(r);
@@ -94,7 +96,7 @@ export function noteFields(viewer: Viewer, r: Release, envs: Env[], env: NoteEnv
     date: label(env === "prod" ? r.completedDay : deployments[0] && days.day(deployments[0].at)),
     count: String(listed.length), noSync: !synced, hasFeatures: features.length > 0, noFeatures: synced && features.length === 0, features,
     noFeaturesText: listed.length === 0 ? "No proposals in this release." : "No new features in this release.",
-    hasFixes: fixes.length > 0, fixes, deploySection: String(fixes.length ? 5 : 4), urlSection: String(fixes.length ? 6 : 5),
+    hasFixes: fixes.length > 0, fixes, ...issueFields(issues, env === "uat", fixes.length),
     deployments: deployments.map((d) => ({ environment: d.environment, date: label(days.day(d.at)), by: d.recordedBy, run: d.run ?? "Not recorded" })),
     hasUrls: urls.length > 0, urls, sources: noteSources(r),
   };
@@ -110,7 +112,7 @@ export async function releaseNoteOf(viewer: Viewer, ref: ReleaseRef, env: NoteEn
   const { envs, days } = ctx;
   const reason = noteRefusal(r, envs, env);
   const release = { id: r.id, projectKey: r.projectKey, projectName: r.projectName, version: r.version, createdAt: r.createdAt };
-  return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days, ctx.sync.synced) : null,
+  return { release, env: NOTE_LABEL[env], offered: reason === null, reason, fields: reason === null ? noteFields(viewer, r, envs, env, days, ctx.sync.synced, ctx.issues) : null,
     download: reason === null ? releaseNoteHref(r.id, env) : null, filename: noteFilename(r.projectName, r.version, env), ...noteScope(r, ctx) };
 }
 
@@ -125,8 +127,8 @@ export const releaseScopeOf = async (v: Viewer, r: Release) => {
   return ctx ? noteScope(r, ctx) : null;
 };
 
-export function noteScope(r: Pick<Release, "history">, ctx: Pick<NonNullable<Awaited<ReturnType<typeof noteContext>>>, "sync" | "unattributed" | "zone">) {
+export function noteScope(r: Pick<Release, "history">, ctx: Pick<NonNullable<Awaited<ReturnType<typeof noteContext>>>, "sync" | "unattributed" | "issues" | "zone">) {
   const latest = liveDeployments(r.history)[0]?.at;
   const at = ctx.sync.lastSyncAt;
-  return { unattributed: ctx.unattributed, synced: ctx.sync.synced, lastSyncAt: at, lastSync: ctx.sync.synced ? syncTimeLabel(ctx.zone, at) : null, staleSync: staleSync(ctx.sync, latest) };
+  return { unattributed: ctx.unattributed, issues: ctx.issues, synced: ctx.sync.synced, lastSyncAt: at, lastSync: ctx.sync.synced ? syncTimeLabel(ctx.zone, at) : null, staleSync: staleSync(ctx.sync, latest) };
 }

@@ -8,7 +8,7 @@ import { namesFor } from "./who";
 
 export type FindingState = "open" | "resolved" | "closed";
 export type Finding = {
-  id: string; ref: string; proposalId: string; proposalKey: string; projectId: string; severity: "blocker" | "major" | "minor"; class: string | null; text: string; file: string | null;
+  id: string; ref: string; proposalId: string; proposalKey: string; projectId: string; severity: "blocker" | "major" | "minor"; class: string | null; text: string; wording: string | null; file: string | null;
   firstRound: number | null; lastRound: number | null; state: FindingState; resolvedRound: number | null;
   closedBy: string | null; closedAt: string | null; closeReason: string | null; syncedSha: string | null; withdrawn: boolean;
 };
@@ -27,7 +27,7 @@ async function toFindings(tx: Tx, rows: Record<string, unknown>[]): Promise<Find
   const named = await namesFor(tx, rows.map((r) => (r.closed_by as string | null) ?? ""));
   return rows.map((r) => ({
     id: r.id as string, ref: refOf(r.key as string, r.number), proposalId: r.proposal_id as string, proposalKey: r.key as string, projectId: r.project_id as string,
-    severity: r.severity as Finding["severity"], class: (r.class as string | null) ?? null, text: r.body as string, file: (r.file as string | null) ?? null,
+    severity: r.severity as Finding["severity"], class: (r.class as string | null) ?? null, text: r.body as string, wording: (r.wording as string | null) ?? null, file: (r.file as string | null) ?? null,
     firstRound: int(r.first_round), lastRound: int(r.last_round), state: r.state as FindingState, resolvedRound: int(r.resolved_round),
     closedBy: r.closed_by ? named(r.closed_by as string) : null, closedAt: iso(r.closed_at), closeReason: (r.close_reason as string | null) ?? null,
     syncedSha: (r.synced_sha as string | null) ?? null, withdrawn: isWithdrawn(r),

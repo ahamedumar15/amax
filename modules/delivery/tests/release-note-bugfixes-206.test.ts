@@ -53,9 +53,9 @@ describe.skipIf(!hasDb)("206 the release note lists new features and bug fixes a
   afterAll(() => db?.t.drop());
 
   it.each([
-    ["features and fixes", "v1.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Bug fixes", "5. Deployment information"]],
-    ["features only", "v2.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Deployment information"]],
-    ["fixes only", "v3.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Bug fixes", "5. Deployment information"]],
+    ["features and fixes", "v1.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Bug fixes", "5. Known issues", "6. Deployment information"]],
+    ["features only", "v2.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Known issues", "5. Deployment information"]],
+    ["fixes only", "v3.0.0", ["1. Release information", "2. Overview", "3. New features", "4. Bug fixes", "5. Known issues", "6. Deployment information"]],
   ])("AC-6 a release with %s numbers its sections in order, with no tag or blank cell", async (_n, version, sections) => {
     for (const env of ["prod", "uat"]) {
       const xml = await docx(version, env);
@@ -67,7 +67,7 @@ describe.skipIf(!hasDb)("206 the release note lists new features and bug fixes a
 
   it("AC-6 fixes are under Bug fixes with their pull request, features under New features, and none in both", async () => {
     const text = words(await docx("v1.0.0", "prod"));
-    const [features, fixes] = [text.slice(text.indexOf("3. New features"), text.indexOf("4. Bug fixes")), text.slice(text.indexOf("4. Bug fixes"), text.indexOf("5. Deployment"))];
+    const [features, fixes] = [text.slice(text.indexOf("3. New features"), text.indexOf("4. Bug fixes")), text.slice(text.indexOf("4. Bug fixes"), text.indexOf("5. Known issues"))];
     expect(features).toContain(keys.feature);
     expect(features).not.toMatch(new RegExp(`${keys.fix}|${keys.fixNoPr}`));
     expect(fixes).toMatch(new RegExp(`${keys.fix} .* #212`));

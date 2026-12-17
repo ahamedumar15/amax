@@ -7,3 +7,5 @@ export const prNumber = (pr: string) => {
   const n = pr.match(/\/(?:pull|pullrequest|merge_requests)\/(\d+)/)?.[1] ?? pr.match(/(?:^|\/)(\d+)\/?$/)?.[1];
   return n ? `#${n}` : pr;
 };
+
+export const prLabel = (pr: string | null) => (pr ? prNumber(pr) : "Not recorded");

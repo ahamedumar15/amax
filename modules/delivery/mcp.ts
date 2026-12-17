@@ -37,6 +37,7 @@ import { setUpProjectCard } from "./server/set-up-project-card";
 import { MANAGE, ManagerInput, managerCard, proposeManager, setProjectManager } from "./server/manager";
 import { getFinding, listFindings } from "./server/findings";
 import { CLOSE, CloseInput, closeFinding, moveCard as findingCard, proposeMove, ReopenInput, reopenFinding } from "./server/finding-state";
+import { proposeWord, wordCard, WordInput, wordFinding } from "./server/finding-wording";
 import { GoLiveInput, setGoLiveDate } from "./server/go-live";
 
 // MCP tools (004): the same queries and services as the screens, so permissions and audit match.
@@ -91,6 +92,8 @@ export const mcpTools: McpToolDef[] = [
     scope: "write", permission: CLOSE, input: CloseInput, propose: proposeMove("close"), card: findingCard("close"), service: closeFinding, run: (v, a, s = "mcp") => closeFinding(ctxFor(v, s), a) }),
   tool({ name: "reopen_finding", description: "Reopen a review finding a person closed, by its ref such as CON-012-F2. The next sync sets its state from the repo again.",
     scope: "write", permission: CLOSE, input: ReopenInput, propose: proposeMove("reopen"), card: findingCard("reopen"), service: reopenFinding, run: (v, a, s = "mcp") => reopenFinding(ctxFor(v, s), a) }),
+  tool({ name: "word_finding", description: "Give an open or resolved blocker or major review finding (a ref such as CON-012-F2) the customer wording release notes print for it, or clear it with wording null so the note uses the neutral line. Use the person's words; never write it from the finding's text, and never with a file path or code.",
+    scope: "write", permission: CLOSE, input: WordInput, propose: proposeWord, card: wordCard, service: wordFinding, run: (v, a, s = "mcp") => wordFinding(ctxFor(v, s), a) }),
   // Review 081 round 1 (R3): one line of a proposal's history, for its row's pin on the proposal page.
   tool({ ...read, pin: { id: "proposalId", of: pinOf.event }, name: "get_proposal_event", description: "One line of a proposal's history by proposalId and line (as get_proposal's history gives it, such as audit:12 or task:<id>): what happened, who, and when. A time line shows only to its owner and the project's approvers.",
     input: z.object({ proposalId: z.string().uuid(), line: z.string().regex(/^(?:(audit|time|event|task):[0-9a-f-]+|repo:(proposal|tasks|verify|pr|archived))$/, "a history line id such as audit:12") }), run: (v, a) => proposalEvent(v, a) }),

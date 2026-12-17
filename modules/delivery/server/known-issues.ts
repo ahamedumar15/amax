@@ -1,0 +1,44 @@
+import { sql } from "drizzle-orm";
+import type { Tx } from "@amax/db";
+import { customerLine } from "./finding-wording";
+import { refOf } from "./findings";
+import { withdrawnIn } from "./readiness";
+
+export type KnownIssue = {
+  id: string; ref: string; severity: "blocker" | "major"; text: string; wording: string | null; line: string;
+  proposalId: string; proposalKey: string; title: string; pr: string | null; from: string | null;
+};
+export type KnownIssues = { known: KnownIssue[]; fixed: KnownIssue[]; unavailable: string[] };
+
+const issueOf = (r: Record<string, unknown>): KnownIssue => ({
+  id: r.id as string, ref: refOf(r.key as string, r.number), severity: r.severity as KnownIssue["severity"], text: r.body as string, wording: (r.wording as string | null) ?? null,
+  line: customerLine({ severity: r.severity as string, wording: (r.wording as string | null) ?? null }, r.title as string),
+  proposalId: r.pid as string, proposalKey: r.key as string, title: r.title as string, pr: (r.pr as string | null) ?? null, from: r.here ? null : (r.version as string),
+});
+
+const FINDINGS = (releaseId: string) => sql`
+  select f.id, f.number, f.severity, f.state, f.body, f.wording, p.id as pid, p.key, p.title, p.meta->>'pr' as pr, w.id = r.id as here, w.version
+  from delivery.release r
+  join delivery.release w on w.project_id = r.project_id and (w.id = r.id or w.created_at < r.created_at)
+  join delivery.proposal p on p.release_id = w.id and not ${withdrawnIn("p")}
+  join delivery.finding f on f.proposal_id = p.id and f.severity in ('blocker', 'major')
+  where r.id = ${releaseId} and (f.state = 'open' or (f.state = 'resolved' and w.id = r.id))
+  order by w.id = r.id desc, w.created_at desc, array_position(array['blocker', 'major'], f.severity), p.key, f.number`;
+
+const UNSYNCED = (releaseId: string) => sql`
+  select p.key from delivery.proposal p
+  join delivery.project j on j.id = p.project_id
+  left join delivery.proposal c on p.review_scope = 'covered-by' and c.project_id = p.project_id and c.key = j.key || '-' || substring(p.review_covered_by from '^[0-9]+')
+  where p.release_id = ${releaseId} and not ${withdrawnIn("p")}
+    and (p.source is distinct from 'specclaw' or (case when p.review_scope = 'covered-by' then c.review_synced_at else p.review_synced_at end) is null)
+  order by p.key`;
+
+export async function knownIssuesOf(tx: Tx, releaseId: string): Promise<KnownIssues> {
+  const rows = await tx.execute(FINDINGS(releaseId));
+  const unsynced = await tx.execute(UNSYNCED(releaseId));
+  return {
+    known: rows.filter((r) => r.state === "open").map(issueOf),
+    fixed: rows.filter((r) => r.state === "resolved").map(issueOf),
+    unavailable: unsynced.map((r) => r.key as string),
+  };
+}
