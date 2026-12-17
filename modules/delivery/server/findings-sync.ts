@@ -19,12 +19,18 @@ async function planReview(tx: Tx, key: string, review: ReviewInput | undefined, 
   if (review.findings && (review.rounds ?? 0) < Number(p.review_rounds ?? 0)) return null;
   const stored = review.findings ? await tx.execute(sql`select * from delivery.finding where proposal_id = ${p.id}`) : [];
   const writes = review.findings ? planFindings(stored, review.findings) : [];
+  return { proposal: p, writes, next: Math.max(0, ...stored.map((s) => Number(s.number))) + 1, change: changeOf(p, review, writes.length) };
+}
+
+// 212 AC-2: what a review moves on a stored proposal, or on one not stored yet (all null), by one rule for every path.
+function changeOf(p: Row, review: ReviewInput, writes: number): ReviewChange {
   const first = Boolean(review.findings) && !p.review_synced_at;
   const rescoped = (p.review_scope ?? "change") !== review.scope || (p.review_covered_by ?? null) !== review.coveredBy;
   const recount = Boolean(review.findings) && Number(p.review_rounds ?? 0) !== (review.rounds ?? 0);
-  const change = first || recount || writes.length > 0 ? "findings" : rescoped ? "scope" : null;
-  return { proposal: p, writes, next: Math.max(0, ...stored.map((s) => Number(s.number))) + 1, change };
+  return first || recount || writes > 0 ? "findings" : rescoped ? "scope" : null;
 }
+
+export const newReviewChange = (review: ReviewInput | undefined): ReviewChange => (review ? changeOf({}, review, review.findings?.length ?? 0) : null);
 
 export const reviewChange = async (tx: Tx, key: string, review: ReviewInput | undefined, committedAt: string): Promise<ReviewChange> =>
   (await planReview(tx, key, review, committedAt))?.change ?? null;

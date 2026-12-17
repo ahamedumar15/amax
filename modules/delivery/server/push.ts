@@ -22,7 +22,7 @@ import { commitTime, repoPhaseTimes, repoTime, storedPhasesFor } from "./repo-ti
 import { draftSyncTime } from "./sync-time";
 import { FULL_SHA } from "./ledger";
 import { ReviewInput } from "./review-input";
-import { storeReview } from "./findings-sync";
+import { newReviewChange, storeReview } from "./findings-sync";
 
 // 062: sync_specclaw, a repo's specclaw state pushed from a developer's machine. amax decides what it
 // accepts: the project's linked repo only, a person on the project (delivery:proposal:push, not the
@@ -143,9 +143,10 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext, dry = false) {
     }
     if (p.reviewOnly) {
       // 212 review round 1: a preview rolled back the main batch, so a change it creates has no proposal here yet.
-      if (!cur || isWithdrawn(cur)) {
-        if (dry && r.review?.findings) counts.findings++;
-        else skip(key, ["held", "review not stored: no proposal for it yet"]);
+      if (!cur) {
+        const taken = (await tx.execute(sql`select 1 from delivery.proposal where key = ${key}`)).length > 0;
+        if (dry && !taken && newReviewChange(r.review) === "findings") counts.findings++;
+        else if (!dry) skip(key, ["held", "review not stored: no proposal for it yet"]);
       } else if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
       continue;
     }

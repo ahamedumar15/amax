@@ -7,7 +7,7 @@ import { duplicateNumbers, skipReason } from "./duplicates";
 import { planWithdrawals, refOf } from "./withdraw";
 import { repoOwnerStale } from "../server/owner";
 import { ownerEmailOf } from "./authors";
-import { reviewChange, type ReviewChange } from "../server/findings-sync";
+import { newReviewChange, reviewChange, type ReviewChange } from "../server/findings-sync";
 import { knownTime, phaseTimesOnly, repoInstant, resolveRepoPhases, storedPhasesFor } from "../server/repo-time";
 
 export type SyncResult = { created: number; updated: number; unchanged: number; withdrawn: number; findings: number; skipped: string[] };
@@ -138,7 +138,7 @@ export async function syncSpecclaw(db: Db, ctx: ServiceContext, opts: { projectK
     }
     // 212 AC-2: counted as the push counts it: a new change's first findings too; a change whose only difference is its findings is not updated.
     const change = findingsStale.get(d.key);
-    if (change === "findings" || (!cur && r.review?.findings)) result.findings++;
+    if ((cur ? change : newReviewChange(r.review)) === "findings") result.findings++;
     if (!cur) result.created++;
     else if (change !== "findings" || !sameRecord(cur, d)) result.updated++;
   }
