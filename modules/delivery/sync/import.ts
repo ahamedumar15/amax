@@ -7,10 +7,10 @@ import { duplicateNumbers, skipReason } from "./duplicates";
 import { planWithdrawals, refOf } from "./withdraw";
 import { repoOwnerStale } from "../server/owner";
 import { ownerEmailOf } from "./authors";
-import { reviewStale } from "../server/findings-sync";
+import { reviewChange, type ReviewChange } from "../server/findings-sync";
 import { knownTime, phaseTimesOnly, repoInstant, resolveRepoPhases, storedPhasesFor } from "../server/repo-time";
 
-export type SyncResult = { created: number; updated: number; unchanged: number; withdrawn: number; skipped: string[] };
+export type SyncResult = { created: number; updated: number; unchanged: number; withdrawn: number; findings: number; skipped: string[] };
 
 export type Task = SpecRecord["tasks"][number];
 
@@ -97,21 +97,24 @@ export async function syncSpecclaw(db: Db, ctx: ServiceContext, opts: { projectK
     const rows = await storedSpecRows(tx, opts.projectKey);
     const byNumber = new Map(rows.map((e) => [e.key as string, e as Record<string, unknown>]));
     const stale = new Set<string>();
-    const findings = new Set<string>();
+    const findings = new Map<string, ReviewChange>();
     for (const r of opts.records) {
       const cur = byNumber.get(`${opts.projectKey}-${r.number}`);
       if (cur && await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmailOf(r))) stale.add(`${opts.projectKey}-${r.number}`);
-      if (cur && await reviewStale(tx, `${opts.projectKey}-${r.number}`, r.review, opts.committedAt)) findings.add(`${opts.projectKey}-${r.number}`);
+      if (cur) findings.set(`${opts.projectKey}-${r.number}`, await reviewChange(tx, `${opts.projectKey}-${r.number}`, r.review, opts.committedAt));
     }
     return { existing: rows, ownerStale: stale, findingsStale: findings };
   });
   const stored = new Map(existing.map((e) => [e.key as string, e as Record<string, unknown>]));
   const byKey = new Map(stored);
-  const result: SyncResult = { created: 0, updated: 0, unchanged: 0, withdrawn: 0, skipped: [] };
+  const result: SyncResult = { created: 0, updated: 0, unchanged: 0, withdrawn: 0, findings: 0, skipped: [] };
   const project = { name: opts.projectName, client: opts.client };
   const same: string[] = [];
   const reviewed: string[] = [];
 
+  // A Released proposal stays Released whatever the repo says (044 AC-2), so that isn't a change.
+  const sameRecord = (cur: Record<string, unknown>, d: ReturnType<typeof desired>) => !ownerStale.has(d.key) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d) &&
+    fingerprint({ title: cur.title as string, phase: cur.phase === "released" ? d.phase : (cur.phase as string), tasksDone: Number(cur.tasks_done), tasksTotal: Number(cur.tasks_total), tasks: cur.tasks as Task[], meta: cur.meta as Record<string, unknown> }) === fingerprint(d);
   const dupes = duplicateNumbers(opts.records);
   for (const r of opts.records) {
     const cur = byKey.get(`${opts.projectKey}-${r.number}`);
@@ -119,8 +122,7 @@ export async function syncSpecclaw(db: Db, ctx: ServiceContext, opts: { projectK
     byKey.delete(d.key);
     const why = skipReason(r, dupes);
     if (why) { if (!result.skipped.includes(`${d.key}: ${why.text}`)) result.skipped.push(`${d.key}: ${why.text}`); continue; }
-    // A Released proposal stays Released whatever the repo says (044 AC-2), so that isn't a change.
-    if (cur && fingerprint({ title: cur.title as string, phase: cur.phase === "released" ? d.phase : (cur.phase as string), tasksDone: Number(cur.tasks_done), tasksTotal: Number(cur.tasks_total), tasks: cur.tasks as Task[], meta: cur.meta as Record<string, unknown> }) === fingerprint(d) && !ownerStale.has(d.key) && !findingsStale.has(d.key) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d)) {
+    if (cur && sameRecord(cur, d) && !findingsStale.get(d.key)) {
       result.unchanged++;
       same.push(d.key);
       if (r.review?.findings) reviewed.push(d.key);
@@ -134,8 +136,11 @@ export async function syncSpecclaw(db: Db, ctx: ServiceContext, opts: { projectK
       result.skipped.push(`${d.key}: ${e.message}`);
       continue;
     }
-    if (cur) result.updated++;
-    else result.created++;
+    // 212 AC-2: counted as the push counts it; a change whose only difference is its findings is not updated.
+    const change = findingsStale.get(d.key);
+    if (change === "findings") result.findings++;
+    if (!cur) result.created++;
+    else if (change !== "findings" || !sameRecord(cur, d)) result.updated++;
   }
   if (same.length) await markSynced(ctx, { projectKey: opts.projectKey, keys: same, reviewed, committedAt: opts.committedAt });
   // Folders that disappeared are marked withdrawn, never deleted, by the same rule as a push (089 review). Only the refs

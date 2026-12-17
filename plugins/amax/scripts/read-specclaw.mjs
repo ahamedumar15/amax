@@ -428,20 +428,27 @@ var MAX_BYTES = 1e6;
 var MAX_RECORDS = 200;
 var size = (x) => Buffer.byteLength(JSON.stringify(x));
 var withoutFindings = ({ review, ...r }) => review?.findings ? r : { ...r, review };
+var scopeOnly = (r) => ({ ...r, review: r.review && { scope: r.review.scope, coveredBy: r.review.coveredBy } });
+var tooLarge = (dir) => `${dir}: review findings too large to send, so amax keeps the ones it has`;
 function splitPush(records, maxBytes = MAX_BYTES) {
-  if (size(records) <= maxBytes) return { records, reviewBatches: [] };
+  if (size(records) <= maxBytes) return { records, reviewBatches: [], notes: [] };
   const reviewBatches = [];
+  const big = /* @__PURE__ */ new Set();
   let used = maxBytes;
   for (const { commits: _, ...r } of records.filter((x) => x.review?.findings)) {
-    const bytes = size(r);
+    const bytes = size([r]);
+    if (bytes > maxBytes) {
+      big.add(r.dir);
+      continue;
+    }
     if (used + bytes > maxBytes || reviewBatches.at(-1).length === MAX_RECORDS) {
       reviewBatches.push([]);
-      used = 0;
+      used = 2;
     }
     reviewBatches.at(-1).push(r);
     used += bytes;
   }
-  return { records: records.map(withoutFindings), reviewBatches };
+  return { records: records.map((r) => big.has(r.dir) ? scopeOnly(r) : withoutFindings(r)), reviewBatches, notes: [...big].map(tooLarge) };
 }
 
 // plugins/amax/scripts/src/read-specclaw.ts
@@ -476,7 +483,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const i = process.argv.indexOf("--project");
   try {
     const sent = payload(process.cwd(), i > 0 ? process.argv[i + 1] : void 0);
-    process.stdout.write(JSON.stringify({ ...sent, ...splitPush(sent.records) }));
+    const split = splitPush(sent.records);
+    process.stdout.write(JSON.stringify({ ...sent, ...split, notes: [...sent.notes, ...split.notes] }));
   } catch (e) {
     process.stderr.write(`${e.message}
 `);

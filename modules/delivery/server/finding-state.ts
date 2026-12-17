@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { assertCan, can, viewerOf, type Viewer } from "@amax/auth";
+import { can, viewerOf, type Viewer } from "@amax/auth";
 import type { ToolCard } from "@amax/core";
 import { defineService, getRuntime, type ServiceContext } from "@amax/core/server";
 import { withTenant, type Tx } from "@amax/db";
@@ -22,11 +22,12 @@ function stateRefusal(f: Finding, move: Move) {
   return f.state === "open" ? null : `${f.ref} is already ${f.state}, so there's nothing to close`;
 }
 
+const unknown = (name: string) => `no finding ${name} you can close or reopen`;
+
 async function lockedFinding(tx: Tx, ctx: ServiceContext, name: string, move: Move) {
   const f = await findingWhere(tx, { ref: name }, true);
-  if (!f) throw notFound(`no finding ${name}`);
   const v = viewerOf(ctx);
-  if (v) assertCan(v, CLOSE, { projectId: f.projectId });
+  if (!f || (v && !can(v, CLOSE, { projectId: f.projectId }))) throw notFound(unknown(name));
   const why = stateRefusal(f, move);
   if (why) throw invalid(why);
   return f;
@@ -56,8 +57,7 @@ const read = (v: Viewer, name: string) => withTenant(getRuntime().db, v.tenantId
 
 export const proposeMove = (move: Move) => async (v: Viewer, a: { finding: string }) => {
   const f = await read(v, a.finding);
-  if (!f) throw new ToolError(`no finding ${a.finding}`, "invalid_input", "finding");
-  if (!can(v, CLOSE, { projectId: f.projectId })) throw new ToolError("only someone who manages the project's releases can close or reopen its findings", "forbidden");
+  if (!f || !can(v, CLOSE, { projectId: f.projectId })) throw new ToolError(unknown(a.finding), "invalid_input", "finding");
   const why = stateRefusal(f, move);
   if (why) throw new ToolError(why, "invalid_input", "finding");
 };

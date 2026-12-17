@@ -28,13 +28,14 @@ preview is clean (step 4). `--project KEY` overrides `amax.project` in `.speccla
    (`feature` or `fix`; a missing line is `feature`). Each record's `review` is what its review found, with each
    finding's state: ticked in `follow-ups.md` is resolved; unticked there, or in the last round that ran, is open;
    anything else is resolved. `review` without `findings` means amax keeps the ones it has. When the push is over 1 MB,
-   `records` leaves the findings out and `reviewBatches` carries them.
+   a change with findings sends its whole review, scope included, only in `reviewBatches`; its entry in `records`
+   has no `review`. A change whose findings alone are over 1 MB is sent without them, with a note.
 
 2. **Preview.** Call the amax MCP tool `sync_specclaw` with every field from the file and
    `dryRun: true`. If `records` has more than 200 entries, send it in batches of 200, in order.
-   Then call it once for each entry of `reviewBatches`, in order, with that entry as `records` and the other fields
-   unchanged. From those calls take only `findings`: add it to the `findings` of the calls before. Their other counts
-   repeat the changes already counted, so ignore them.
+   Then call it once for each entry of `reviewBatches`, in order, with that entry as `records`, `reviewOnly: true`
+   and the other fields unchanged. Such a call stores only the review and counts only `findings`: add it to the
+   `findings` of the calls before, and add any `skipped` line not already shown.
 
 3. **Show the result** in a few lines:
 

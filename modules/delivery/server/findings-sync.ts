@@ -6,7 +6,8 @@ import { refOf } from "./findings";
 import type { ReviewInput } from "./review-input";
 
 type Row = Record<string, unknown>;
-type Plan = { proposal: Row; writes: FindingWrite[]; next: number; changed: boolean };
+export type ReviewChange = "findings" | "scope" | null;
+type Plan = { proposal: Row; writes: FindingWrite[]; next: number; change: ReviewChange };
 
 const newer = (mark: unknown, than: string) => Boolean(mark) && new Date(mark as string) > new Date(than);
 
@@ -21,11 +22,12 @@ async function planReview(tx: Tx, key: string, review: ReviewInput | undefined, 
   const first = Boolean(review.findings) && !p.review_synced_at;
   const rescoped = (p.review_scope ?? "change") !== review.scope || (p.review_covered_by ?? null) !== review.coveredBy;
   const recount = Boolean(review.findings) && Number(p.review_rounds ?? 0) !== (review.rounds ?? 0);
-  return { proposal: p, writes, next: Math.max(0, ...stored.map((s) => Number(s.number))) + 1, changed: first || rescoped || recount || writes.length > 0 };
+  const change = first || recount || writes.length > 0 ? "findings" : rescoped ? "scope" : null;
+  return { proposal: p, writes, next: Math.max(0, ...stored.map((s) => Number(s.number))) + 1, change };
 }
 
-export const reviewStale = async (tx: Tx, key: string, review: ReviewInput | undefined, committedAt: string) =>
-  Boolean((await planReview(tx, key, review, committedAt))?.changed);
+export const reviewChange = async (tx: Tx, key: string, review: ReviewInput | undefined, committedAt: string): Promise<ReviewChange> =>
+  (await planReview(tx, key, review, committedAt))?.change ?? null;
 
 async function write(tx: Tx, ctx: ServiceContext, proposalId: unknown, writes: FindingWrite[], first: number, sha: string | null) {
   if (!writes.length) return;
@@ -41,19 +43,19 @@ async function write(tx: Tx, ctx: ServiceContext, proposalId: unknown, writes: F
 const statesOf = async (tx: Tx, key: string, proposalId: unknown) =>
   Object.fromEntries((await tx.execute(sql`select number, state from delivery.finding where proposal_id = ${proposalId} order by number`)).map((f) => [refOf(key, f.number), f.state as string]));
 
-export async function storeReview(tx: Tx, ctx: ServiceContext, key: string, review: ReviewInput | undefined, at: { sha: string | null; committedAt: string }) {
+export async function storeReview(tx: Tx, ctx: ServiceContext, key: string, review: ReviewInput | undefined, at: { sha: string | null; committedAt: string }): Promise<ReviewChange> {
   const plan = await planReview(tx, key, review, at.committedAt);
-  if (!plan || !review) return false;
-  const { proposal: p, writes, changed } = plan;
-  const before = changed ? await statesOf(tx, key, p.id) : {};
+  if (!plan || !review) return null;
+  const { proposal: p, writes, change } = plan;
+  const before = change ? await statesOf(tx, key, p.id) : {};
   await write(tx, ctx, p.id, writes, plan.next, at.sha);
   await tx.execute(sql`update delivery.proposal set review_scope = ${review.scope}, review_covered_by = ${review.coveredBy}, review_commit_at = ${at.committedAt}::timestamptz
     ${review.findings ? sql`, review_rounds = ${review.rounds ?? 0}, review_synced_at = now()` : sql``} where id = ${p.id}`);
-  if (!changed) return false;
+  if (!change) return null;
   const after = await statesOf(tx, key, p.id);
   const moved = Object.fromEntries(Object.entries(after).filter(([ref, state]) => before[ref] !== state));
   await appendAudit(tx, ctx, { action: "delivery.finding.sync", resource: "delivery.proposal", resourceId: p.id as string,
     before: { scope: p.review_scope ?? null, findings: Object.fromEntries(Object.keys(moved).map((ref) => [ref, before[ref] ?? null])) },
     after: { scope: review.scope, coveredBy: review.coveredBy, sha: at.sha, rounds: review.rounds ?? null, written: writes.length, findings: moved } });
-  return true;
+  return change;
 }

@@ -65,6 +65,8 @@ export const PushInput = z.object({
   withdrawMissing: z.boolean().default(false),
   // 089 review round 2: a person confirms a held mass withdrawal by sending the count the hold named.
   confirmWithdraw: z.number().int().min(1).max(10_000).optional(),
+  // 212 AC-3: a findings batch of a split push. It stores each change's review only, never the proposal.
+  reviewOnly: z.boolean().default(false),
 });
 
 /** Why a record wasn't written. `released` always, and `back` and `stale` on a branch, are standing: they
@@ -138,6 +140,10 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
       if (!counts.skipped.includes(`${key}: ${text}`)) skip(key, [code, text]);
       continue;
     }
+    if (p.reviewOnly) {
+      if ((await storeReview(tx, ctx, key, r.review, { sha: p.sha, committedAt: p.committedAt })) === "findings") counts.findings++;
+      continue;
+    }
     if (r.commits?.length) timed.push({ key, commits: r.commits });
     const prior = (cur?.meta ?? {}) as Stored;
     const base = desired(p.projectKey, { ...r, source: `${p.ref}@${p.sha}` }, p.sha, (cur?.tasks as Task[] | undefined) ?? [], { repoPhases: storedPhasesFor(cur) });
@@ -148,14 +154,15 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
     if (why) {
       skip(key, why);
       // 209 AC-3, 211 AC-1: work amax holds at a later phase keeps everything else, but its findings still follow the repo.
-      if (FOLLOWS.has(why[0]) && (await reviewed())) counts.findings++;
+      if (FOLLOWS.has(why[0]) && (await reviewed()) === "findings") counts.findings++;
       continue;
     }
     // 091 AC-7: unchanged files, but the owner the repo names may resolve differently now (a git identity linked since).
     const ownerEmail = ownerEmailOf(r);
     if (cur && unchanged(cur, d) && !repoDatesStale(cur, d) && !repoTypeStale(cur, d) && !(await repoOwnerStale(tx, ctx.tenantId, cur, ownerEmail))) {
-      if (await reviewed()) counts.findings++;
-      else counts.unchanged++;
+      // 212 AC-2: a moved finding is counted as findings; a scope or covered-by move alone as updated.
+      const change = await reviewed();
+      counts[change === "findings" ? "findings" : change === "scope" ? "updated" : "unchanged"]++;
       same.push(key);
       continue;
     }
@@ -163,7 +170,7 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
       const out = await upsertSpecProposal(tx, { projectKey: p.projectKey, project: { name: project.name as string, client: project.client as string }, source: "specclaw", sourceRef: r.dir, committedAt: p.committedAt, ...d, ownerEmail }, ctx, project);
       await appendAudit(tx, ctx, { action: "delivery.proposal.sync", resource: "delivery.proposal", resourceId: out.resourceId, before: out.before, after: out.after });
       events.push(...out.events);
-      if (await reviewed()) counts.findings++;
+      if ((await reviewed()) === "findings") counts.findings++;
     } catch (e) {
       if (!(e instanceof KeyTakenError)) throw e;
       if (timed.at(-1)?.key === key) timed.pop();
@@ -186,7 +193,7 @@ async function applyPush(tx: Tx, p: Plan, ctx: ServiceContext) {
     events.push(...time.events);
   }
   // 089 AC-6: only a push from the default branch that carries every change may withdraw, by the shared rule.
-  const plan = onDefault && p.withdrawMissing
+  const plan = onDefault && p.withdrawMissing && !p.reviewOnly
     ? planWithdrawals(byKey, { named: new Set(p.records.map((r) => `${p.projectKey}-${r.number}`)), refs: new Set([String(project.repo_default_ref)]), committedAt: p.committedAt, read: p.records.length, confirm: p.confirmWithdraw })
     : { keys: [], held: null };
   if (plan.held) skip(p.projectKey, ["held", plan.held]);

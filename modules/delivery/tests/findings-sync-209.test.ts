@@ -57,7 +57,7 @@ describe.skipIf(!hasDb)("209 every sync path stores findings (Postgres)", () => 
     const run = (recs: typeof records) => syncSpecclaw(d.db.app, ctxFor(d.maya), { projectKey: "FLT", projectName: "Fleet Tracker", client: "x", records: recs, sha: "abc1234", committedAt: d.at() });
     expect(await run(records)).toMatchObject({ created: 2 });
     expect(await run(records)).toMatchObject({ updated: 0, unchanged: 2 });
-    expect(await run([specRecord("406", reviewed(2, finding("a", { lastRound: 2 }))), records[1]])).toMatchObject({ updated: 1, unchanged: 1 });
+    expect(await run([specRecord("406", reviewed(2, finding("a", { lastRound: 2 }))), records[1]])).toMatchObject({ updated: 0, findings: 1, unchanged: 1 });
     expect((await listFindings(d.maya, { key: "FLT-407" }))!.coveredBy).toBe("FLT-406");
     const sync = mcpTools.find((t) => t.name === "sync_proposal")!;
     const input = sync.input.parse({ projectKey: "FLT", projectName: "Fleet Tracker", client: "x", key: "FLT-406", title: "Change 406", phase: "verified", sourceRef: "406-change", tasks: [], committedAt: d.at(), review: reviewed(3, finding("b")) });

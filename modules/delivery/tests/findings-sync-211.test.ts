@@ -13,7 +13,7 @@ describe.skipIf(!hasDb)("211 the push's counts and findings it stores (Postgres)
     const next = (n: string) => specRecord(n, { ...reviewed(2, finding("a", { state: "resolved", resolvedRound: 2 })), scope: "covered-by", coveredBy: "209-sync-review-findings" });
     const at = d.at();
     await d.push([next("501")], { sha: "5010000", committedAt: at });
-    const { records, reviewBatches } = splitPush([next("502")] as never, 0);
+    const { records, reviewBatches } = splitPush([next("502"), specRecord("599")] as never, JSON.stringify([next("502")]).length);
     for (const batch of [records, ...reviewBatches]) await d.push(batch as never, { sha: "5020000", committedAt: at });
     const stored = await d.db.t.owner`select sha, sum(updated)::int as updated, sum(findings)::int as findings from delivery.sync_push where sha in ('5010000', '5020000') group by sha order by sha`;
     expect(stored.map((r) => [r.sha, r.updated, r.findings])).toEqual([["5010000", 1, 1], ["5020000", 1, 1]]);

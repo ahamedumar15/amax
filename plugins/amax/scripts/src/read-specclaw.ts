@@ -46,7 +46,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const i = process.argv.indexOf("--project");
   try {
     const sent = payload(process.cwd(), i > 0 ? process.argv[i + 1] : undefined);
-    process.stdout.write(JSON.stringify({ ...sent, ...splitPush(sent.records) }));
+    const split = splitPush(sent.records);
+    process.stdout.write(JSON.stringify({ ...sent, ...split, notes: [...sent.notes, ...split.notes] }));
   } catch (e) {
     process.stderr.write(`${(e as Error).message}\n`);
     process.exit(1);

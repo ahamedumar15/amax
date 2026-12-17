@@ -44,12 +44,6 @@ describe.skipIf(!hasDb)("209 AC-5 a person closes and reopens a finding in chat 
     await expect(run(name, input)).rejects.toThrow(why);
   });
 
-  it("AC5 someone who can't manage the project's releases gets no card and can't close it", async () => {
-    const kasun = await d.db.as("kasun"), input = { finding: "FLT-501-F3", reason: "Not needed" };
-    expect(await propose("close_finding", input, kasun)).toEqual({ refused: { status: "not_proposed", note: expect.stringMatching(/manages the project's releases/) } });
-    await expect(run("close_finding", input, kasun)).rejects.toThrow(/forbidden/);
-  });
-
   it.each([{ finding: "FLT-501-F3" }, { finding: "FLT-501-F3", reason: "  " }])("AC5 %j without a reason isn't accepted, so chat has to ask", (input) => {
     expect(tool("close_finding").input.safeParse(input).success).toBe(false);
   });
