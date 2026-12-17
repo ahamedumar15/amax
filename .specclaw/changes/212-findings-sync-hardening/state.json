@@ -1,0 +1,9 @@
+{
+  "change": "212-findings-sync-hardening",
+  "phase": "tasks",
+  "branch": "",
+  "phases": {
+    "proposal": {"status":"approved","at":"2026-12-17T06:52:11Z"},
+    "tasks": {"status":"done","at":"2026-12-17T06:54:41Z"}
+  }
+}

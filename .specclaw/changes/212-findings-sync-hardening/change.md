@@ -25,4 +25,20 @@ What changes on screen, and where to see it: [`212-findings-sync-hardening`](../
 
 ## Tasks
 
+- [ ] `T1` — Repo sync card: a row with only findings (nothing created, updated, unchanged or withdrawn) says only "findings on N changes" (AC-3)
+  Files: modules/delivery/ui/RepoSyncCard.tsx
+- [ ] `T2` — One refusal, word for word, for a finding ref that doesn't exist and for one on a project the person can't manage, in the propose step and the service (AC-1)
+  Files: modules/delivery/server/finding-state.ts, modules/delivery/tests/finding-refusal-212.test.ts
+- [ ] `T3` — Findings counted only when a finding moved; a scope or covered-by move alone counts as updated; the self-sync's `SyncResult` gets `findings` by the same rule (AC-2)
+  Files: modules/delivery/server/findings-sync.ts, modules/delivery/server/push.ts, modules/delivery/sync/import.ts, modules/delivery/tests/findings-count-212.test.ts
+- [ ] `T4` — `sync_specclaw` `reviewOnly`: the same skip checks, then only the review is stored, never the proposal, no withdrawal or hours, only `findings` counted; the plugin and CI send findings batches with it (AC-3)
+  Files: modules/delivery/server/push.ts, modules/delivery/mcp.ts, scripts/specclaw-sync-ci.mjs, plugins/amax/skills/sync-specclaw/SKILL.md, modules/delivery/tests/findings-count-212.test.ts
+  Depends: T3
+- [ ] `T5` — CI warns a skip only a findings batch reports, once; `splitPush` leaves out a change's findings over 1 MB with a note, shown by the plugin and CI (AC-4, AC-5)
+  Files: scripts/specclaw-sync-ci.mjs, modules/delivery/sync/push-batches.ts, plugins/amax/scripts/src/read-specclaw.ts, plugins/amax/scripts/read-specclaw.mjs, packages/testing/tests/specclaw-sync-ci.test.ts
+  Depends: T4
+- [ ] `T6` — Docs and the review loop at verify: the README on refs and a rekey, SKILL.md on findings batches; fix what the rounds find, with a test for each (all ACs)
+  Files: modules/delivery/README.md, plugins/amax/skills/sync-specclaw/SKILL.md, modules/delivery/, scripts/, plugins/amax/
+  Depends: T1, T2, T3, T4, T5
+
 ## Verify
