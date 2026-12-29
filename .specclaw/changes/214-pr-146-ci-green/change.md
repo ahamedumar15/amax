@@ -31,17 +31,18 @@ A browser whose session has ended sees sign-in instead of the empty guest previe
    fails unless the issue is listed exactly once.
 3. **AC-3** The proposal page's spec expects "Type", and the pins spec checks a page only once nothing on it is loading.
    The Settings hub spec records a scheduler tick first, and its own assertions stay as they were.
-4. **AC-4** With sign-in on, an app page opened with a cookie whose session has ended goes to `/signin`. The guest preview
-   shows only without a database.
+4. **AC-4** With sign-in on, an app page reached with a cookie whose session has ended goes to `/signin`, by a full load or
+   a link, with `next` set the way the proxy sets it. The guest preview shows only without a database. Every app page and
+   the layout read the viewer through one helper, `pageViewer()`, and a test fails if one does not.
 5. **AC-5** PR #146's `checks` and CodeQL pass, and `review-gate` still passes for 205–214.
 
 ## Tasks
 
-- [~] `T1` — Both specs load as ES modules, and the carried issue is counted without a `RegExp`; run `e2e:auth` on Linux (AC-1, AC-2, AC-5)
+- [x] `T1` — Both specs load as ES modules, and the carried issue is counted without a `RegExp`; run `e2e:auth` on Linux (AC-1, AC-2, AC-5)
   Files: apps/web/tests/e2e/known-issues.spec.ts, apps/web/tests/e2e/release-note.spec.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
-- [ ] `T2` — The proposal page, pins and Settings hub specs match the pages as they are now (AC-3)
+- [x] `T2` — The proposal page, pins and Settings hub specs match the pages as they are now (AC-3)
   Files: apps/web/tests/e2e/delivery.spec.ts, apps/web/tests/e2e/pins.spec.ts, apps/web/tests/e2e/admin.spec.ts
-- [ ] `T3` — An ended session goes to sign-in, with a spec that puts the old cookie back (AC-4)
-  Files: apps/web/app/(app)/layout.tsx, apps/web/tests/e2e/auth.spec.ts
+- [~] `T3` — An ended session goes to sign-in, with a spec that puts the old cookie back (AC-4)
+  Files: apps/web/lib/page-viewer.ts, apps/web/lib/sign-in-header.ts, apps/web/proxy.ts, apps/web/app/(app)/ (the layout and every page), apps/web/tests/page-viewer-214.test.ts, apps/web/tests/e2e/auth.spec.ts
 
 ## Verify

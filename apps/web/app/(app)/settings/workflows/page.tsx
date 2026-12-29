@@ -12,7 +12,7 @@ import { SchedulesCard } from "../../../../components/workflows/SchedulesCard";
 import { StalledJobsCard } from "../../../../components/workflows/StalledJobsCard";
 import { readScheduler } from "../../../../lib/scheduler";
 import { getDb, workflowsRegistry } from "../../../../lib/server";
-import { getViewer } from "../../../../lib/viewer";
+import { pageViewer } from "../../../../lib/page-viewer";
 import "../settings.css";
 
 export const metadata = { title: "Workflows" };
@@ -24,7 +24,7 @@ const ownerOf = (actsFor: string | null) => (actsFor?.startsWith("user:") ? acts
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default async function WorkflowsSettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const viewer = await getViewer();
+  const viewer = await pageViewer();
   if (!viewer || !can(viewer, WORKFLOWS_ADMIN)) notFound();
   const db = getDb()!;
   const registry = workflowsRegistry();

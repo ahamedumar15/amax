@@ -15,7 +15,7 @@ import { agentActivity, runningAgents, type AgentActivity } from "../../lib/agen
 import { gatherOverview, type OverviewData } from "../../lib/overview";
 import { installed } from "../../lib/registry";
 import { getDb } from "../../lib/server";
-import { getViewer } from "../../lib/viewer";
+import { pageViewer } from "../../lib/page-viewer";
 import "./overview.css";
 
 export const metadata = { title: "Overview" };
@@ -37,7 +37,7 @@ export default function OverviewPage({ searchParams }: Params) {
 }
 
 async function OverviewBody({ searchParams }: Params) {
-  const viewer = await getViewer();
+  const viewer = await pageViewer();
   const raw = await searchParams;
   const query = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const admin = viewer ? can(viewer, WORKFLOWS_ADMIN) : false;

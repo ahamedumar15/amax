@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { Shell } from "../../components/shell/Shell";
 import { profileOf, viewBanner, visibleNav } from "../../lib/profile";
 import { menuItems, navItems, settingsPaths, topBarControls } from "../../lib/registry";
-import { getViewer } from "../../lib/viewer";
-import { authEnabled, voiceEnabled } from "../../lib/server";
+import { pageViewer } from "../../lib/page-viewer";
+import { voiceEnabled } from "../../lib/server";
 import { myChatUsage } from "../../lib/chat-usage";
 import { signOutAction, viewAsAction } from "../actions/session";
 
@@ -14,9 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const viewer = await getViewer();
-  // 214 AC-4: a cookie can outlive its session (a request in flight at sign-out sets it again); the guest preview is only for no database.
-  if (!viewer && authEnabled()) redirect("/signin");
+  const viewer = await pageViewer();
   const topBar = topBarControls.length ? <>{topBarControls.map(({ id, Control }) => <Control key={id} viewer={viewer} />)}</> : undefined;
   if (!viewer) return <Shell items={navItems} topBar={topBar} settingsPaths={settingsPaths}>{children}</Shell>;
   const [voice, usage] = await Promise.all([voiceEnabled(viewer.tenantId), myChatUsage(viewer)]);
