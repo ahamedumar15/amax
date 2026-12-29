@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { askAndConfirm, signIn } from "./ask";
 import { knownIssuesProject, shipToUat } from "./known-issues-seed";
 
-const PizZip = createRequire(join(__dirname, "../../../../modules/delivery/package.json"))("pizzip");
+const PizZip = createRequire(join(import.meta.dirname, "../../../../modules/delivery/package.json"))("pizzip");
 
 async function uatNote(page: Page, version: string) {
   await page.goto(`/delivery/releases/KNI/${version}`);
@@ -36,7 +36,7 @@ test("210 AC-10 a UAT note lists known and found-and-fixed issues, one closes in
   await shipToUat(v2, [b]);
   const next = await uatNote(page, v2);
   const known = next.slice(next.indexOf("Known issues"), next.indexOf("Deployment information"));
-  expect(known.match(new RegExp(`${a} \\(${v1.replace(/\./g, "\\.")}\\)`, "g"))).toHaveLength(1);
+  expect(known.split(`${a} (${v1})`)).toHaveLength(2);
   expect(next).not.toContain("Found and fixed before release");
   await expect(page.getByRole("region", { name: "Known issues" }).getByText(`Carried from ${v1}`)).toBeVisible();
 });

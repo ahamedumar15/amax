@@ -1,0 +1,47 @@
+# PR #146's CI green: the signed-in e2e loads and passes, and an ended session leads to sign-in
+
+**Change:** 214-pr-146-ci-green · **Created:** 2026-12-29 · **Review:** change
+
+## Problem
+
+PR #146 (205–213) fails two checks. **checks:** `e2e:auth` stops at load with `__dirname is not defined in ES module
+scope`. 205's `release-note.spec.ts` and 210's `known-issues.spec.ts` use it, and neither ran before the PR, so no
+signed-in spec ran in CI. **CodeQL:** one high alert, "Incomplete string escaping or encoding", at
+`known-issues.spec.ts:39`, where a version goes into a `RegExp` with only its dots escaped. 213 is past its final review
+pass, so the fixes go in their own change.
+
+Run on Linux with that fixed, the suite showed four more failures. 206 added a "Type" fact the proposal page's spec
+doesn't expect. The pins spec can count the release page's loading placeholder as a card without a pin. The Settings hub now leads with a stopped scheduler
+(207), and nothing ticks it in e2e. And after sign-out,
+`/delivery` sometimes opens the guest preview: a request in flight at sign-out sets the old cookie again, the proxy trusts
+it for up to a minute, and the app layout shows the guest preview though the server has ended the session. No records show.
+That race was there before 205.
+
+## Mock Delta
+
+What changes on screen, and where to see it: [`214-pr-146-ci-green`](../../mock/index.html#214-pr-146-ci-green)
+
+A browser whose session has ended sees sign-in instead of the empty guest preview. No other screen changes.
+
+## Acceptance Criteria
+
+1. **AC-1** No e2e spec uses `__dirname`; both read `import.meta.dirname`, as the other specs do. The `e2e:auth` suite
+   loads and passes on Linux.
+2. **AC-2** `known-issues.spec.ts` counts the carried issue by plain text, with no `RegExp` built from data. It still
+   fails unless the issue is listed exactly once.
+3. **AC-3** The proposal page's spec expects "Type", and the pins spec checks a page only once nothing on it is loading.
+   The Settings hub spec records a scheduler tick first, and its own assertions stay as they were.
+4. **AC-4** With sign-in on, an app page opened with a cookie whose session has ended goes to `/signin`. The guest preview
+   shows only without a database.
+5. **AC-5** PR #146's `checks` and CodeQL pass, and `review-gate` still passes for 205–214.
+
+## Tasks
+
+- [~] `T1` — Both specs load as ES modules, and the carried issue is counted without a `RegExp`; run `e2e:auth` on Linux (AC-1, AC-2, AC-5)
+  Files: apps/web/tests/e2e/known-issues.spec.ts, apps/web/tests/e2e/release-note.spec.ts, .specclaw/mock/index.html, apps/mock/public/mock/index.html
+- [ ] `T2` — The proposal page, pins and Settings hub specs match the pages as they are now (AC-3)
+  Files: apps/web/tests/e2e/delivery.spec.ts, apps/web/tests/e2e/pins.spec.ts, apps/web/tests/e2e/admin.spec.ts
+- [ ] `T3` — An ended session goes to sign-in, with a spec that puts the old cookie back (AC-4)
+  Files: apps/web/app/(app)/layout.tsx, apps/web/tests/e2e/auth.spec.ts
+
+## Verify

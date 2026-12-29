@@ -30,7 +30,7 @@ test("206 AC-8 a release with a fix tags it on its page, and its PROD note lists
   const row = page.getByRole("list", { name: "Proposals in this release" }).getByRole("listitem").filter({ hasText: title });
   await expect(row.getByText("Fix", { exact: true })).toBeVisible();
   const href = await page.getByRole("group", { name: "Export release note" }).getByRole("link", { name: /^PROD \.docx/ }).getAttribute("href");
-  const PizZip = createRequire(join(__dirname, "../../../../modules/delivery/package.json"))("pizzip");
+  const PizZip = createRequire(join(import.meta.dirname, "../../../../modules/delivery/package.json"))("pizzip");
   const xml: string = new PizZip(await (await page.request.get(href!)).body()).file("word/document.xml").asText();
   const text = [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(" ");
   expect(text.slice(text.indexOf("4. Bug fixes"), text.indexOf("5. Known issues"))).toContain(title);

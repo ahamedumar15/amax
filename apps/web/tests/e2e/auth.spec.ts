@@ -46,6 +46,19 @@ test("AC5 non-admins get no View as, and nav shows only screens their roles allo
   await expect(page).toHaveURL(/\/signin/);
 });
 
+test("214 AC-4 a cookie that outlives its session leads to sign-in, not the guest preview", async ({ page, context }) => {
+  await signInAs(page, "nimal@lumenlabs.test");
+  await expect(page).toHaveURL(/\/delivery$/);
+  const before = await context.cookies();
+  await page.getByRole("button", { name: /Nimal Silva, Engineer, profile menu/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/signin/);
+  await context.addCookies(before);
+  await page.goto("/delivery");
+  await expect(page).toHaveURL(/\/signin/);
+  await expect(page.getByLabel("Demo user (fixtures only)")).toBeVisible();
+});
+
 test("AC1 a deactivated user (a leaver) can't sign in", async ({ page }) => {
   await page.goto("/signin");
   await page.getByLabel("Demo user (fixtures only)").fill("rizwan@lumenlabs.test");
